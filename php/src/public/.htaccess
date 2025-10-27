@@ -1,0 +1,13 @@
+RewriteEngine On
+
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+
+RewriteRule ^$ /pages/index.html [L]
+RewriteRule ^login$ /pages/auth/login.html [L]
+RewriteRule ^register$ /pages/auth/register.html [L]
+RewriteRule ^buyer/dashboard$ /pages/buyer/dashboard.html [L]
+RewriteRule ^seller/dashboard$ /pages/seller/dashboard.html [L]
+RewriteRule ^(.+)$ /pages/$1.html [L]
