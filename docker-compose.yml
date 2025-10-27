@@ -12,7 +12,7 @@ services:
     ports:
       - "5433:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -h 127.0.0.1 || exit 1"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1 || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -31,7 +31,17 @@ services:
       - PGUSER=postgres
       - PGPASSWORD=postgres
       - PGDATABASE=nimonspedia
-    entrypoint: ["/bin/bash", "/migrations/migrate.sh"]
+    command: >
+      bash -c "
+        echo 'Running migrations...' &&
+        for file in /migrations/*.sql; do
+          if [ -f \"$$file\" ]; then
+            echo \"Executing: $$file\" &&
+            psql -v ON_ERROR_STOP=1 -f \"$$file\" || exit 1
+          fi
+        done &&
+        echo 'Migrations completed successfully!'
+      "
     restart: "no"
 
   web:
@@ -39,11 +49,11 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./php/src:/var/www/php/src
+      - ./php/src:/var/www/php/src:delegated
       - ./php/php.ini:/usr/local/etc/php/php.ini:ro
     depends_on:
-      db:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
     environment:
       - DB_HOST=db
       - DB_NAME=nimonspedia

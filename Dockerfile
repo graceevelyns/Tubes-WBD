@@ -1,7 +1,10 @@
 FROM php:8.3-apache
 
-RUN apt-get update && apt-get install -y libpq-dev \
-    && docker-php-ext-install pdo pdo_pgsql
+RUN apt-get update && apt-get install -y \
+    libpq-dev \
+    && docker-php-ext-install pdo pdo_pgsql \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN a2enmod rewrite
 
@@ -22,4 +25,7 @@ Alias /api /var/www/php/src/api\n\
 > /etc/apache2/conf-available/z-alias.conf \
  && a2enconf z-alias
 
-COPY php/src/public/.htaccess /var/www/php/src/public/.htaccess
+RUN mkdir -p /var/www/php/src/public /var/www/php/src/api \
+    && chown -R www-data:www-data /var/www/php
+
+WORKDIR /var/www/php/src
