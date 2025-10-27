@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Daftar – Nimonspedia</title>
+
+
+    <link rel="stylesheet" href="/css/auth/register.css" />
+</head>
+
+<body>
+    <header class="brand">
+        <img src="/assets/logo.svg" alt="Nimonspedia">
+    </header>
+
+    <main class="register-layout">
+        <section class="left">
+            <img class="illustration" src="/assets/auth/jualbelimudah.png" alt="Ilustrasi" />
+            <h3>Jual Beli Mudah Hanya di Nimonspedia</h3>
+            <p>Gabung dan rasakan kemudahan bertransaksi di Nimonspedia.</p>
+        </section>
+
+        <section class="card">
+            <h1>Daftar Sekarang</h1>
+            <p class="muted">Sudah punya akun Nimonspedia?
+                <a href="/pages/auth/login.html">Masuk</a>
+            </p>
+
+            <hr class="divider" />
+
+            <form id="register-form" autocomplete="off">
+                <div class="field full">
+                    <label>Role</label>
+                    <div class="role-toggle">
+                        <input type="radio" id="role-buyer" name="role" value="BUYER" checked>
+                        <label for="role-buyer" class="option">Buyer</label>
+
+                        <input type="radio" id="role-seller" name="role" value="SELLER">
+                        <label for="role-seller" class="option">Seller</label>
+
+                        <div class="slider"></div>
+                    </div>
+                </div>
+
+
+                <div class="field half">
+                    <label for="full_name">Nama Lengkap</label>
+                    <input id="full_name" type="text" placeholder="Nimons Pedia" required />
+                </div>
+
+                <div class="field half">
+                    <label for="email">Email</label>
+                    <input id="email" type="email" placeholder="nimonspedia@gmail.com" required />
+                </div>
+
+                <div class="field half password-field">
+                    <label for="password">Password</label>
+                    <input id="password" type="password" placeholder="Masukkan password" required />
+                </div>
+
+                <div class="field half password-field">
+                    <label for="password_confirm">Konfirmasi Password</label>
+                    <input id="password_confirm" type="password" placeholder="Masukkan password" required />
+                </div>
+
+                <div class="field full">
+                    <label for="address">Alamat</label>
+                    <input id="address" type="text" placeholder="Labtek V, ITB" />
+                </div>
+
+                <p id="error-msg" class="error"></p>
+
+                <button type="submit" class="submit">Buat Akun</button>
+            </form>
+        </section>
+    </main>
+
+    <script type="module" src="/js/auth/register.js"></script>
+</body>
+
+</html>
