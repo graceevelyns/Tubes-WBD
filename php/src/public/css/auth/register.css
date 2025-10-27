@@ -1,0 +1,140 @@
+@import url('https://fonts.cdnfonts.com/css/open-sauce-one');
+
+:root{
+  --green:#4CAF50;
+  --green-hover:#43a047;
+  --border:#e5e7eb;
+  --muted:#6b7280;
+  --card:#ffffff;
+  --bg:#f3f6f9;
+  --shadow:0 10px 24px rgba(0,0,0,.08);
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:'Open Sauce One',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  background:var(--bg);
+  color:#111827;
+}
+
+.brand{
+  display:flex; justify-content:center; padding:28px 16px;
+}
+.brand img{height:36px; object-fit:contain}
+
+.register-layout{
+  max-width:1100px; margin:0 auto 56px; padding:0 16px;
+  display:grid; grid-template-columns: 1fr 1.2fr; gap:32px; align-items:start;
+}
+
+.left{
+  text-align:center; padding:16px;
+}
+.left .illustration{
+  width:100%; max-width:440px; height:auto; object-fit:contain;
+}
+.left h3{margin:12px 0 6px; font-size:20px; font-weight:700}
+.left p{margin:0; color:var(--muted)}
+
+.card{
+  background:var(--card);
+  border-radius:16px;
+  box-shadow:var(--shadow);
+  border:1px solid #e0e0e0;
+  padding:28px 28px 32px;
+}
+.card h1{margin:4px 0 6px; font-size:28px}
+.card .muted{margin:0 0 8px; color:var(--muted)}
+.card .muted a{color:var(--green); text-decoration:none; font-weight:600}
+.card .muted a:hover{text-decoration:underline}
+.divider{border:none; border-top:1px solid var(--border); margin:16px 0 20px}
+
+#register-form{
+  display:grid; gap:14px;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+}
+.field.full{grid-column:1 / -1}
+.field.half{grid-column:auto}
+
+label{display:block; font-size:14px; font-weight:700; margin:0 0 6px}
+input{
+  width:100%; padding:12px 14px; font-size:14px;
+  border:1px solid var(--border); border-radius:10px;
+  outline:none; background:#fff;
+}
+input:focus{border-color:#cbd5e1; box-shadow:0 0 0 3px rgba(76,175,80,.15)}
+
+.radio{display:flex; gap:24px; align-items:center}
+.radio label{font-weight:500}
+.radio input{margin-right:8px}
+
+.password-field{position:relative}
+.password-field .toggle{
+  position:absolute; right:10px; top:34px;
+  border:none; background:transparent; cursor:pointer; font-size:16px; line-height:1;
+}
+
+.error{color:#e53935; font-size:14px; margin:2px 0 0; grid-column:1 / -1}
+
+.submit{
+  grid-column:1 / -1;
+  background:var(--green); color:white; font-weight:700;
+  border:none; border-radius:10px; padding:12px; cursor:pointer;
+}
+.submit:hover{background:var(--green-hover)}
+
+@media (max-width: 900px){
+  .register-layout{grid-template-columns:1fr}
+  .left{order:2}
+  .card{order:1}
+}
+
+
+.role-toggle {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  width: 220px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f9fafb;
+  overflow: hidden;
+  height: 42px;
+  cursor: pointer;
+}
+
+.role-toggle input {
+  display: none;
+}
+
+.role-toggle .option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  z-index: 2;
+  transition: color 0.3s ease;
+}
+
+.role-toggle input#role-buyer:checked ~ .option[for="role-buyer"],
+.role-toggle input#role-seller:checked ~ .option[for="role-seller"] {
+  color: #fff;
+}
+
+.role-toggle .slider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: var(--green);
+  border-radius: 10px;
+  z-index: 1;
+  transition: transform 0.3s ease;
+}
+
+.role-toggle input#role-seller:checked ~ .slider {
+  transform: translateX(100%);
+}
