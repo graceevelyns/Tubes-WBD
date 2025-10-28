@@ -1,0 +1,125 @@
+.tb-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tb {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+  background: #ffffff;
+  font-size: 14px;
+  color: #111;
+}
+
+.tb thead th {
+  position: sticky;
+  top: 0;
+  background: #f8faf8;
+  padding: 12px 16px;
+  text-align: left;
+  white-space: nowrap;
+  font-weight: 700;
+  border-bottom: 2px solid #dfe8df;
+}
+
+.tb td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e7eee7;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.tb .col-product {
+  white-space: normal;
+}
+
+.tb .col-id,
+.tb .col-date,
+.tb .col-total,
+.tb .col-status,
+.tb .col-actions {
+  width: 1%;
+}
+
+.badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+.badge-success {
+  background: #dff1e4;
+  color: #357a45;
+  border-color: #bfe3c9;
+}
+.badge-warn {
+  background: #fff2d6;
+  color: #7a5a1f;
+  border-color: #ffe2a8;
+}
+.badge-danger {
+  background: #fbe0e0;
+  color: #8a1f1f;
+  border-color: #f1b7b7;
+}
+.badge-neutral {
+  background: #eef3ee;
+  color: #415141;
+  border-color: #d7e2d7;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 700;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.btn-outline-success {
+  color: #57a663;
+  border: 1.5px solid #57a663;
+  background: #ffffff;
+}
+.btn-outline-success:hover {
+  background: #eafaea;
+}
+
+.btn-outline-danger {
+  color: #e53935;
+  border: 1.5px solid #e53935;
+  background: #ffffff;
+}
+.btn-outline-danger:hover {
+  background: #fdecec;
+}
+
+.btn-gray {
+  color: #37474f;
+  border: 1.5px solid #c2c9d7;
+  background: #e9edf1;
+}
+.btn-gray:hover {
+  background: #dde4ea;
+}
+
+.tb .actions {
+  display: inline-flex;
+  gap: 10px;
+}
+
+@media (max-width: 480px) {
+  .tb thead th,
+  .tb td {
+    padding: 10px 12px;
+  }
+  .btn {
+    padding: 6px 10px;
+    border-radius: 10px;
+  }
+}
