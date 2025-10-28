@@ -114,12 +114,31 @@ body {
   display: block;
   padding: 10px 12px;
   text-decoration: none;
-  color: #57A663;
+  color: #57a663;
   font-weight: 600;
   font-size: 14px;
 }
 .nb-menu a:hover {
   background: #eafaea;
+}
+
+.nb-link {
+  background: #ffffff;
+  color: #57a663;
+  border: 1.5px solid #57a663;
+  border-radius: 8px;
+  padding: 6px 12px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.nb-link:hover {
+  background: #eafaea;
+}
+
+.nb-balance-label {
+  pointer-events: none;
+  cursor: default;
 }
 
 @media (max-width: 480px) {
