@@ -3,6 +3,18 @@ import { hashPassword } from "../utils/hash.js";
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById("register-form");
     const errorMsg = document.getElementById("error-msg");
+    const roleInputs = document.querySelectorAll('input[name="role"]');
+    const sellerFields = document.getElementById("seller-fields");
+
+    roleInputs.forEach((input) => {
+        input.addEventListener("change", function () {
+            if (this.value.toUpperCase() === "SELLER") {
+                sellerFields.style.display = "grid";
+            } else {
+                sellerFields.style.display = "none";
+            }
+        });
+    });
 
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -15,31 +27,65 @@ document.addEventListener("DOMContentLoaded", () => {
             errorMsg.textContent = "Semua field wajib diisi.";
             return;
         }
-        const payload = {
-            role: document.querySelector('input[name="role"]:checked').value,
-            fullname: document.getElementById("full_name").value,
-            email: document.getElementById("email").value,
-            password: await hashPassword(document.getElementById("password").value),
-            address: document.getElementById("address").value,
-        };
+
+        if (document.querySelector('input[name="role"]:checked').value.toUpperCase() === "SELLER") {
+            const payload = {
+                role: document.querySelector('input[name="role"]:checked').value,
+                fullname: document.getElementById("full_name").value,
+                email: document.getElementById("email").value,
+                password: await hashPassword(document.getElementById("password").value),
+                address: document.getElementById("address").value,
+                store_name: document.getElementById("store_name").value,
+                store_description: document.getElementById("store_description").value,
+            };
 
 
-        try {
-            const res = await fetch("/api/auth.php?action=register", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                credentials: "same-origin",
-                body: JSON.stringify(payload),
-            });
-            const data = await res.json();
-            console.log("Data:", data)
-            if (res.ok && data.success) {
-                location.href = "/auth/login";
-            } else {
-                errorMsg.textContent = data.error || "Register gagal.";
+            try {
+                const res = await fetch("/api/auth.php?action=register&role=seller", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "same-origin",
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                console.log("Data:", data)
+                if (res.ok && data.success) {
+                    location.href = "/auth/login";
+                } else {
+                    errorMsg.textContent = data.error || "Register gagal.";
+                }
+            } catch (_) {
+                errorMsg.textContent = "Server error!";
             }
-        } catch (_) {
-            errorMsg.textContent = "Server error!";
+        } else {
+            const payload = {
+                role: document.querySelector('input[name="role"]:checked').value,
+                fullname: document.getElementById("full_name").value,
+                email: document.getElementById("email").value,
+                password: await hashPassword(document.getElementById("password").value),
+                address: document.getElementById("address").value,
+            };
+
+
+            try {
+                const res = await fetch("/api/auth.php?action=register&role=buyer", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "same-origin",
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                console.log("Data:", data)
+                if (res.ok && data.success) {
+                    location.href = "/auth/login";
+                } else {
+                    errorMsg.textContent = data.error || "Register gagal.";
+                }
+            } catch (_) {
+                errorMsg.textContent = "Server error!";
+            }
         }
+
+
     });
 });

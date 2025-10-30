@@ -59,12 +59,13 @@ body{
 .field.half{grid-column:auto}
 
 label{display:block; font-size:14px; font-weight:700; margin:0 0 6px}
-input{
+input, textarea{
   width:100%; padding:12px 14px; font-size:14px;
   border:1px solid var(--border); border-radius:10px;
   outline:none; background:#fff;
+  font-family: inherit;
 }
-input:focus{border-color:#cbd5e1; box-shadow:0 0 0 3px rgba(76,175,80,.15)}
+input:focus, textarea:focus{border-color:#cbd5e1; box-shadow:0 0 0 3px rgba(76,175,80,.15)}
 
 .radio{display:flex; gap:24px; align-items:center}
 .radio label{font-weight:500}
@@ -74,6 +75,17 @@ input:focus{border-color:#cbd5e1; box-shadow:0 0 0 3px rgba(76,175,80,.15)}
 .password-field .toggle{
   position:absolute; right:10px; top:34px;
   border:none; background:transparent; cursor:pointer; font-size:16px; line-height:1;
+}
+
+#seller-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+}
+
+#seller-fields .field.full {
+  grid-column: 1 / -1;
 }
 
 .error{color:#e53935; font-size:14px; margin:2px 0 0; grid-column:1 / -1}
@@ -117,6 +129,7 @@ input:focus{border-color:#cbd5e1; box-shadow:0 0 0 3px rgba(76,175,80,.15)}
   font-size: 14px;
   z-index: 2;
   transition: color 0.3s ease;
+  cursor: pointer;
 }
 
 .role-toggle input#role-buyer:checked ~ .option[for="role-buyer"],
@@ -133,6 +146,7 @@ input:focus{border-color:#cbd5e1; box-shadow:0 0 0 3px rgba(76,175,80,.15)}
   border-radius: 10px;
   z-index: 1;
   transition: transform 0.3s ease;
+  pointer-events: none;
 }
 
 .role-toggle input#role-seller:checked ~ .slider {
