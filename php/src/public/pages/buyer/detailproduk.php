@@ -3,8 +3,12 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once dirname(__DIR__, 3) . '/lib/Database.php';
+require_once dirname(__DIR__, 3) . '/lib/SessionManager.php';
 
 use Lib\Database;
+use Lib\SessionManager;
+
+SessionManager::initializeFromCookie();
 
 if (!function_exists('sanitize_html_allowlist')) {
     function sanitize_html_allowlist(string $html): string
@@ -52,6 +56,7 @@ try {
             p.stock,
             p.description,
             p.main_image_path,
+            p.store_id,
             s.store_name,
             s.store_description,
             s.store_logo_path
@@ -71,6 +76,7 @@ try {
             'description_html' => $result['description'] ?: '',
             'images' => [$result['main_image_path'] ?? '/assets/buyer/placeholder-produk.svg'],
             'store' => [
+                'id' => (int) $result['store_id'],
                 'name' => $result['store_name'] ?? 'Toko Tidak Diketahui',
                 'description' => $result['store_description'] ?? 'Deskripsi toko tidak tersedia',
                 'image' => $result['store_logo_path'] ?? '/assets/buyer/store-placeholder.svg'
@@ -99,6 +105,7 @@ if (!$product) {
         'description_html' => '<p>Produk yang Anda cari tidak ditemukan.</p>',
         'images' => ['/assets/buyer/placeholder-produk.svg'],
         'store' => [
+            'id' => 0,
             'name' => 'Toko Tidak Diketahui',
             'description' => 'Deskripsi toko tidak tersedia',
             'image' => '/assets/buyer/store-placeholder.svg'
@@ -123,7 +130,17 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
 </head>
 
 <body>
-    <?php include '../../components/navbar-buyer.php'; ?>
+    <?php
+    if (isset($_SESSION['role'])) {
+        if ($_SESSION['role'] === 'BUYER') {
+            include '../../components/navbar-buyer.php';
+        } elseif ($_SESSION['role'] === 'SELLER') {
+            include '../../components/navbar-seller.php';
+        }
+    } else {
+        include '../../components/navbar-guest.php';
+    }
+    ?>
 
     <main class="detailproduk-wrap">
         <div class="detailproduk-topbar">
@@ -169,10 +186,11 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
                                 alt="<?= htmlspecialchars($product['store']['name']) ?>">
                         </div>
                         <div class="detailproduk-store-details">
-                            <div class="detailproduk-store-name"><?= htmlspecialchars($product['store']['name']) ?>
-                            </div>
+                            <div class="detailproduk-store-name" data-store-id="<?= (int) $product['store']['id'] ?>">
+                                <?= htmlspecialchars($product['store']['name']) ?></div>
                             <div class="detailproduk-store-desc">
-                                <?= htmlspecialchars($product['store']['description']) ?></div>
+                                <?= htmlspecialchars($product['store']['description']) ?>
+                            </div>
                         </div>
                     </div>
                 </div>

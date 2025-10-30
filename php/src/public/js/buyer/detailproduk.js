@@ -81,4 +81,14 @@
         encodeURIComponent(qty)
     );
   });
+
+  document.addEventListener("click", (e) => {
+    if (e.target.matches(".detailproduk-store-name")) {
+      e.preventDefault();
+      const storeId = e.target.getAttribute("data-store-id");
+      if (storeId) {
+        window.location.href = `/pages/buyer/detailstore.php?id=${storeId}`;
+      }
+    }
+  });
 })();
