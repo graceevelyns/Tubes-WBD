@@ -174,7 +174,7 @@ function renderPagination(currentPage, totalPages) {
                   <div class="product-name">${p.product_name}</div>
                   <div class="product-price">Rp${Number(p.price).toLocaleString("id-ID")}</div>
                   <div class="product-store">${p.store_name}</div>
-                  <button class="detail-button" ${p.stock === 0 ? "disabled" : ""}>Detail</button>
+                  <button class="detail-button" data-product-id="${p.product_id}" ${p.stock === 0 ? "disabled" : ""}>Detail</button>
                 </div>
               `;
               productList.appendChild(card);
@@ -222,6 +222,14 @@ function renderPagination(currentPage, totalPages) {
       const targetUrl = new URL(e.target.href);
       page = parseInt(targetUrl.searchParams.get("page")) || 1;
       fetchProducts(filters);
+    }
+    
+    if (e.target.matches(".detail-button")) {
+      e.preventDefault();
+      const productId = e.target.getAttribute("data-product-id");
+      if (productId && !e.target.disabled) {
+        window.location.href = `/pages/buyer/detailproduk.php?id=${productId}`;
+      }
     }
   });
 
