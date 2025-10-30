@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const urlParams = new URLSearchParams(window.location.search);
   let page = parseInt(urlParams.get("page")) || 1;
-  const limit = parseInt(urlParams.get("limit")) || 10;
+  const limit = parseInt(urlParams.get("limit")) || 4;
 
   let filters = {
     search: urlParams.get("search") || "",

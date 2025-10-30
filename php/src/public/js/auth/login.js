@@ -25,12 +25,12 @@ document.addEventListener("DOMContentLoaded", () => {
             const user = getUserFromCookie();
             if (user) {
               if (user.role === "SELLER") {
-                location.href = "/pages/seller/dashboard.html";
+                location.href = "/pages/seller/dashboard.php";
               } else if (user.role === "BUYER") {
-                location.href = "/pages/buyer/dashboard.html";
+                location.href = "/pages/buyer/dashboard.php";
               }
             } else {
-              location.href = "/pages/buyer/dashboard.html";
+              location.href = "/pages/buyer/dashboard.php";
             }
           } else {
             errorMsg.textContent = data.error || "Login gagal.";
