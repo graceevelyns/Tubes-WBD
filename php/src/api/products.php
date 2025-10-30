@@ -111,3 +111,84 @@ if ($action === 'getAllProducts' && $method === 'GET') {
     }
 }
 
+if ($action === 'getProductsByStore' && $method === 'GET') {
+    try {
+        $pdo = Database::pdo();
+
+        $store_id = (int) ($_GET['store_id'] ?? 0);
+        $page = (int) ($_GET['page'] ?? 1);
+        $limit = (int) ($_GET['limit'] ?? 10);
+        $offset = ($page - 1) * $limit;
+
+        $search = trim($_GET['search'] ?? '');
+        $category_id = $_GET['category_id'] ?? '';
+        $min_price = $_GET['min_price'] ?? '';
+        $max_price = $_GET['max_price'] ?? '';
+
+        $conditions = ["a.store_id = ?"];
+        $params = [$store_id];
+
+        if ($search !== '') {
+            $conditions[] = "LOWER(a.product_name) LIKE LOWER(?)";
+            $params[] = "%{$search}%";
+        }
+
+        if ($category_id !== '') {
+            $conditions[] = "c.category_id = ?";
+            $params[] = $category_id;
+        }
+
+        if ($min_price !== '') {
+            $conditions[] = "a.price >= ?";
+            $params[] = $min_price;
+        }
+
+        if ($max_price !== '') {
+            $conditions[] = "a.price <= ?";
+            $params[] = $max_price;
+        }
+
+        $whereSQL = 'WHERE ' . implode(' AND ', $conditions);
+
+        $countSQL = "SELECT COUNT(DISTINCT a.product_id) AS total
+            FROM product a
+            JOIN store b ON b.store_id = a.store_id
+            LEFT JOIN category_item c ON c.product_id = a.product_id
+            $whereSQL
+        ";
+        $countStmt = $pdo->prepare($countSQL);
+        foreach ($params as $i => $param) {
+            $countStmt->bindValue($i + 1, $param);
+        }
+        $countStmt->execute();
+        $total_filtered = (int) $countStmt->fetchColumn();
+
+        $total_pages = max(1, ceil($total_filtered / $limit));
+
+        $stmt = $pdo->prepare("SELECT a.*, b.store_name
+            FROM product a
+            JOIN store b ON b.store_id = a.store_id
+            LEFT JOIN category_item c ON c.product_id = a.product_id
+            $whereSQL
+            ORDER BY a.stock DESC
+            LIMIT ? OFFSET ?
+        ");
+        foreach ($params as $i => $param) {
+            $stmt->bindValue($i + 1, $param);
+        }
+        $stmt->bindValue(count($params) + 1, $limit, PDO::PARAM_INT);
+        $stmt->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return Response::json([
+            'products' => $products,
+            'page' => $page,
+            'total_pages' => $total_pages,
+            'total_products' => $total_filtered
+        ]);
+    } catch (Throwable $e) {
+        return Response::json(['error' => $e->getMessage()], 500);
+    }
+}
+
