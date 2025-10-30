@@ -33,7 +33,7 @@ $cart_count = (int) ($_SESSION['cart_count'] ?? 0);
             <div class="nb-menu" id="nb-menu" role="menu">
                 <a role="menuitem" href="/pages/buyer/profile.php">Profile</a>
                 <a role="menuitem" href="/pages/buyer/order-history.php">Order History</a>
-                <a role="menuitem" href="/pages/auth/login.html">Logout</a>
+                <a role="menuitem" href="/pages/auth/login.html" onclick="handleLogout(event)">Logout</a>
             </div>
         </div>
     </div>
