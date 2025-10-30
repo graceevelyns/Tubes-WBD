@@ -25,13 +25,34 @@ if ($action === 'login' && $method === 'POST') {
         $user = $stmt->fetch();
 
         if ($user && $password === $user['password']) {
+            $_SESSION['user_id'] = (int) $user['user_id'];
+            $_SESSION['role'] = $user['role'];
+            $_SESSION['user_name'] = $user['name'];
+            $_SESSION['email'] = $user['email'];
+
+            if ($user['role'] === 'BUYER') {
+                $balanceStmt = $pdo->prepare("SELECT balance FROM users WHERE user_id = ?");
+                $balanceStmt->execute([$user['user_id']]);
+                $_SESSION['balance'] = (int) $balanceStmt->fetchColumn();
+                $cartStmt = $pdo->prepare("SELECT COALESCE(SUM(quantity), 0) FROM cart_item WHERE buyer_id = ?");
+                $cartStmt->execute([$user['user_id']]);
+                $_SESSION['cart_count'] = (int) $cartStmt->fetchColumn();
+            } else if ($user['role'] === 'SELLER') {
+                $storeStmt = $pdo->prepare("SELECT store_name, balance FROM store WHERE user_id = ?");
+                $storeStmt->execute([$user['user_id']]);
+                $storeInfo = $storeStmt->fetch();
+                if ($storeInfo) {
+                    $_SESSION['store_name'] = $storeInfo['store_name'];
+                    $_SESSION['balance'] = (int) $storeInfo['balance'];
+                }
+            }
+
             $userData = [
                 'id' => $user['user_id'],
                 'role' => $user['role'],
                 'name' => $user['name'],
             ];
             $userJson = json_encode($userData);
-            $_SESSION['user_name'] = $userData['name'];
             setcookie('user_info', $userJson, [
                 'expires' => time() + (7 * 24 * 60 * 60),
                 'path' => '/',
@@ -95,6 +116,25 @@ if ($action === 'register' && $method === 'POST' && ($role === 'buyer' || $role 
 
     } catch (Throwable $e) {
         Response::json(['error' => $e->getMessage()], 500);
+    }
+}
+
+if ($action === 'logout' && $method === 'POST') {
+    try {
+        session_unset();
+        session_destroy();
+
+        setcookie('user_info', '', [
+            'expires' => time() - 3600,
+            'path' => '/',
+            'secure' => false,
+            'httponly' => false,
+            'samesite' => 'Lax'
+        ]);
+
+        return Response::json(['success' => true]);
+    } catch (Throwable $e) {
+        return Response::json(['error' => $e->getMessage()], 500);
     }
 }
 
