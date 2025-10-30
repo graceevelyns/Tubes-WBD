@@ -5,8 +5,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Daftar – Nimonspedia</title>
-
-
     <link rel="stylesheet" href="/css/auth/register.css" />
 </head>
 
@@ -44,7 +42,6 @@
                     </div>
                 </div>
 
-
                 <div class="field half">
                     <label for="full_name">Nama Lengkap</label>
                     <input id="full_name" type="text" placeholder="Nimons Pedia" required />
@@ -68,6 +65,19 @@
                 <div class="field full">
                     <label for="address">Alamat</label>
                     <input id="address" type="text" placeholder="Labtek V, ITB" />
+                </div>
+
+                <div id="seller-fields" style="display: none;">
+                    <div class="field full">
+                        <label for="store_name">Nama Toko</label>
+                        <input id="store_name" type="text" placeholder="Contoh: Toko Nimonspedia" />
+                    </div>
+
+                    <div class="field full">
+                        <label for="store_description">Deskripsi Toko</label>
+                        <textarea id="store_description" placeholder="Deskripsikan toko Anda..." rows="4"
+                            style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; resize: vertical;"></textarea>
+                    </div>
                 </div>
 
                 <p id="error-msg" class="error"></p>
