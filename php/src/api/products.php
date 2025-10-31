@@ -81,7 +81,7 @@ if ($action === 'getAllProducts' && $method === 'GET') {
 
         $total_pages = max(1, ceil($total_filtered / $limit));
 
-        $orderBy = match($sort) {
+        $orderBy = match ($sort) {
             'newest' => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.created_at DESC',
             'oldest' => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.created_at ASC',
             'name_asc' => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.product_name ASC',
@@ -197,5 +197,139 @@ if ($action === 'getProductsByStore' && $method === 'GET') {
         ]);
     } catch (Throwable $e) {
         return Response::json(['error' => $e->getMessage()], 500);
+    }
+}
+
+if ($action === 'updateProduct' && $method === 'POST') {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    $role = isset($_SESSION['role']) ? strtoupper(trim($_SESSION['role'])) : '';
+    if ($role !== 'SELLER') {
+        return Response::json(['message' => 'Hanya SELLER yang dapat mengedit produk.'], 403);
+    }
+
+    try {
+        $pdo = Database::pdo();
+        $csrfInput = trim($_POST['csrf'] ?? '');
+        $csrfSession = $_SESSION['csrf'] ?? '';
+        if (!$csrfInput || !$csrfSession || !hash_equals($csrfSession, $csrfInput)) {
+            return Response::json(['message' => 'Invalid CSRF token'], 403);
+        }
+
+        $product_id = (int) ($_POST['product_id'] ?? 0);
+        $store_id = (int) ($_POST['store_id'] ?? 0);
+        $product_name = trim($_POST['product_name'] ?? '');
+        $description = trim($_POST['description'] ?? '');
+        $category_id = (int) ($_POST['category_id'] ?? 0);
+        $price = (int) ($_POST['price'] ?? 0);
+        $stock = (int) ($_POST['stock'] ?? 0);
+        $current_image = trim($_POST['current_image'] ?? '');
+
+        if (!$product_id || !$store_id) {
+            return Response::json(['message' => 'ID produk atau toko tidak valid.'], 400);
+        }
+
+        if (strlen($product_name) < 1 || strlen($product_name) > 200) {
+            return Response::json(['message' => 'Nama produk harus antara 1-200 karakter.'], 400);
+        }
+
+        if (strlen($description) > 1000) {
+            return Response::json(['message' => 'Deskripsi maksimal 1000 karakter.'], 400);
+        }
+
+        if (!$category_id) {
+            return Response::json(['message' => 'Kategori wajib dipilih.'], 400);
+        }
+
+        if ($price < 1000) {
+            return Response::json(['message' => 'Harga minimal Rp1000.'], 400);
+        }
+
+        if ($stock < 0) {
+            return Response::json(['message' => 'Stok tidak boleh negatif.'], 400);
+        }
+
+        $checkStmt = $pdo->prepare("SELECT p.product_id
+            FROM product p
+            JOIN store s ON s.store_id = p.store_id
+            WHERE p.product_id = ? AND s.user_id = ?
+        ");
+        $checkStmt->execute([$product_id, $_SESSION['user_id'] ?? 0]);
+        if (!$checkStmt->fetch()) {
+            return Response::json(['message' => 'Produk tidak ditemukan atau Anda tidak memiliki akses.'], 403);
+        }
+
+        $image_path = $current_image;
+        if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+            $upload_dir = __DIR__ . '/../public/uploads/products/';
+            if (!is_dir($upload_dir)) {
+                mkdir($upload_dir, 0755, true);
+            }
+
+            $file = $_FILES['image'];
+            $allowed_types = ['image/jpeg', 'image/png', 'image/webp'];
+
+            if (!in_array($file['type'], $allowed_types)) {
+                return Response::json(['message' => 'Format file tidak didukung. Gunakan JPG, PNG, atau WebP.'], 400);
+            }
+
+            if ($file['size'] > 2 * 1024 * 1024) {
+                return Response::json(['message' => 'Ukuran file maksimal 2MB.'], 400);
+            }
+
+            $extension = match ($file['type']) {
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+                default => 'jpg'
+            };
+
+            $filename = 'product_' . $product_id . '_' . time() . '.' . $extension;
+            $upload_path = $upload_dir . $filename;
+
+            if (move_uploaded_file($file['tmp_name'], $upload_path)) {
+                $image_path = '/uploads/products/' . $filename;
+
+                if ($current_image && $current_image !== $image_path) {
+                    $old_file = __DIR__ . '/../public' . $current_image;
+                    if (file_exists($old_file)) {
+                        unlink($old_file);
+                    }
+                }
+            } else {
+                return Response::json(['message' => 'Gagal mengunggah file.'], 500);
+            }
+        }
+
+        $pdo->beginTransaction();
+
+        try {
+            $updateStmt = $pdo->prepare("UPDATE product
+                SET product_name = ?, description = ?, price = ?, stock = ?, main_image_path = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE product_id = ?
+            ");
+            $updateStmt->execute([$product_name, $description, $price, $stock, $image_path, $product_id]);
+
+            $deleteStmt = $pdo->prepare("DELETE FROM category_item WHERE product_id = ?");
+            $deleteStmt->execute([$product_id]);
+
+            $insertStmt = $pdo->prepare("INSERT INTO category_item (product_id, category_id) VALUES (?, ?)");
+            $insertStmt->execute([$product_id, $category_id]);
+
+            $pdo->commit();
+
+            return Response::json([
+                'success' => true,
+                'message' => 'Produk berhasil diperbarui.',
+                'product_id' => $product_id
+            ]);
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    } catch (Throwable $e) {
+        return Response::json(['message' => 'Terjadi kesalahan: ' . $e->getMessage()], 500);
     }
 }
