@@ -5,12 +5,7 @@ ob_start();
 header('Content-Type: application/json; charset=utf-8');
 
 require_once dirname(__DIR__) . '/lib/Database.php';
-require_once dirname(__DIR__) . '/lib/SessionManager.php';
-
 use Lib\Database;
-use Lib\SessionManager;
-
-SessionManager::initializeFromCookie();
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
     http_response_code(401);
