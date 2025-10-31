@@ -88,6 +88,7 @@ if (!$store) {
         window.CURRENT_STORE_ID = <?= (int) $store_id ?>;
     </script>
     <script src="/js/buyer/detailstore.js"></script>
+    <script src="/js/components/navbar.js"></script>
 </body>
 
 </html>
