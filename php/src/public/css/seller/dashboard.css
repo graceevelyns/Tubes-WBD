@@ -28,7 +28,6 @@ body {
   margin-top: 0;
 }
 
-/* Store Info Section */
 .store-info {
   display: flex;
   align-items: flex-start;
@@ -101,7 +100,6 @@ body {
   color: white;
 }
 
-/* Store Stats */
 .store-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -137,7 +135,6 @@ body {
   font-weight: 600;
 }
 
-/* Store Actions Grid */
 .store-actions-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -166,7 +163,6 @@ body {
   box-shadow: 0 4px 12px rgba(72, 168, 104, 0.2);
 }
 
-/* Responsive Design */
 @media (max-width: 1024px) {
   .store-stats {
     grid-template-columns: repeat(2, 1fr);
@@ -220,4 +216,136 @@ body {
   .stat-card h3 {
     font-size: 22px;
   }
+}
+
+.store-info-edit {
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 25px;
+  margin-top: -10px;
+  margin-bottom: 35px;
+}
+
+.edit-layout {
+  display: flex;
+  gap: 30px;
+}
+
+.logo-edit-section {
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.logo-edit-section img{
+  width: 24px;
+  height: 24px;
+}
+
+
+.logo-preview-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.logo-preview-wrapper img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+}
+
+.logo-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  opacity: 0;
+  border-radius: 12px;
+  transition: opacity 0.2s;
+}
+
+.logo-overlay img{
+  width: 32px;
+  height: 32px;
+}
+
+.logo-preview-wrapper:hover .logo-overlay {
+  opacity: 1;
+}
+
+.form-edit-section {
+  flex: 1;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 15px;
+}
+
+.form-group label {
+  font-size: 14px;
+  margin-bottom: 6px;
+  color: #333;
+}
+
+.form-group input,
+.form-group textarea {
+  border: 1.5px solid #ddd;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+
+#store_description {
+  resize: none;
+}
+
+#address {
+  resize: none;
+}
+
+.edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.btn-cancel, .btn-save {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.btn-cancel {
+  background: #eee;
+  color: #333;
+}
+
+.btn-save {
+  background: #48a868;
+  color: white;
+}
+
+.btn-save:hover {
+  background: #3e8d5d;
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid white;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }

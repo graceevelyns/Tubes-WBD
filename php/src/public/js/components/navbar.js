@@ -37,3 +37,28 @@
     });
   }
 })();
+
+window.handleLogout = async function (event) {
+  event.preventDefault();
+
+  try {
+    const response = await fetch("/api/auth.php?action=logout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      window.location.href = "/pages/auth/login.html";
+    } else {
+      console.error("Logout failed:", result.error);
+      window.location.href = "/pages/auth/login.html";
+    }
+  } catch (error) {
+    console.error("Logout error:", error);
+    window.location.href = "/pages/auth/login.html";
+  }
+};

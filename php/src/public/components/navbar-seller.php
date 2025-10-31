@@ -21,6 +21,6 @@ $balance = isset($_SESSION['balance']) ? (int) $_SESSION['balance'] : null;
             </span>
         <?php endif; ?>
 
-        <a class="nb-link" href="/pages/auth/login.html" aria-label="Logout">Logout</a>
+        <a class="nb-link" href="#" onclick="handleLogout(event)" aria-label="Logout">Logout</a>
     </div>
 </nav>

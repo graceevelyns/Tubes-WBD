@@ -8,7 +8,7 @@ require_once dirname(__DIR__, 3) . '/lib/Database.php';
 use Lib\Database;
 
 $page = max(1, (int) ($_GET['page'] ?? 1));
-$per_page = max(1, (int) ($_GET['limit'] ?? 4));
+$per_page = max(1, (int) ($_GET['limit'] ?? 8));
 
 try {
   $pdo = Database::pdo();
@@ -31,7 +31,7 @@ $total_pages = max(1, (int) ceil($total / $per_page));
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nimonspedia - Semua Produk</title>
-    <link rel="stylesheet" href="../../css/fonts.css">
+  <link rel="stylesheet" href="../../css/fonts.css">
   <link rel="stylesheet" href="/css/buyer/dashboard.css" />
   <link rel="stylesheet" href="../../css/components/navbar.css">
   <link rel="stylesheet" href="../../css/components/pagination.css">
@@ -55,10 +55,16 @@ $total_pages = max(1, (int) ceil($total / $per_page));
       </select>
       <input type="number" id="min-price" placeholder="Harga min" min="0" />
       <input type="number" id="max-price" placeholder="Harga max" min="0" />
-      <button id="filter-btn">Terapkan</button>
-
+      <select id="sort-select">
+        <option value="stock_desc">Stok Terbanyak</option>
+        <option value="newest">Terbaru</option>
+        <option value="oldest">Terlama</option>
+        <option value="name_asc">Nama A-Z</option>
+        <option value="name_desc">Nama Z-A</option>
+        <option value="price_asc">Harga Terendah</option>
+        <option value="price_desc">Harga Tertinggi</option>
+      </select>
     </div>
-
 
     <div id="product-list" class="product-list"></div>
     <p id="error-msg" class="error-msg"></p>
@@ -70,7 +76,6 @@ $total_pages = max(1, (int) ceil($total / $per_page));
       'per_page' => $per_page,
       'choices' => [4, 8, 12, 16]
     ]);
-
     ?>
   </div>
 

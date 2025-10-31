@@ -6,12 +6,11 @@ require_once __DIR__ . '/../lib/Response.php';
 use Lib\Database;
 use Lib\Response;
 
-$action = $_GET['action'] ?? '';
+$action = $_GET['action'] ?? ($_POST['action'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($action === 'getDashboardStats' && $method === 'GET') {
     try {
-        session_start();
         $user_id = $_SESSION['user_id'] ?? 1;
 
         $pdo = Database::pdo();
@@ -52,3 +51,208 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
         return Response::json(['error' => $e->getMessage()], 500);
     }
 }
+
+if ($action === 'updateStore' && $method === 'POST') {
+    try {
+        $user_id = $_SESSION['user_id'] ?? 1;
+        $pdo = Database::pdo();
+
+        $stmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
+        $stmt->execute([$user_id]);
+        $store_id = $stmt->fetchColumn();
+
+        if (!$store_id) {
+            return Response::json(['error' => 'Store not found'], 404);
+        }
+
+        $store_name = trim($_POST['store_name'] ?? '');
+        $store_description = trim($_POST['store_description'] ?? '');
+        $email = trim($_POST['email'] ?? '');
+        $address = trim($_POST['address'] ?? '');
+
+        $logo_path = null;
+        if (!empty($_FILES['store_logo']['name'])) {
+            $upload_dir = __DIR__ . "/../public/assets/profile/";
+            if (!file_exists($upload_dir)) {
+                mkdir($upload_dir, 0777, true);
+            }
+
+            $target_path = $upload_dir . $store_id . "_" . basename($_FILES['store_logo']['name']);
+
+            if (!move_uploaded_file($_FILES['store_logo']['tmp_name'], $target_path)) {
+                return Response::json(['error' => 'Gagal mengunggah file logo'], 500);
+            }
+
+            $logo_path = "/assets/profile/" . $store_id . "_" . basename($_FILES['store_logo']['name']) ;
+        }
+
+        $updateUser = $pdo->prepare("UPDATE users SET email = ?, address = ? WHERE user_id = ?");
+        $updateUser->execute([$email, $address, $user_id]);
+
+        if ($logo_path) {
+            $updateStore = $pdo->prepare("UPDATE store SET store_name = ?, store_description = ?, store_logo_path = ? WHERE user_id = ?");
+            $updateStore->execute([$store_name, $store_description, $logo_path, $user_id]);
+        } else {
+            $updateStore = $pdo->prepare("UPDATE store SET store_name = ?, store_description = ? WHERE user_id = ?");
+            $updateStore->execute([$store_name, $store_description, $user_id]);
+        }
+
+        return Response::json([
+            'success' => true,
+            'message' => 'Informasi toko berhasil diperbarui',
+            'logo_path' => $logo_path
+        ]);
+    } catch (Throwable $e) {
+        return Response::json(['error' => $e->getMessage()], 500);
+    }
+}
+
+if ($action === 'getSellerProducts' && $method === 'GET') {
+    try {
+        $user_id = $_SESSION['user_id'] ?? 1;
+        
+        $pdo = Database::pdo();
+        $storeStmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
+        $storeStmt->execute([$user_id]);
+        $store_id = $storeStmt->fetchColumn();
+        
+        if (!$store_id) {
+            return Response::json(['error' => 'Store not found'], 404);
+        }
+        
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $limit = max(1, min(100, (int) ($_GET['limit'] ?? 10)));
+        $search = trim($_GET['search'] ?? '');
+        $category_id = trim($_GET['category_id'] ?? '');
+        $stock_status = trim($_GET['stock_status'] ?? '');
+        $sort = $_GET['sort'] ?? 'newest';
+        
+        $where = ["p.store_id = ?"];
+        $params = [$store_id];
+        
+        if (!empty($search)) {
+            $where[] = "p.product_name ILIKE ?";
+            $params[] = "%$search%";
+        }
+        
+        if (!empty($category_id)) {
+            $where[] = "ca.category_id = ?";
+            $params[] = $category_id;
+        }
+        
+        if (!empty($stock_status)) {
+            switch ($stock_status) {
+                case 'tersedia':
+                    $where[] = "p.stock > 10";
+                    break;
+                case 'menipis':
+                    $where[] = "p.stock > 0 AND p.stock <= 10";
+                    break;
+                case 'habis':
+                    $where[] = "p.stock = 0";
+                    break;
+            }
+        }
+        
+        $whereClause = implode(' AND ', $where);
+        
+        $countStmt = $pdo->prepare("
+            SELECT COUNT(DISTINCT p.product_id)
+            FROM product p
+            LEFT JOIN category_item ca ON p.product_id = ca.product_id
+            WHERE $whereClause
+        ");
+        $countStmt->execute($params);
+        $total = (int) $countStmt->fetchColumn();
+        
+        $orderBy = match($sort) {
+            'oldest' => 'p.created_at ASC',
+            'name_asc' => 'p.product_name ASC',
+            'name_desc' => 'p.product_name DESC',
+            'price_asc' => 'p.price ASC',
+            'price_desc' => 'p.price DESC',
+            'stock_asc' => 'p.stock ASC',
+            'stock_desc' => 'p.stock DESC',
+            default => 'p.created_at DESC',
+        };
+        
+        $offset = ($page - 1) * $limit;
+        $params[] = $limit;
+        $params[] = $offset;
+        
+        $productsStmt = $pdo->prepare("
+            SELECT 
+                p.product_id,
+                p.product_name,
+                p.price,
+                p.stock,
+                p.main_image_path,
+                c.name as category_name
+            FROM product p
+            LEFT JOIN category_item ca ON p.product_id = ca.product_id
+            LEFT JOIN category c ON ca.category_id = c.category_id
+            WHERE $whereClause
+            ORDER BY $orderBy
+            LIMIT ? OFFSET ?
+        ");
+        $productsStmt->execute($params);
+        $products = $productsStmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        $total_pages = max(1, (int) ceil($total / $limit));
+        
+        return Response::json([
+            'success' => true,
+            'products' => $products,
+            'page' => $page,
+            'limit' => $limit,
+            'total' => $total,
+            'total_pages' => $total_pages
+        ]);
+        
+    } catch (Throwable $e) {
+        return Response::json(['error' => $e->getMessage()], 500);
+    }
+}
+
+if ($action === 'deleteProduct' && $method === 'DELETE') {
+    try {
+        $user_id = $_SESSION['user_id'] ?? 1;
+        $product_id = $_GET['product_id'] ?? null;
+        
+        if (!$product_id) {
+            return Response::json(['error' => 'Product ID required'], 400);
+        }
+        
+        $pdo = Database::pdo();
+        
+        $checkStmt = $pdo->prepare("
+            SELECT p.product_id 
+            FROM product p
+            JOIN store s ON p.store_id = s.store_id
+            WHERE p.product_id = ? AND s.user_id = ?
+        ");
+        $checkStmt->execute([$product_id, $user_id]);
+        
+        if (!$checkStmt->fetchColumn()) {
+            return Response::json(['error' => 'Product not found or unauthorized'], 403);
+        }
+        
+        $pdo->prepare("DELETE FROM cart WHERE product_id = ?")->execute([$product_id]);
+        $pdo->prepare("DELETE FROM category_item WHERE product_id = ?")->execute([$product_id]);
+        $pdo->prepare("DELETE FROM order_item WHERE product_id = ?")->execute([$product_id]);
+        
+        $deleteStmt = $pdo->prepare("DELETE FROM product WHERE product_id = ?");
+        $deleteStmt->execute([$product_id]);
+        
+        return Response::json([
+            'success' => true,
+            'message' => 'Product deleted successfully'
+        ]);
+        
+    } catch (Throwable $e) {
+        return Response::json(['error' => $e->getMessage()], 500);
+    }
+}
+
+return Response::json(['error' => 'Invalid request'], 400);
+
