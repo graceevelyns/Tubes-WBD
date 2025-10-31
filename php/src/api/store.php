@@ -6,12 +6,11 @@ require_once __DIR__ . '/../lib/Response.php';
 use Lib\Database;
 use Lib\Response;
 
-$action = $_GET['action'] ?? '';
+$action = $_GET['action'] ?? ($_POST['action'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($action === 'getDashboardStats' && $method === 'GET') {
     try {
-        session_start();
         $user_id = $_SESSION['user_id'] ?? 1;
 
         $pdo = Database::pdo();
@@ -52,3 +51,60 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
         return Response::json(['error' => $e->getMessage()], 500);
     }
 }
+
+if ($action === 'updateStore' && $method === 'POST') {
+    try {
+        $user_id = $_SESSION['user_id'] ?? 1;
+        $pdo = Database::pdo();
+
+        $stmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
+        $stmt->execute([$user_id]);
+        $store_id = $stmt->fetchColumn();
+
+        if (!$store_id) {
+            return Response::json(['error' => 'Store not found'], 404);
+        }
+
+        $store_name = trim($_POST['store_name'] ?? '');
+        $store_description = trim($_POST['store_description'] ?? '');
+        $email = trim($_POST['email'] ?? '');
+        $address = trim($_POST['address'] ?? '');
+
+        $logo_path = null;
+        if (!empty($_FILES['store_logo']['name'])) {
+            $upload_dir = __DIR__ . "/../public/assets/profile/";
+            if (!file_exists($upload_dir)) {
+                mkdir($upload_dir, 0777, true);
+            }
+
+            $target_path = $upload_dir . $store_id . "_" . basename($_FILES['store_logo']['name']);
+
+            if (!move_uploaded_file($_FILES['store_logo']['tmp_name'], $target_path)) {
+                return Response::json(['error' => 'Gagal mengunggah file logo'], 500);
+            }
+
+            $logo_path = "/assets/profile/" . $store_id . "_" . basename($_FILES['store_logo']['name']) ;
+        }
+
+        $updateUser = $pdo->prepare("UPDATE users SET email = ?, address = ? WHERE user_id = ?");
+        $updateUser->execute([$email, $address, $user_id]);
+
+        if ($logo_path) {
+            $updateStore = $pdo->prepare("UPDATE store SET store_name = ?, store_description = ?, store_logo_path = ? WHERE user_id = ?");
+            $updateStore->execute([$store_name, $store_description, $logo_path, $user_id]);
+        } else {
+            $updateStore = $pdo->prepare("UPDATE store SET store_name = ?, store_description = ? WHERE user_id = ?");
+            $updateStore->execute([$store_name, $store_description, $user_id]);
+        }
+
+        return Response::json([
+            'success' => true,
+            'message' => 'Informasi toko berhasil diperbarui',
+            'logo_path' => $logo_path
+        ]);
+    } catch (Throwable $e) {
+        return Response::json(['error' => $e->getMessage()], 500);
+    }
+}
+
+return Response::json(['error' => 'Invalid request'], 400);
