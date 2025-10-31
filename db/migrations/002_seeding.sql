@@ -15,10 +15,23 @@ VALUES
 
 INSERT INTO product (store_id, product_name, description, price, stock, main_image_path)
 VALUES 
-(1, 'Pulpen Hitam', 'Pulpen tinta halus warna hitam', 5000, 100, '/assets/minion.jpg'),
+(1, 'Pulpen Hitam', 'Pulpen tinta halus warna hitam', 5000, 5, '/assets/minion.jpg'),
 (1, 'Pensil 2B', 'Pensil kayu berkualitas tinggi', 3000, 200, '/assets/minion.jpg'),
 (1, 'Penghapus Putih', 'Penghapus bersih tanpa bekas', 2000, 150, '/assets/minion.jpg'),
 (1, 'Buku Catatan', 'Buku catatan A5 isi 80 halaman', 10000, 80, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
 (1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
 (2, 'Panci Stainless', 'Panci ukuran sedang tahan karat', 75000, 0, '/assets/minion.jpg'),
 (2, 'Wajan Anti Lengket', 'Wajan dengan lapisan teflon hitam', 85000, 0, '/assets/minion.jpg'),
@@ -75,10 +88,10 @@ VALUES
 (6, 7, 1),
 (6, 15, 2);
 
-INSERT INTO "order" (buyer_id, store_id, total_price, shipping_address, status)
+INSERT INTO "order" (buyer_id, product_id, store_id, total_price, shipping_address, status)
 VALUES 
-(4, 1, 15000, 'Bandung', 'waiting_approval'),
-(4, 2, 75000, 'Bandung', 'approved'),
-(5, 3, 180000, 'Makassar', 'on_delivery'),
-(6, 2, 85000, 'Semarang', 'received'),
-(5, 3, 60000, 'Makassar', 'waiting_approval');
+(4, 1, 1, 15000, 'Bandung', 'waiting_approval'),
+(4, 2, 1, 75000, 'Bandung', 'approved'),
+(5, 3, 1, 180000, 'Makassar', 'on_delivery'),
+(6, 7, 2, 85000, 'Semarang', 'received'),
+(5, 11, 3, 60000, 'Makassar', 'waiting_approval');

@@ -7,7 +7,7 @@ $cart_count = (int) ($_SESSION['cart_count'] ?? 0);
 ?>
 
 <nav class="nb">
-    <a class="nb-logo" href="/product-discovery.php">
+    <a class="nb-logo" href="/pages/buyer/dashboard.php">
         <img src="/assets/logo.svg" alt="nimonspedia logo">
     </a>
 
