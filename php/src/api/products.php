@@ -6,16 +6,12 @@ require_once __DIR__ . '/../lib/Response.php';
 use Lib\Database;
 use Lib\Response;
 
-$action = $_GET['action'] ?? '';
+$action = $_GET['action'];
 $method = $_SERVER['REQUEST_METHOD'];
-$page = isset($_GET['page']) ? (int) $_GET['page'] : 1;
-$limit = isset($_GET['limit']) ? (int) $_GET['limit'] : 10;
-$offset = ($page - 1) * $limit;
 
 if ($action === 'getProductsCount' && $method === 'GET') {
     try {
         $pdo = Database::pdo();
-
         $totalStmt = $pdo->query("SELECT COUNT(*) AS total FROM product");
         $totalRow = $totalStmt->fetch();
         $total = (int) $totalRow['total'];
@@ -32,14 +28,15 @@ if ($action === 'getAllProducts' && $method === 'GET') {
     try {
         $pdo = Database::pdo();
 
-        $page = (int) ($_GET['page'] ?? 1);
-        $limit = (int) ($_GET['limit'] ?? 10);
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $limit = max(1, min(100, (int) ($_GET['limit'] ?? 8)));
         $offset = ($page - 1) * $limit;
 
         $search = trim($_GET['search'] ?? '');
-        $category_id = $_GET['category_id'] ?? '';
-        $min_price = $_GET['min_price'] ?? '';
-        $max_price = $_GET['max_price'] ?? '';
+        $category_id = trim($_GET['category_id'] ?? '');
+        $min_price = trim($_GET['min_price'] ?? '');
+        $max_price = trim($_GET['max_price'] ?? '');
+        $sort = $_GET['sort'] ?? 'stock_desc';
 
         $conditions = [];
         $params = [];
@@ -56,12 +53,12 @@ if ($action === 'getAllProducts' && $method === 'GET') {
 
         if ($min_price !== '') {
             $conditions[] = "a.price >= ?";
-            $params[] = $min_price;
+            $params[] = (float) $min_price;
         }
 
         if ($max_price !== '') {
             $conditions[] = "a.price <= ?";
-            $params[] = $max_price;
+            $params[] = (float) $max_price;
         }
 
         $whereSQL = '';
@@ -84,12 +81,23 @@ if ($action === 'getAllProducts' && $method === 'GET') {
 
         $total_pages = max(1, ceil($total_filtered / $limit));
 
-        $stmt = $pdo->prepare("SELECT a.*, b.store_name
+        $orderBy = match($sort) {
+            'newest' => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.created_at DESC',
+            'oldest' => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.created_at ASC',
+            'name_asc' => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.product_name ASC',
+            'name_desc' => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.product_name DESC',
+            'price_asc' => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.price ASC',
+            'price_desc' => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.price DESC',
+            'stock_asc' => 'a.stock ASC',
+            default => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.stock DESC',
+        };
+
+        $stmt = $pdo->prepare("SELECT  a.*, b.store_name
             FROM product a
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             $whereSQL
-            ORDER BY a.stock DESC
+            ORDER BY $orderBy
             LIMIT ? OFFSET ?
         ");
         foreach ($params as $i => $param) {
@@ -191,4 +199,3 @@ if ($action === 'getProductsByStore' && $method === 'GET') {
         return Response::json(['error' => $e->getMessage()], 500);
     }
 }
-

@@ -107,4 +107,152 @@ if ($action === 'updateStore' && $method === 'POST') {
     }
 }
 
+if ($action === 'getSellerProducts' && $method === 'GET') {
+    try {
+        $user_id = $_SESSION['user_id'] ?? 1;
+        
+        $pdo = Database::pdo();
+        $storeStmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
+        $storeStmt->execute([$user_id]);
+        $store_id = $storeStmt->fetchColumn();
+        
+        if (!$store_id) {
+            return Response::json(['error' => 'Store not found'], 404);
+        }
+        
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $limit = max(1, min(100, (int) ($_GET['limit'] ?? 10)));
+        $search = trim($_GET['search'] ?? '');
+        $category_id = trim($_GET['category_id'] ?? '');
+        $stock_status = trim($_GET['stock_status'] ?? '');
+        $sort = $_GET['sort'] ?? 'newest';
+        
+        $where = ["p.store_id = ?"];
+        $params = [$store_id];
+        
+        if (!empty($search)) {
+            $where[] = "p.product_name ILIKE ?";
+            $params[] = "%$search%";
+        }
+        
+        if (!empty($category_id)) {
+            $where[] = "ca.category_id = ?";
+            $params[] = $category_id;
+        }
+        
+        if (!empty($stock_status)) {
+            switch ($stock_status) {
+                case 'tersedia':
+                    $where[] = "p.stock > 10";
+                    break;
+                case 'menipis':
+                    $where[] = "p.stock > 0 AND p.stock <= 10";
+                    break;
+                case 'habis':
+                    $where[] = "p.stock = 0";
+                    break;
+            }
+        }
+        
+        $whereClause = implode(' AND ', $where);
+        
+        $countStmt = $pdo->prepare("
+            SELECT COUNT(DISTINCT p.product_id)
+            FROM product p
+            LEFT JOIN category_item ca ON p.product_id = ca.product_id
+            WHERE $whereClause
+        ");
+        $countStmt->execute($params);
+        $total = (int) $countStmt->fetchColumn();
+        
+        $orderBy = match($sort) {
+            'oldest' => 'p.created_at ASC',
+            'name_asc' => 'p.product_name ASC',
+            'name_desc' => 'p.product_name DESC',
+            'price_asc' => 'p.price ASC',
+            'price_desc' => 'p.price DESC',
+            'stock_asc' => 'p.stock ASC',
+            'stock_desc' => 'p.stock DESC',
+            default => 'p.created_at DESC',
+        };
+        
+        $offset = ($page - 1) * $limit;
+        $params[] = $limit;
+        $params[] = $offset;
+        
+        $productsStmt = $pdo->prepare("
+            SELECT 
+                p.product_id,
+                p.product_name,
+                p.price,
+                p.stock,
+                p.main_image_path,
+                c.name as category_name
+            FROM product p
+            LEFT JOIN category_item ca ON p.product_id = ca.product_id
+            LEFT JOIN category c ON ca.category_id = c.category_id
+            WHERE $whereClause
+            ORDER BY $orderBy
+            LIMIT ? OFFSET ?
+        ");
+        $productsStmt->execute($params);
+        $products = $productsStmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        $total_pages = max(1, (int) ceil($total / $limit));
+        
+        return Response::json([
+            'success' => true,
+            'products' => $products,
+            'page' => $page,
+            'limit' => $limit,
+            'total' => $total,
+            'total_pages' => $total_pages
+        ]);
+        
+    } catch (Throwable $e) {
+        return Response::json(['error' => $e->getMessage()], 500);
+    }
+}
+
+if ($action === 'deleteProduct' && $method === 'DELETE') {
+    try {
+        $user_id = $_SESSION['user_id'] ?? 1;
+        $product_id = $_GET['product_id'] ?? null;
+        
+        if (!$product_id) {
+            return Response::json(['error' => 'Product ID required'], 400);
+        }
+        
+        $pdo = Database::pdo();
+        
+        $checkStmt = $pdo->prepare("
+            SELECT p.product_id 
+            FROM product p
+            JOIN store s ON p.store_id = s.store_id
+            WHERE p.product_id = ? AND s.user_id = ?
+        ");
+        $checkStmt->execute([$product_id, $user_id]);
+        
+        if (!$checkStmt->fetchColumn()) {
+            return Response::json(['error' => 'Product not found or unauthorized'], 403);
+        }
+        
+        $pdo->prepare("DELETE FROM cart WHERE product_id = ?")->execute([$product_id]);
+        $pdo->prepare("DELETE FROM category_item WHERE product_id = ?")->execute([$product_id]);
+        $pdo->prepare("DELETE FROM order_item WHERE product_id = ?")->execute([$product_id]);
+        
+        $deleteStmt = $pdo->prepare("DELETE FROM product WHERE product_id = ?");
+        $deleteStmt->execute([$product_id]);
+        
+        return Response::json([
+            'success' => true,
+            'message' => 'Product deleted successfully'
+        ]);
+        
+    } catch (Throwable $e) {
+        return Response::json(['error' => $e->getMessage()], 500);
+    }
+}
+
 return Response::json(['error' => 'Invalid request'], 400);
+

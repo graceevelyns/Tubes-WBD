@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS category_item (
 CREATE TABLE IF NOT EXISTS "order" (
   order_id SERIAL PRIMARY KEY,
   buyer_id INT NOT NULL,
+  product_id INT NOT NULL,
   store_id INT NOT NULL,
   total_price INT NOT NULL,
   shipping_address VARCHAR(255) NOT NULL,
@@ -74,7 +75,8 @@ CREATE TABLE IF NOT EXISTS "order" (
   received_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_order_buyer FOREIGN KEY (buyer_id) REFERENCES users(user_id) ON DELETE CASCADE,
-  CONSTRAINT fk_order_store FOREIGN KEY (store_id) REFERENCES store(store_id) ON DELETE CASCADE
+  CONSTRAINT fk_order_store FOREIGN KEY (store_id) REFERENCES store(store_id) ON DELETE CASCADE,
+  CONSTRAINT fk_order_product FOREIGN KEY (product_id) REFERENCES product(product_id) ON DELETE CASCADE
 );
 
 CREATE OR REPLACE FUNCTION set_updated_at()
