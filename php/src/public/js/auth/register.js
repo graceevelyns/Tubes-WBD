@@ -28,12 +28,16 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        if (document.querySelector('input[name="role"]:checked').value.toUpperCase() === "SELLER") {
+        const passwordRaw = document.getElementById("password").value;
+        const passwordSha = await hashPassword(passwordRaw);
+        const role = document.querySelector('input[name="role"]:checked').value;
+
+        if (role.toUpperCase() === "SELLER") {
             const payload = {
-                role: document.querySelector('input[name="role"]:checked').value,
+                role,
                 fullname: document.getElementById("full_name").value,
                 email: document.getElementById("email").value,
-                password: await hashPassword(document.getElementById("password").value),
+                password: passwordSha,
                 address: document.getElementById("address").value,
                 store_name: document.getElementById("store_name").value,
                 store_description: document.getElementById("store_description").value,
@@ -59,10 +63,10 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         } else {
             const payload = {
-                role: document.querySelector('input[name="role"]:checked').value,
+                role,
                 fullname: document.getElementById("full_name").value,
                 email: document.getElementById("email").value,
-                password: await hashPassword(document.getElementById("password").value),
+                password: passwordSha,
                 address: document.getElementById("address").value,
             };
 

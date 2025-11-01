@@ -3,12 +3,8 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once dirname(__DIR__, 3) . '/lib/Database.php';
-require_once dirname(__DIR__, 3) . '/lib/SessionManager.php';
 
 use Lib\Database;
-use Lib\SessionManager;
-
-SessionManager::initializeFromCookie();
 
 if (!function_exists('sanitize_html_allowlist')) {
     function sanitize_html_allowlist(string $html): string
