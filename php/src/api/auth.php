@@ -54,6 +54,7 @@ if ($action === 'login' && $method === 'POST') {
                 $_SESSION['role'] = strtoupper((string) $user['role']);
                 $_SESSION['user_name'] = (string) $user['name'];
                 $_SESSION['email'] = (string) $user['email'];
+                $_SESSION['pw_hash'] = (string) $user['password'];
 
                 if ($_SESSION['role'] === 'BUYER') {
                     $balanceStmt = $pdo->prepare("SELECT balance FROM users WHERE user_id = ?");
