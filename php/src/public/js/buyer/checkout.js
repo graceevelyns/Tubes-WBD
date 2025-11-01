@@ -1,0 +1,187 @@
+let checkoutItems = [];
+let cartData = null;
+
+function formatCurrency(amount) {
+    return `Rp${amount.toLocaleString('id-ID')}`;
+}
+
+function showModal() {
+    const modal = document.getElementById('modal');
+    modal.classList.add('show');
+}
+
+function hideModal() {
+    const modal = document.getElementById('modal');
+    modal.classList.remove('show');
+}
+
+async function fetchCartItems() {
+    try {
+        const response = await fetch('/api/cart.php?action=getCart');
+        const data = await response.json();
+        
+        if (data.success) {
+            return data.cart;
+        } else {
+            throw new Error(data.error || 'Failed to fetch cart items');
+        }
+    } catch (error) {
+        Toaster.error(error.message);
+        return [];
+    }
+}
+
+function calculateTotal(stores) {
+    return stores.reduce((total, store) => {
+        return total + store.items.reduce((storeTotal, item) => {
+            return storeTotal + (item.price * item.quantity);
+        }, 0);
+    }, 0);
+}
+
+function createStoreCard(store) {
+    const card = document.createElement('div');
+    card.className = 'order-card';
+    
+    const itemsHTML = store.items.map(item => {
+        const totalPrice = item.price * item.quantity;
+        return `
+            <div class="order-item">
+                <img src="${item.image}" alt="${item.name}" class="item-image">
+                <div class="item-info">
+                    <div>
+                        <p class="item-name">${item.name}</p>
+                    </div>
+                    <div class="item-quantity-price">
+                        <span class="item-quantity">${item.quantity} x ${formatCurrency(item.price)}</span>
+                        <span class="item-price">${formatCurrency(totalPrice)}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+    
+    card.innerHTML = `
+        <p class="vendor-name">${store.store_name}</p>
+        ${itemsHTML}
+    `;
+    
+    return card;
+}
+
+function renderStores(stores) {
+    const container = document.getElementById('orders-container');
+    container.innerHTML = '';
+    stores.forEach(store => {
+        container.appendChild(createStoreCard(store));
+    });
+    
+    const total = calculateTotal(stores);
+    document.getElementById('total-amount').textContent = formatCurrency(total);
+}
+
+async function processCheckout(shippingAddress, cartData) {
+    try {
+        const items = cartData.reduce((acc, store) => {
+            store.items.forEach(item => {
+                if (item.selected) {
+                    acc.push({
+                        cart_item_id: item.cart_item_id
+                    });
+                }
+            });
+            return acc;
+        }, []);
+
+        const response = await fetch('/api/cart.php?action=checkout', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                shipping_address: shippingAddress,
+                items: items
+            })
+        });
+
+        const data = await response.json();
+        if (!data.success) {
+            throw new Error(data.error || 'Checkout failed');
+        }
+        
+        return data;
+    } catch (error) {
+        throw error;
+    }
+}
+
+async function handleConfirmPayment() {
+    const button = document.getElementById('confirm-button');
+    const shippingAddress = document.querySelector('.address-text').textContent;
+    
+    if (!cartData || cartData.length === 0) {
+        cartData = [];
+        Toaster.error('Tidak ada item untuk checkout');
+        return;
+    }
+    
+    try {
+        button.disabled = true;
+        button.textContent = 'Memproses...';
+        
+        const result = await processCheckout(shippingAddress, cartData);
+        
+        cartData = [];
+        const container = document.getElementById('orders-container');
+        container.innerHTML = '';
+        document.getElementById('total-amount').textContent = formatCurrency(0);
+        
+        showModal();
+        Toaster.success('Pesanan berhasil dibuat');
+        
+        setTimeout(() => {
+            window.location.href = '/pages/buyer/orderhistory.php';
+        }, 2000);
+        
+    } catch (error) {
+        Toaster.error(error.message);
+    } finally {
+        button.disabled = false;
+        button.textContent = 'Konfirmasi Pembayaran';
+    }
+}
+
+function handleChangeAddress() {
+    Toaster.info('Fitur ubah alamat akan segera tersedia');
+}
+
+function handleModalClose() {
+    hideModal();
+    Toaster.success('Pesanan berhasil dibuat');
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const stores = await fetchCartItems();
+        if (stores && stores.length > 0) {
+            cartData = stores;
+            renderStores(stores);
+        } else {
+            Toaster.error('Tidak ada item untuk checkout');
+            setTimeout(() => {
+                window.location.href = '/pages/buyer/cart.php';
+            }, 2000);
+        }
+    } catch (error) {
+        Toaster.error(error.message);
+    }
+    
+    document.getElementById('confirm-button').addEventListener('click', handleConfirmPayment);
+    document.getElementById('close-modal').addEventListener('click', handleModalClose);
+    
+    document.getElementById('modal').addEventListener('click', (e) => {
+        if (e.target.id === 'modal') {
+            handleModalClose();
+        }
+    });
+});
