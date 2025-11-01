@@ -1,5 +1,4 @@
 import { hashPassword } from "../utils/hash.js";
-import { getUserFromCookie } from "../utils/userData.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("login-form");
@@ -7,44 +6,43 @@ document.addEventListener("DOMContentLoaded", () => {
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+
+    const email = document.getElementById("email").value;
+    const passwordRaw = document.getElementById("password").value;
+    const passwordSha = await hashPassword(passwordRaw);
+
     const payload = {
-      email: document.getElementById("email").value,
-      password: await hashPassword(document.getElementById("password").value),
+      email,
+      password: passwordSha,
     };
 
-    const xhrlogin = new XMLHttpRequest();
-    xhrlogin.open("POST", "/api/auth.php?action=login", true);
-    xhrlogin.setRequestHeader("Content-Type", "application/json");
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/auth.php?action=login", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.withCredentials = true;
 
-    xhrlogin.withCredentials = true;
-    xhrlogin.onreadystatechange = function () {
-      if (xhrlogin.readyState === 4) {
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState === 4) {
+        let data = {};
         try {
-          const data = JSON.parse(xhrlogin.responseText);
-          if (xhrlogin.status === 200 && data.success) {
-            const user = getUserFromCookie();
-            if (user) {
-              if (user.role === "SELLER") {
-                location.href = "/pages/seller/dashboard.php";
-              } else if (user.role === "BUYER") {
-                location.href = "/pages/buyer/dashboard.php";
-              }
-            } else {
-              location.href = "/pages/buyer/dashboard.php";
-            }
+          data = JSON.parse(xhr.responseText);
+        } catch {}
+        if (xhr.status === 200 && data.success) {
+          if (data.role === "SELLER") {
+            location.href = "/pages/seller/dashboard.php";
           } else {
-            errorMsg.textContent = data.error || "Login gagal.";
+            location.href = "/pages/buyer/dashboard.php";
           }
-        } catch (err) {
-          errorMsg.textContent = "Respon server tidak valid.";
+        } else {
+          errorMsg.textContent = data.error || "Login gagal.";
         }
       }
     };
 
-    xhrlogin.onerror = function () {
+    xhr.onerror = function () {
       errorMsg.textContent = "Terjadi kesalahan koneksi.";
     };
 
-    xhrlogin.send(JSON.stringify(payload));
+    xhr.send(JSON.stringify(payload));
   });
 });
