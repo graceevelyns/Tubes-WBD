@@ -181,6 +181,58 @@ body {
   filter: brightness(0.95);
 }
 
+.ep-error {
+  color: #ff2d2e;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 4px;
+  margin-bottom: 4px;
+}
+.ep-error-border {
+  border-color: #ff2d2e !important;
+}
+
+.ep-btn:disabled,
+.ep-btn[disabled] {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.ep-btn.loading {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.ep-modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,.35);
+  z-index: 60;
+}
+.ep-modal.open { display: flex; }
+
+.ep-modal-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px 20px;
+  min-width: 320px;
+  max-width: 92%;
+  box-shadow: 0 10px 26px rgba(0,0,0,.18);
+  border: 1px solid var(--border);
+}
+.ep-modal-title { font-weight: 800; font-size: 18px; margin: 0 0 6px; }
+.ep-modal-text  { color: #444; margin: 0 0 14px; }
+.ep-modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.ep-modal-btn {
+  border-radius: 10px; padding: 10px 16px;
+  font-weight: 800; border: 1.5px solid transparent; cursor: pointer;
+}
+.ep-modal-btn.cancel  { background: #f3f4f6; color: #111; }
+.ep-modal-btn.confirm { background: var(--green); color: #fff; }
+.ep-modal-btn.confirm:hover { background: var(--green-600); }
+
 @media (max-width: 480px) {
   .ep-card {
     padding: 18px;

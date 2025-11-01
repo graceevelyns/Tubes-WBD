@@ -180,6 +180,22 @@ body {
   filter: brightness(0.95);
 }
 
+.ap-error {
+  color: #ff2d2e;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.ap-error-border {
+  border-color: #ff2d2e !important;
+}
+
+.ap-btn.loading {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
 @media (max-width: 480px) {
   .ap-card {
     padding: 18px;

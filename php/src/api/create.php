@@ -1,21 +1,17 @@
 <?php
-if (session_status() === PHP_SESSION_NONE)
-    session_start();
 ob_start();
 header('Content-Type: application/json; charset=utf-8');
 
+require_once dirname(__DIR__) . '/lib/Session.php';
 require_once dirname(__DIR__) . '/lib/Database.php';
+
 use Lib\Database;
+
+require_role('SELLER');
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
     http_response_code(401);
     echo json_encode(['success' => false, 'message' => 'Unauthorized']);
-    exit;
-}
-
-if (empty($_POST['csrf']) || !hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'])) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'CSRF tidak valid']);
     exit;
 }
 
@@ -28,11 +24,11 @@ try {
     $pdo = Database::pdo();
     $pdo->beginTransaction();
 
-    $store_id = (int) ($_POST['store_id'] ?? 0);
-    $chk = $pdo->prepare("SELECT store_id FROM store WHERE store_id = ? AND user_id = ?");
-    $chk->execute([$store_id, $_SESSION['user_id'] ?? 0]);
-    if (!$chk->fetchColumn()) {
-        throw new RuntimeException("Toko tidak valid.");
+    $check = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
+    $check->execute([$_SESSION['user_id']]);
+    $store_id = (int) $check->fetchColumn();
+    if ($store_id <= 0) {
+        throw new RuntimeException("Seller belum memiliki toko.");
     }
 
     $name = substr(clean_text($_POST['product_name'] ?? ''), 0, 200);
@@ -48,9 +44,9 @@ try {
     if ($stock < 0)
         throw new RuntimeException("Stok tidak valid.");
 
-    $catChk = $pdo->prepare("SELECT 1 FROM category WHERE category_id = ?");
-    $catChk->execute([$catId]);
-    if (!$catChk->fetchColumn()) {
+    $catCheck = $pdo->prepare("SELECT 1 FROM category WHERE category_id = ?");
+    $catCheck->execute([$catId]);
+    if (!$catCheck->fetchColumn()) {
         throw new RuntimeException("Kategori tidak ditemukan.");
     }
 
@@ -88,29 +84,33 @@ try {
                 $ext = 'webp';
         }
         if (!$ext)
-            throw new RuntimeException("Format gambar harus JPG/PNG/WebP.");
-        $dir = dirname(__DIR__) . '/public/uploads/products';
-        if (!is_dir($dir))
+            throw new RuntimeException("Format gambar harus jpg/jpeg/png/webp.");
+
+        $dir = __DIR__ . '/../public/uploads/products';
+        if (!is_dir($dir)) {
             mkdir($dir, 0775, true);
-        $fname = 'p_' . bin2hex(random_bytes(8)) . '.' . $ext;
+        }
+        $fname = 'p_' . uniqid() . '.' . $ext;
         $dest = $dir . '/' . $fname;
-        if (!move_uploaded_file($f['tmp_name'], $dest))
-            throw new RuntimeException("Gagal menyimpan gambar.");
+        if (!move_uploaded_file($f['tmp_name'], $dest)) {
+            throw new RuntimeException('Gagal menyimpan gambar.');
+        }
         $imgPath = '/uploads/products/' . $fname;
     }
 
-    $ins = $pdo->prepare("
+    $insert = $pdo->prepare("
     INSERT INTO product (store_id, product_name, description, price, stock, main_image_path)
     VALUES (?, ?, ?, ?, ?, ?)
     RETURNING product_id
   ");
-    $ins->execute([$store_id, $name, $desc, $price, $stock, $imgPath]);
-    $pid = (int) $ins->fetchColumn();
+    $insert->execute([$store_id, $name, $desc, $price, $stock, $imgPath]);
+    $pid = (int) $insert->fetchColumn();
 
-    $insC = $pdo->prepare("INSERT INTO category_item (category_id, product_id) VALUES (?, ?)");
-    $insC->execute([$catId, $pid]);
+    $insertCat = $pdo->prepare("INSERT INTO category_item (category_id, product_id) VALUES (?, ?)");
+    $insertCat->execute([$catId, $pid]);
 
     $pdo->commit();
+
     if (ob_get_length() !== false) {
         @ob_end_clean();
     }

@@ -4,28 +4,56 @@
   const form = document.getElementById("ep-form");
   const file = document.getElementById("ep-file");
   const box = document.getElementById("ep-imgbox");
-  const fileBtnText = document.getElementById("ep-file-text");
+  const fileBtnTxt = document.getElementById("ep-file-text");
   const submitBtn = form?.querySelector('button[type="submit"]');
-  const price = form?.elements["price"];
+  const nameEl = form?.elements["product_name"];
+  const catEl = form?.elements["category_id"];
+  const priceEl = form?.elements["price"];
+  const stockEl = form?.elements["stock"];
   const descHidden = document.getElementById("ep-desc-hidden");
 
-  function notify(type, message, opts = {}) {
+  const toastSuccess = (msg) => {
     try {
-      const T = window.Toaster;
-      if (T && typeof T[type] === "function") {
-        T[type](message, opts);
-      } else if (T && typeof T.show === "function") {
-        T.show({ type: type === "warn" ? "warn" : type, message, ...opts });
-      } else {
-        alert(message);
+      window.Toaster?.success?.(msg);
+    } catch {}
+  };
+
+  const ERR = "ep-error",
+    ERRB = "ep-error-border";
+  const showError = (el, msg) => {
+    if (!el) return;
+    clearError(el);
+    el.classList.add(ERRB);
+    const div = document.createElement("div");
+    div.className = ERR;
+    div.textContent = msg;
+
+    if (el.type === "file") {
+      const hint = el.closest(".ep-grid-img")?.querySelector(".ep-file-hint");
+      if (hint) {
+        hint.insertAdjacentElement("afterend", div);
+        return;
       }
-    } catch (e) {
-      console.warn("Toaster failed, using alert fallback", e);
-      try {
-        alert(message);
-      } catch (_) {}
     }
-  }
+    const anchor = el.closest(".ep-select-wrap") || el;
+    anchor.insertAdjacentElement("afterend", div);
+  };
+  const clearError = (el) => {
+    if (!el) return;
+    el.classList.remove(ERRB);
+    const scope =
+      el.closest(".ep-select-wrap") ||
+      el.closest(".ep-grid-img") ||
+      el.parentNode ||
+      el;
+    scope.querySelectorAll("." + ERR)?.forEach((n) => n.remove());
+  };
+  const clearAllErrors = () => {
+    form?.querySelectorAll("." + ERR)?.forEach((n) => n.remove());
+    form
+      ?.querySelectorAll("." + ERRB)
+      ?.forEach((n) => n.classList.remove(ERRB));
+  };
 
   let quill;
   try {
@@ -41,117 +69,188 @@
           ],
         },
       });
-
-      const existingDesc = descHidden?.value || "";
-      if (existingDesc) {
-        quill.root.innerHTML = existingDesc;
-      }
+      const existing = (descHidden?.value || "").trim();
+      if (existing) quill.root.innerHTML = existing;
     }
-  } catch (_) {}
+  } catch {}
 
-  file?.addEventListener("change", () => {
+  const validateName = () => {
+    const v = (nameEl.value || "").trim();
+    clearError(nameEl);
+    if (!v) showError(nameEl, "Nama produk wajib diisi");
+    else if (v.length > 200) showError(nameEl, "Nama maksimal 200 karakter");
+    return v && v.length <= 200;
+  };
+  const validateCat = () => {
+    const v = (catEl.value || "").trim();
+    clearError(catEl);
+    if (!v) showError(catEl, "Pilih kategori terlebih dahulu");
+    return !!v;
+  };
+  const validatePrice = () => {
+    const raw = (priceEl.value || "").replace(/[^\d]/g, "");
+    priceEl.value = raw;
+    const n = parseInt(raw || "0", 10);
+    clearError(priceEl);
+    if (!raw) showError(priceEl, "Harga wajib diisi");
+    else if (n < 1000) showError(priceEl, "Harga minimal Rp1000");
+    return Number.isFinite(n) && n >= 1000;
+  };
+  const validateStock = () => {
+    const v = stockEl.value || "";
+    const n = parseInt(v, 10);
+    clearError(stockEl);
+    if (v === "") showError(stockEl, "Stok wajib diisi");
+    else if (!Number.isFinite(n)) showError(stockEl, "Stok harus angka");
+    else if (n < 0) showError(stockEl, "Stok tidak boleh negatif");
+    return Number.isFinite(n) && n >= 0;
+  };
+  const validateImage = () => {
+    clearError(file);
     const f = file.files?.[0];
-    if (!f) {
-      if (fileBtnText) fileBtnText.textContent = "Ganti foto";
-      return;
-    }
+    if (!f) return true;
     if (!/image\/(jpeg|png|webp)/.test(f.type)) {
-      notify("warn", "Hanya JPG/PNG/WebP.");
-      file.value = "";
-      if (fileBtnText) fileBtnText.textContent = "Ganti foto";
-      return;
+      showError(file, "Format gambar harus jpg/jpeg/png/webp");
+      return false;
     }
     if (f.size > 2 * 1024 * 1024) {
-      notify("warn", "Ukuran maksimal 2MB.");
+      showError(file, "Ukuran gambar maksimal 2MB");
+      return false;
+    }
+    return true;
+  };
+  const validateDesc = () => {
+    if (!quill) return true;
+    clearError(descHidden);
+    const plain = quill.getText().trim();
+    if (!plain) {
+      showError(descHidden, "Deskripsi wajib diisi");
+      return false;
+    }
+    if (plain.length > 1000) {
+      showError(descHidden, "Deskripsi maksimal 1000 karakter");
+      return false;
+    }
+    descHidden.value = (quill.root.innerHTML || "").trim();
+    return true;
+  };
+
+  nameEl?.addEventListener("input", validateName);
+  catEl?.addEventListener("change", validateCat);
+  priceEl?.addEventListener("input", validatePrice);
+  stockEl?.addEventListener("input", validateStock);
+  if (quill) quill.on("text-change", validateDesc);
+
+  file?.addEventListener("change", () => {
+    if (!validateImage()) {
       file.value = "";
-      if (fileBtnText) fileBtnText.textContent = "Ganti foto";
+      if (fileBtnTxt) fileBtnTxt.textContent = "Ganti foto";
       return;
     }
+    const f = file.files?.[0];
+    if (!f) return;
     const url = URL.createObjectURL(f);
     box.innerHTML = "";
     const img = document.createElement("img");
     img.src = url;
     box.appendChild(img);
-    if (fileBtnText) fileBtnText.textContent = "Ganti Foto";
+    if (fileBtnTxt) fileBtnTxt.textContent = "Ganti Foto";
   });
 
-  price?.addEventListener("input", () => {
-    price.value = (price.value || "").replace(/[^\d]/g, "");
-  });
+  const modal = document.getElementById("ep-confirm");
+  const showModal = () => modal?.classList.add("open");
+  const hideModal = () => modal?.classList.remove("open");
 
   form?.addEventListener("submit", (e) => {
     e.preventDefault();
+    clearAllErrors();
 
-    const descHtml = quill
-      ? (quill.root.innerHTML || "").trim()
-      : descHidden?.value || "";
-    if (descHidden) descHidden.value = descHtml;
+    const ok =
+      validateName() &
+      validateCat() &
+      validatePrice() &
+      validateStock() &
+      validateImage() &
+      validateDesc();
 
+    if (!ok) {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        setTimeout(() => (submitBtn.disabled = false), 500);
+      }
+      return;
+    }
+
+    showModal();
+
+    const cancelBtn = modal?.querySelector("[data-ep-cancel]");
+    const confirmBtn = modal?.querySelector("[data-ep-confirm]");
+
+    const onCancel = () => {
+      hideModal();
+      detach();
+    };
+    const onConfirm = () => {
+      hideModal();
+      detach();
+      doSubmit();
+    };
+
+    function detach() {
+      cancelBtn?.removeEventListener("click", onCancel);
+      confirmBtn?.removeEventListener("click", onConfirm);
+    }
+    cancelBtn?.addEventListener("click", onCancel, { once: true });
+    confirmBtn?.addEventListener("click", onConfirm, { once: true });
+  });
+
+  function doSubmit() {
     const fd = new FormData(form);
-    const name = (fd.get("product_name") || "").toString().trim();
-    const cat = (fd.get("category_id") || "").toString();
-    const prc = parseInt((fd.get("price") || "0").toString(), 10);
-    const stk = parseInt((fd.get("stock") || "0").toString(), 10);
-
-    if (!name) return notify("warn", "Nama produk wajib diisi.");
-    if (!cat) return notify("warn", "Kategori wajib dipilih.");
-    if (!Number.isFinite(prc) || prc < 1000)
-      return notify("warn", "Harga minimal 1000.");
-    if (!Number.isFinite(stk) || stk < 0)
-      return notify("warn", "Stok tidak valid.");
-
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/products.php?action=updateProduct", true);
-    const originalBtnText = submitBtn?.textContent || "";
+    xhr.withCredentials = true;
+
+    const original = submitBtn?.textContent || "";
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = "Menyimpan...";
     }
+
     xhr.upload.onprogress = (ev) => {
       if (!submitBtn) return;
       if (ev.lengthComputable) {
-        const pct = Math.max(
-          0,
-          Math.min(99, Math.round((ev.loaded / ev.total) * 100))
-        );
+        const pct = Math.round((ev.loaded / ev.total) * 100);
         submitBtn.textContent = `Mengunggah ${pct}%`;
       }
     };
+
     xhr.onload = function () {
-      let parsed;
-      try {
-        parsed = JSON.parse(this.responseText || "null");
-      } catch (e) {
-        notify("error", "Respon server tidak valid.");
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = originalBtnText;
-        }
-        return;
-      }
-      if (this.status === 200 && parsed && parsed.success) {
-        notify("success", "Produk berhasil diperbarui");
-        setTimeout(() => {
-          window.location.href = "/pages/seller/product-management.php";
-        }, 900);
-      } else {
-        notify(
-          "error",
-          (parsed && parsed.message) || "Gagal memperbarui produk."
-        );
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = originalBtnText;
-        }
-      }
-    };
-    xhr.onerror = () => {
-      notify("error", "Jaringan bermasalah.");
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = originalBtnText;
+        submitBtn.textContent = original;
+      }
+      let parsed = null;
+      try {
+        parsed = JSON.parse(this.responseText || "null");
+      } catch {}
+      if (this.status === 200 && parsed?.success) {
+        toastSuccess("Produk berhasil diupdate");
+        setTimeout(() => {
+          window.location.href = "/pages/seller/product-management.php";
+        }, 800);
+      } else {
+        showError(nameEl, parsed?.message || "Gagal menyimpan perubahan.");
       }
     };
+
+    xhr.onerror = () => {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = original;
+      }
+      showError(nameEl, "Jaringan bermasalah, coba lagi.");
+    };
+
     xhr.send(fd);
-  });
+  }
 })();
