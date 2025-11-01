@@ -214,15 +214,15 @@ function removeItem(vendorId, itemId) {
 
 
 async function handleCheckout() {
-  const shippingAddress = 'ini dummy alamat';
-
   const selectedItems = [];
   cartData.vendors.forEach(vendor => {
     vendor.items
       .filter(item => item.selected)
       .forEach(item => selectedItems.push({
-        vendor_id: vendor.id,
-        cart_item_id: item.cart_item_id
+        cart_item_id: item.cart_item_id,
+        product_id: item.id,
+        quantity: item.quantity,
+        price: item.price
       }));
   });
 
@@ -230,27 +230,8 @@ async function handleCheckout() {
     return showToast('Pilih item yang ingin di-checkout', 'error');
   }
 
-  try {
-    const res = await fetch(`${API_BASE}?action=checkout`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        shipping_address: shippingAddress,
-        items: selectedItems
-      })
-    });
-
-    const data = await res.json();
-    if (data.success) {
-      showToast('Checkout berhasil!', 'success');
-      fetchCart();
-    } else {
-      showToast('Gagal checkout: ' + data.error, 'error');
-    }
-  } catch (err) {
-    console.error(err);
-    showToast('Terjadi kesalahan saat checkout', 'error');
-  }
+  sessionStorage.setItem('checkoutItems', JSON.stringify(selectedItems));
+  window.location.href = '/pages/buyer/checkout.php';
 }
 
 document.addEventListener('DOMContentLoaded', () => {
