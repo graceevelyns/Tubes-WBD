@@ -58,7 +58,7 @@ try {
             s.store_logo_path
         FROM product p
         JOIN store s ON p.store_id = s.store_id
-        WHERE p.product_id = ?
+        WHERE p.product_id = ? AND p.is_deleted = FALSE AND s.is_deleted = FALSE
     ");
     $stmt->execute([$product_id]);
     $result = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -83,7 +83,7 @@ try {
             SELECT c.name
             FROM category c
             JOIN category_item ci ON c.category_id = ci.category_id
-            WHERE ci.product_id = ?
+            WHERE ci.product_id = ? AND c.is_deleted = FALSE
         ");
         $catStmt->execute([$product_id]);
         $categories = $catStmt->fetchAll(PDO::FETCH_COLUMN);

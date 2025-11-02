@@ -1,99 +1,81 @@
-(function () {
-  'use strict';
+(() => {
+  "use strict";
 
-  const ROOT_ID = 'toaster-root';
-  const types = new Set(['success','info','warn','error']);
-
-  function el(tag, cls, attrs) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
-    return e;
-  }
+  const ROOT_ID = "toaster-root";
+  const DEFAULT_TTL = 2400;
 
   function ensureRoot() {
     let root = document.getElementById(ROOT_ID);
     if (!root) {
-      root = el('div', 'toaster-root', { id: ROOT_ID, role:'region', 'aria-live':'polite', 'aria-atomic':'false' });
+      root = document.createElement("div");
+      root.id = ROOT_ID;
+      root.className = "toaster-root";
+      root.setAttribute("aria-live", "polite");
+      root.setAttribute("aria-atomic", "true");
       document.body.appendChild(root);
     }
     return root;
   }
 
-  function iconSVG(color = '#7F8595') {
-    return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"
-      xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" stroke="${color}" stroke-width="2"/>
-      <path d="M7 12.5l3 3 7-7" stroke="${color}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>`;
+  function iconFor(type) {
+    if (type === "success") {
+      return '<svg class="toast-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16.667 5.833L8.333 14.167 5 10.833" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+    if (type === "warn") {
+      return '<svg class="toast-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 3.333L17.5 16.667H2.5L10 3.333Z" stroke="currentColor" stroke-width="2"/><path d="M10 8.333V11.667" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="14.167" r="1" fill="currentColor"/></svg>';
+    }
+    return '<svg class="toast-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 5L5 15M5 5l10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   }
 
-  function barColor(type){
-    if (type === 'success') return '#57A663';
-    if (type === 'info')    return '#7F8595';
-    if (type === 'warn')    return '#EDB200';
-    if (type === 'error')   return '#E53935';
-    return '#57A663';
-  }
-
-  function show({ type='info', title='', message='', duration=3500 } = {}) {
+  function createToast({
+    type = "success",
+    message = "",
+    ttl = DEFAULT_TTL,
+  } = {}) {
     const root = ensureRoot();
-    if (!types.has(type)) type = 'info';
+    const el = document.createElement("div");
+    const safeType = ["success", "warn", "error"].includes(type)
+      ? type
+      : "success";
+    el.className = `toast ${safeType}`;
+    el.setAttribute("role", safeType === "error" ? "alert" : "status");
+    el.innerHTML = `
+      ${iconFor(safeType)}
+      <div class="toast-message"></div>
+      <button class="toast-close" aria-label="Tutup">×</button>
+    `;
+    el.querySelector(".toast-message").textContent = message;
 
-    const toast = el('div', `toast toast--${type}`, { role:'status' });
+    const closeBtn = el.querySelector(".toast-close");
+    let closing = false;
+    const close = () => {
+      if (closing) return;
+      closing = true;
+      el.style.animation = "toast-out 160ms ease-in forwards";
+      setTimeout(() => {
+        el.remove();
+      }, 170);
+    };
+    closeBtn.addEventListener("click", close);
 
-    const icon = el('span','toast__icon');
-    icon.innerHTML = iconSVG(barColor(type));
+    root.appendChild(el);
 
-    const body = el('div','toast__body');
-    if (title) {
-      const h = el('div','toast__title'); h.textContent = title; body.appendChild(h);
-    }
-    const p = el('div','toast__msg'); p.textContent = message; body.appendChild(p);
-
-    const close = el('button','toast__close', { 'aria-label':'Tutup notifikasi', type:'button' });
-    close.innerHTML = '×';
-
-    toast.append(icon, body, close);
-
-    if (duration && duration > 0) {
-      const bar = el('div','toast__bar');
-      const span = el('span');
-      span.style.animationDuration = `${duration}ms`;
-      span.style.background = barColor(type);
-      bar.appendChild(span);
-      body.appendChild(bar);
-    }
-
-    function remove() {
-      toast.style.animation = 'toast-out .15s ease forwards';
-      setTimeout(() => toast.remove(), 140);
-    }
-    close.addEventListener('click', remove);
-    toast.addEventListener('mouseenter', () => { toast.__paused = true; toast.querySelector('.toast__bar > span')?.style.animationPlayState = 'paused'; });
-    toast.addEventListener('mouseleave', () => { toast.__paused = false; toast.querySelector('.toast__bar > span')?.style.animationPlayState = 'running'; });
-
-    let timer;
-    if (duration && duration > 0) timer = setTimeout(() => !toast.__paused && remove(), duration);
-
-    root.appendChild(toast);
-    return toast;
+    const to = setTimeout(close, Math.max(1200, Number(ttl) || DEFAULT_TTL));
+    el.addEventListener("pointerenter", () => clearTimeout(to), { once: true });
   }
 
-  window.Toaster = {
-    show,
-    success: (msg, opts={}) => show({ type:'success', message:msg, title: opts.title || 'Sukses', duration: opts.duration ?? 3500 }),
-    info:    (msg, opts={}) => show({ type:'info',    message:msg, title: opts.title || 'Info',   duration: opts.duration ?? 3500 }),
-    warn:    (msg, opts={}) => show({ type:'warn',    message:msg, title: opts.title || 'Perhatian', duration: opts.duration ?? 4000 }),
-    error:   (msg, opts={}) => show({ type:'error',   message:msg, title: opts.title || 'Gagal',  duration: opts.duration ?? 4500 }),
+  const API = {
+    show: ({ type, message, ttl } = {}) => createToast({ type, message, ttl }),
+    success: (message, opts = {}) =>
+      createToast({ type: "success", message, ttl: opts.ttl }),
+    warn: (message, opts = {}) =>
+      createToast({ type: "warn", message, ttl: opts.ttl }),
+    error: (message, opts = {}) =>
+      createToast({ type: "error", message, ttl: opts.ttl }),
   };
-  
-  if (Array.isArray(window.__TOASTER_FLASH__)) {
-    for (const f of window.__TOASTER_FLASH__) {
-      const t = (f && f.type) || 'info';
-      const m = (f && f.text) || '';
-      if (m) show({ type: t, message: m });
-    }
-    window.__TOASTER_FLASH__ = undefined;
+  try {
+    window.Toaster = Object.freeze(API);
+  } catch (_) {
+    window.Toaster = API;
   }
 })();

@@ -9,7 +9,7 @@ use Lib\Database;
 $user_id = $_SESSION['user_id'] ?? 1;
 try {
   $pdo = Database::pdo();
-  $stmt = $pdo->prepare("SELECT store.*, users.email as user_email, users.address AS user_address FROM store JOIN users ON store.user_id = users.user_id WHERE store.user_id = ?");
+  $stmt = $pdo->prepare("SELECT store.*, users.email as user_email, users.address AS user_address FROM store JOIN users ON store.user_id = users.user_id WHERE store.user_id = ? AND store.is_deleted = FALSE LIMIT 1");
   $stmt->execute([$user_id]);
   $store = $stmt->fetch(PDO::FETCH_ASSOC);
 } catch (Throwable $e) {

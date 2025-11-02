@@ -23,6 +23,19 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
+
+        if (!emailRegex.test(document.getElementById("email").value)) {
+            errorMsg.textContent = "Format email tidak valid.";
+            return;
+        }
+
+        if (!passwordRegex.test(document.getElementById("password").value)) {
+            errorMsg.textContent = "Password harus minimal 8 karakter dan mengandung huruf besar, huruf kecil, angka, dan simbol.";
+            return;
+        }
+
         if (!document.getElementById("full_name").value || !document.getElementById("email").value || !document.getElementById("password").value || !document.getElementById("address").value) {
             errorMsg.textContent = "Semua field wajib diisi.";
             return;

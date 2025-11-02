@@ -31,6 +31,29 @@ function require_login(): void
         http_response_code(401);
         exit('Unauthorized');
     }
+
+    try {
+        require_once __DIR__ . '/Database.php';
+        $uid = (int) ($_SESSION['user_id'] ?? 0);
+        $sessHash = (string) ($_SESSION['pw_hash'] ?? '');
+        if ($uid > 0 && $sessHash !== '') {
+            $pdo = \Lib\Database::pdo();
+            $stmt = $pdo->prepare('SELECT password FROM users WHERE user_id = ?');
+            $stmt->execute([$uid]);
+            $dbHash = (string) ($stmt->fetchColumn() ?: '');
+            if ($dbHash !== '' && !hash_equals(strtolower($dbHash), strtolower($sessHash))) {
+                $_SESSION = [];
+                if (ini_get('session.use_cookies')) {
+                    $p = session_get_cookie_params();
+                    setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+                }
+                session_destroy();
+                http_response_code(401);
+                exit('Unauthorized');
+            }
+        }
+    } catch (\Throwable $e) {
+    }
 }
 function require_role(string $role): void
 {

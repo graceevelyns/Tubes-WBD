@@ -30,7 +30,7 @@ try {
             FROM cart_item c
             JOIN product p ON c.product_id = p.product_id
             JOIN store s ON p.store_id = s.store_id
-            WHERE c.buyer_id = ?
+            WHERE c.buyer_id = ? and c.is_deleted = FALSE
             ORDER BY s.store_id, p.product_id
         ";
         $stmt = $pdo->prepare($query);
@@ -74,7 +74,7 @@ try {
             return Response::json(['error' => 'product_id is required'], 400);
         }
 
-        $stmt = $pdo->prepare("SELECT stock FROM product WHERE product_id = ?");
+        $stmt = $pdo->prepare("SELECT stock FROM product WHERE product_id = ? and is_deleted = FALSE");
         $stmt->execute([$product_id]);
         $stock = $stmt->fetchColumn();
         if (!$stock) {
@@ -118,7 +118,7 @@ try {
             return Response::json(['error' => 'product_id required'], 400);
         }
 
-        $stmt = $pdo->prepare("DELETE FROM cart_item WHERE buyer_id = ? AND product_id = ?");
+        $stmt = $pdo->prepare("UPDATE cart_item SET is_deleted = TRUE WHERE buyer_id = ? AND product_id = ?");
         $stmt->execute([$user_id, $product_id]);
 
         return Response::json(['success' => true, 'message' => 'Item removed']);
@@ -152,7 +152,7 @@ try {
                 p.product_name
             FROM cart_item c
             JOIN product p ON c.product_id = p.product_id
-            WHERE c.buyer_id = ? AND c.cart_item_id IN ($placeholders)
+            WHERE c.buyer_id = ? AND c.cart_item_id IN ($placeholders) and c.is_deleted = FALSE
         ");
         $stmt->execute(array_merge([$user_id], $cartItemIds));
         $cartItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -198,7 +198,7 @@ try {
                     'total_price' => $total_price
                 ];
 
-                $stmtDelete = $pdo->prepare("DELETE FROM cart_item WHERE cart_item_id = ?");
+                $stmtDelete = $pdo->prepare("UPDATE cart_item SET is_deleted = TRUE WHERE cart_item_id = ?");
                 $stmtDelete->execute([$cart_item_id]);
             }
 

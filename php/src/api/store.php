@@ -14,7 +14,7 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
         $user_id = $_SESSION['user_id'] ?? 1;
 
         $pdo = Database::pdo();
-        $stmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
+        $stmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? AND is_deleted = FALSE");
         $stmt->execute([$user_id]);
         $store_id = $stmt->fetchColumn();
 
@@ -22,19 +22,19 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
             return Response::json(['error' => 'Store not found'], 404);
         }
 
-        $totalProducts = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ?");
+        $totalProducts = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ? AND is_deleted = FALSE");
         $totalProducts->execute([$store_id]);
         $total_products = (int) $totalProducts->fetchColumn();
 
-        $pendingOrders = $pdo->prepare("SELECT COUNT(*) FROM \"order\" WHERE store_id = ? AND status = 'waiting_approval'");
+        $pendingOrders = $pdo->prepare("SELECT COUNT(*) FROM \"order\" WHERE store_id = ? AND status = 'waiting_approval' AND is_deleted = FALSE");
         $pendingOrders->execute([$store_id]);
         $pending_orders = (int) $pendingOrders->fetchColumn();
 
-        $lowStock = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ? AND stock <= 10");
+        $lowStock = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ? AND stock <= 10 AND is_deleted = FALSE");
         $lowStock->execute([$store_id]);
         $low_stock = (int) $lowStock->fetchColumn();
 
-        $totalRevenue = $pdo->prepare("SELECT COALESCE(SUM(total_price),0) FROM \"order\" WHERE store_id = ? AND status IN ('approved', 'on_delivery', 'received')");
+        $totalRevenue = $pdo->prepare("SELECT COALESCE(SUM(total_price),0) FROM \"order\" WHERE store_id = ? AND status IN ('approved', 'on_delivery', 'received') AND is_deleted = FALSE");
         $totalRevenue->execute([$store_id]);
         $total_revenue = (int) $totalRevenue->fetchColumn();
 
@@ -57,7 +57,7 @@ if ($action === 'updateStore' && $method === 'POST') {
         $user_id = $_SESSION['user_id'] ?? 1;
         $pdo = Database::pdo();
 
-        $stmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
+        $stmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? AND is_deleted = FALSE");
         $stmt->execute([$user_id]);
         $store_id = $stmt->fetchColumn();
 
@@ -112,7 +112,7 @@ if ($action === 'getSellerProducts' && $method === 'GET') {
         $user_id = $_SESSION['user_id'] ?? 1;
         
         $pdo = Database::pdo();
-        $storeStmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
+        $storeStmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? AND is_deleted = FALSE");
         $storeStmt->execute([$user_id]);
         $store_id = $storeStmt->fetchColumn();
         
@@ -160,7 +160,7 @@ if ($action === 'getSellerProducts' && $method === 'GET') {
             SELECT COUNT(DISTINCT p.product_id)
             FROM product p
             LEFT JOIN category_item ca ON p.product_id = ca.product_id
-            WHERE $whereClause
+            WHERE $whereClause AND p.is_deleted = FALSE
         ");
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
@@ -191,7 +191,7 @@ if ($action === 'getSellerProducts' && $method === 'GET') {
             FROM product p
             LEFT JOIN category_item ca ON p.product_id = ca.product_id
             LEFT JOIN category c ON ca.category_id = c.category_id
-            WHERE $whereClause
+            WHERE $whereClause AND p.is_deleted = FALSE
             ORDER BY $orderBy
             LIMIT ? OFFSET ?
         ");
@@ -230,6 +230,7 @@ if ($action === 'deleteProduct' && $method === 'DELETE') {
             FROM product p
             JOIN store s ON p.store_id = s.store_id
             WHERE p.product_id = ? AND s.user_id = ?
+            AND p.is_deleted = FALSE AND s.is_deleted = FALSE
         ");
         $checkStmt->execute([$product_id, $user_id]);
         
@@ -237,11 +238,11 @@ if ($action === 'deleteProduct' && $method === 'DELETE') {
             return Response::json(['error' => 'Product not found or unauthorized'], 403);
         }
         
-        $pdo->prepare("DELETE FROM cart WHERE product_id = ?")->execute([$product_id]);
-        $pdo->prepare("DELETE FROM category_item WHERE product_id = ?")->execute([$product_id]);
-        $pdo->prepare("DELETE FROM order_item WHERE product_id = ?")->execute([$product_id]);
+        $pdo->prepare("UPDATE cart SET is_deleted = TRUE WHERE product_id = ?")->execute([$product_id]);
+        $pdo->prepare("UPDATE category_item SET is_deleted = TRUE WHERE product_id = ?")->execute([$product_id]);
+        $pdo->prepare("UPDATE order_item SET is_deleted = TRUE WHERE product_id = ?")->execute([$product_id]);
         
-        $deleteStmt = $pdo->prepare("DELETE FROM product WHERE product_id = ?");
+        $deleteStmt = $pdo->prepare("UPDATE product SET is_deleted = TRUE WHERE product_id = ?");
         $deleteStmt->execute([$product_id]);
         
         return Response::json([

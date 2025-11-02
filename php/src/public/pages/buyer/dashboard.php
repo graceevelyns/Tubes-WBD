@@ -12,9 +12,9 @@ $per_page = max(1, (int) ($_GET['limit'] ?? 8));
 
 try {
   $pdo = Database::pdo();
-  $stmt = $pdo->query("SELECT COUNT(*) FROM product");
+  $stmt = $pdo->query("SELECT COUNT(*) FROM product WHERE is_deleted = FALSE");
   $total = (int) $stmt->fetchColumn();
-  $catStmt = $pdo->query("SELECT category_id, name FROM category ORDER BY name ASC");
+  $catStmt = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = FALSE ORDER BY name ASC");
   $categories = $catStmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Throwable $e) {
   $total = 0;

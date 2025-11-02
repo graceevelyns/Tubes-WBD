@@ -4,25 +4,59 @@
   const form = document.getElementById("ap-form");
   const file = document.getElementById("ap-file");
   const box = document.getElementById("ap-imgbox");
-  const fileBtnText = document.getElementById("ap-file-text");
+  const fileBtnTxt = document.getElementById("ap-file-text");
   const submitBtn = form?.querySelector('button[type="submit"]');
-  const price = form?.elements["price"];
+  const nameEl = form?.elements["product_name"];
+  const catEl = form?.elements["category_id"];
+  const priceEl = form?.elements["price"];
+  const stockEl = form?.elements["stock"];
   const descHidden = document.getElementById("ap-desc-hidden");
 
-  function notify(type, message, opts = {}) {
+  const toastSuccess = (msg) => {
     try {
-      const T = window.Toaster;
-      if (T && typeof T[type] === 'function') {
-        T[type](message, opts);
-      } else if (T && typeof T.show === 'function') {
-        T.show({ type: type === 'warn' ? 'warn' : type, message, ...opts });
-      } else {
-        alert(message);
+      window.Toaster?.success?.(msg);
+    } catch {}
+  };
+
+  const ERR = "ap-error",
+    ERRB = "ap-error-border";
+
+  function showError(el, msg) {
+    if (!el) return;
+    clearError(el);
+    el.classList.add(ERRB);
+    const div = document.createElement("div");
+    div.className = ERR;
+    div.textContent = msg;
+
+    if (el.type === "file") {
+      const hint = el.closest(".ap-grid-img")?.querySelector(".ap-file-hint");
+      if (hint) {
+        hint.insertAdjacentElement("afterend", div);
+        return;
       }
-    } catch (e) {
-      console.warn('Toaster failed, using alert fallback', e);
-      try { alert(message); } catch (_) {}
     }
+
+    const anchor = el.closest(".ap-select-wrap") || el;
+    anchor.insertAdjacentElement("afterend", div);
+  }
+
+  function clearError(el) {
+    if (!el) return;
+    el.classList.remove(ERRB);
+    const parent =
+      el.closest(".ap-select-wrap") ||
+      el.closest(".ap-grid-img") ||
+      el.parentNode ||
+      el;
+    parent.querySelectorAll("." + ERR)?.forEach((n) => n.remove());
+  }
+
+  function clearAllErrors() {
+    form?.querySelectorAll("." + ERR)?.forEach((n) => n.remove());
+    form
+      ?.querySelectorAll("." + ERRB)
+      ?.forEach((n) => n.classList.remove(ERRB));
   }
 
   let quill;
@@ -40,25 +74,90 @@
         },
       });
     }
-  } catch (_) {}
+  } catch {}
+
+  const validateName = () => {
+    const v = (nameEl.value || "").trim();
+    clearError(nameEl);
+    if (!v) showError(nameEl, "Nama produk wajib diisi");
+    else if (v.length > 200) showError(nameEl, "Nama maksimal 200 karakter");
+    return v && v.length <= 200;
+  };
+
+  const validateCat = () => {
+    const v = (catEl.value || "").trim();
+    clearError(catEl);
+    if (!v) showError(catEl, "Pilih kategori terlebih dahulu");
+    return !!v;
+  };
+
+  const validatePrice = () => {
+    const raw = (priceEl.value || "").replace(/[^\d]/g, "");
+    priceEl.value = raw;
+    const n = parseInt(raw || "0", 10);
+    clearError(priceEl);
+    if (!raw) showError(priceEl, "Harga wajib diisi");
+    else if (n < 1000) showError(priceEl, "Harga minimal Rp1000");
+    return Number.isFinite(n) && n >= 1000;
+  };
+
+  const validateStock = () => {
+    const v = stockEl.value || "";
+    const n = parseInt(v, 10);
+    clearError(stockEl);
+    if (v === "") showError(stockEl, "Stok wajib diisi");
+    else if (!Number.isFinite(n)) showError(stockEl, "Stok harus angka");
+    else if (n < 0) showError(stockEl, "Stok tidak boleh negatif");
+    return Number.isFinite(n) && n >= 0;
+  };
+
+  const validateImage = () => {
+    clearError(file);
+    const f = file.files?.[0];
+    if (!f) return true;
+    if (!/image\/(jpeg|png|webp)/.test(f.type)) {
+      showError(file, "Format gambar harus jpg/jpeg/png/webp");
+      return false;
+    }
+    if (f.size > 2 * 1024 * 1024) {
+      showError(file, "Ukuran gambar maksimal 2MB");
+      return false;
+    }
+    return true;
+  };
+
+  const validateDesc = () => {
+    if (!quill) return true;
+    clearError(descHidden);
+    const plain = quill.getText().trim();
+    if (!plain) {
+      showError(descHidden, "Deskripsi wajib diisi");
+      return false;
+    }
+    if (plain.length > 1000) {
+      showError(descHidden, "Deskripsi maksimal 1000 karakter");
+      return false;
+    }
+    descHidden.value = (quill.root.innerHTML || "").trim();
+    return true;
+  };
+
+  nameEl?.addEventListener("input", validateName);
+  catEl?.addEventListener("change", validateCat);
+  priceEl?.addEventListener("input", validatePrice);
+  stockEl?.addEventListener("input", validateStock);
 
   file?.addEventListener("change", () => {
+    if (!validateImage()) {
+      box.innerHTML = "Tidak ada foto";
+      if (fileBtnTxt) fileBtnTxt.textContent = "Pilih foto";
+      file.value = "";
+      return;
+    }
     const f = file.files?.[0];
     if (!f) {
       box.innerHTML = "Tidak ada foto";
-      if (fileBtnText) fileBtnText.textContent = "Pilih foto";
-      return;
-    }
-    if (!/image\/(jpeg|png|webp)/.test(f.type)) {
-      notify('warn', "Hanya JPG/PNG/WebP.");
-      file.value = "";
-      if (fileBtnText) fileBtnText.textContent = "Pilih foto";
-      return;
-    }
-    if (f.size > 2 * 1024 * 1024) {
-      notify('warn', "Ukuran maksimal 2MB.");
-      file.value = "";
-      if (fileBtnText) fileBtnText.textContent = "Pilih foto";
+      fileBtnTxt && (fileBtnTxt.textContent = "Pilih foto");
       return;
     }
     const url = URL.createObjectURL(f);
@@ -66,67 +165,76 @@
     const img = document.createElement("img");
     img.src = url;
     box.appendChild(img);
-    if (fileBtnText) fileBtnText.textContent = "Ganti Foto";
+    fileBtnTxt && (fileBtnTxt.textContent = "Ganti Foto");
   });
 
-  price?.addEventListener("input", () => {
-    price.value = (price.value || "").replace(/[^\d]/g, "");
-  });
+  if (quill) quill.on("text-change", validateDesc);
 
   form?.addEventListener("submit", (e) => {
     e.preventDefault();
+    clearAllErrors();
 
-    const descHtml = quill ? (quill.root.innerHTML || "").trim() : (descHidden?.value || "");
-    if (descHidden) descHidden.value = descHtml;
+    const ok =
+      validateName() &
+      validateCat() &
+      validatePrice() &
+      validateStock() &
+      validateImage() &
+      validateDesc();
+
+    if (!ok) {
+      submitBtn &&
+        ((submitBtn.disabled = true),
+        setTimeout(() => (submitBtn.disabled = false), 500));
+      return;
+    }
 
     const fd = new FormData(form);
-    const name = (fd.get("product_name") || "").toString().trim();
-    const cat = (fd.get("category_id") || "").toString();
-    const prc = parseInt((fd.get("price") || "0").toString(), 10);
-    const stk = parseInt((fd.get("stock") || "0").toString(), 10);
-
-    if (!name) return notify('warn', "Nama produk wajib diisi.");
-    if (!cat) return notify('warn', "Kategori wajib dipilih.");
-    if (!Number.isFinite(prc) || prc < 1000)
-      return notify('warn', "Harga minimal 1000.");
-    if (!Number.isFinite(stk) || stk < 0)
-      return notify('warn', "Stok tidak valid.");
-
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/create.php", true);
-    const originalBtnText = submitBtn?.textContent || "";
+    xhr.withCredentials = true;
+
+    const original = submitBtn?.textContent || "";
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = "Menyimpan...";
     }
+
     xhr.upload.onprogress = (ev) => {
       if (!submitBtn) return;
       if (ev.lengthComputable) {
-        const pct = Math.max(0, Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
+        const pct = Math.round((ev.loaded / ev.total) * 100);
         submitBtn.textContent = `Mengunggah ${pct}%`;
       }
     };
+
     xhr.onload = function () {
-      let parsed;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = original;
+      }
+      let parsed = null;
       try {
-        parsed = JSON.parse(this.responseText || 'null');
-      } catch (e) {
-        notify('error', "Respon server tidak valid.");
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalBtnText; }
-        return;
-      }
-      if (this.status === 200 && parsed && parsed.success) {
-        notify('success', "Produk berhasil ditambahkan");
-        setTimeout(() => { window.location.href = "/pages/seller/product-management.php"; }, 900);
+        parsed = JSON.parse(this.responseText || "null");
+      } catch {}
+      if (this.status === 200 && parsed?.success) {
+        toastSuccess("Produk berhasil ditambahkan");
+        setTimeout(() => {
+          window.location.href = "/pages/seller/product-management.php";
+        }, 800);
       } else {
-        notify('error', (parsed && parsed.message) || "Gagal menyimpan produk.");
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalBtnText; }
+        showError(nameEl, parsed?.message || "Gagal menyimpan produk.");
       }
     };
+
     xhr.onerror = () => {
-      notify('error', "Jaringan bermasalah.");
-      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalBtnText; }
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = original;
+      }
+      showError(nameEl, "Jaringan bermasalah, coba lagi.");
     };
+
     xhr.send(fd);
   });
 })();

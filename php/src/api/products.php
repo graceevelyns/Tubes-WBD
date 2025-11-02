@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../lib/Bootstrap.php';
 require_once __DIR__ . '/../lib/Database.php';
 require_once __DIR__ . '/../lib/Response.php';
+require_once __DIR__ . '/../lib/Session.php';
 
 use Lib\Database;
 use Lib\Response;
@@ -42,7 +43,8 @@ if ($action === 'getAllProducts' && $method === 'GET') {
         $params = [];
 
         if ($search !== '') {
-            $conditions[] = "LOWER(a.product_name) LIKE LOWER(?)";
+            $conditions[] = "(LOWER(a.product_name) LIKE LOWER(?) OR LOWER(a.description) LIKE LOWER(?))";
+            $params[] = "%{$search}%";
             $params[] = "%{$search}%";
         }
 
@@ -71,6 +73,7 @@ if ($action === 'getAllProducts' && $method === 'GET') {
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             $whereSQL
+            AND a.is_deleted = FALSE
         ";
         $countStmt = $pdo->prepare($countSQL);
         foreach ($params as $i => $param) {
@@ -97,6 +100,7 @@ if ($action === 'getAllProducts' && $method === 'GET') {
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             $whereSQL
+            AND a.is_deleted = FALSE
             ORDER BY $orderBy
             LIMIT ? OFFSET ?
         ");
@@ -163,6 +167,7 @@ if ($action === 'getProductsByStore' && $method === 'GET') {
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             $whereSQL
+            AND a.is_deleted = FALSE
         ";
         $countStmt = $pdo->prepare($countSQL);
         foreach ($params as $i => $param) {
@@ -178,6 +183,7 @@ if ($action === 'getProductsByStore' && $method === 'GET') {
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             $whereSQL
+            AND a.is_deleted = FALSE
             ORDER BY a.stock DESC
             LIMIT ? OFFSET ?
         ");
@@ -201,22 +207,8 @@ if ($action === 'getProductsByStore' && $method === 'GET') {
 }
 
 if ($action === 'updateProduct' && $method === 'POST') {
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-    }
-
-    $role = isset($_SESSION['role']) ? strtoupper(trim($_SESSION['role'])) : '';
-    if ($role !== 'SELLER') {
-        return Response::json(['message' => 'Hanya SELLER yang dapat mengedit produk.'], 403);
-    }
-
     try {
         $pdo = Database::pdo();
-        $csrfInput = trim($_POST['csrf'] ?? '');
-        $csrfSession = $_SESSION['csrf'] ?? '';
-        if (!$csrfInput || !$csrfSession || !hash_equals($csrfSession, $csrfInput)) {
-            return Response::json(['message' => 'Invalid CSRF token'], 403);
-        }
 
         $product_id = (int) ($_POST['product_id'] ?? 0);
         $store_id = (int) ($_POST['store_id'] ?? 0);
@@ -251,10 +243,11 @@ if ($action === 'updateProduct' && $method === 'POST') {
             return Response::json(['message' => 'Stok tidak boleh negatif.'], 400);
         }
 
-        $checkStmt = $pdo->prepare("SELECT p.product_id
+        $checkStmt = $pdo->prepare("
+            SELECT p.product_id
             FROM product p
             JOIN store s ON s.store_id = p.store_id
-            WHERE p.product_id = ? AND s.user_id = ?
+            WHERE p.product_id = ? AND s.user_id = ? AND p.is_deleted = FALSE
         ");
         $checkStmt->execute([$product_id, $_SESSION['user_id'] ?? 0]);
         if (!$checkStmt->fetch()) {
@@ -263,56 +256,62 @@ if ($action === 'updateProduct' && $method === 'POST') {
 
         $image_path = $current_image;
         if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
-            $upload_dir = __DIR__ . '/../public/uploads/products/';
-            if (!is_dir($upload_dir)) {
-                mkdir($upload_dir, 0755, true);
-            }
-
             $file = $_FILES['image'];
-            $allowed_types = ['image/jpeg', 'image/png', 'image/webp'];
-
-            if (!in_array($file['type'], $allowed_types)) {
-                return Response::json(['message' => 'Format file tidak didukung. Gunakan JPG, PNG, atau WebP.'], 400);
-            }
 
             if ($file['size'] > 2 * 1024 * 1024) {
                 return Response::json(['message' => 'Ukuran file maksimal 2MB.'], 400);
             }
 
-            $extension = match ($file['type']) {
+            $mime = null;
+            if (class_exists('finfo')) {
+                $fi = new finfo(FILEINFO_MIME_TYPE);
+                $mime = $fi->file($file['tmp_name']);
+            } elseif (function_exists('mime_content_type')) {
+                $mime = mime_content_type($file['tmp_name']);
+            }
+
+            $ext = match ($mime) {
                 'image/jpeg' => 'jpg',
                 'image/png' => 'png',
                 'image/webp' => 'webp',
-                default => 'jpg'
+                default => null,
             };
+            if (!$ext) {
+                return Response::json(['message' => 'Format file tidak didukung. Gunakan jpg, jpeg, png, atau webp.'], 400);
+            }
 
-            $filename = 'product_' . $product_id . '_' . time() . '.' . $extension;
-            $upload_path = $upload_dir . $filename;
+            $upload_dir = __DIR__ . '/../public/uploads/products';
+            if (!is_dir($upload_dir)) {
+                mkdir($upload_dir, 0755, true);
+            }
+            $filename = 'product_' . $product_id . '_' . time() . '.' . $ext;
+            $upload_path = $upload_dir . '/' . $filename;
 
-            if (move_uploaded_file($file['tmp_name'], $upload_path)) {
-                $image_path = '/uploads/products/' . $filename;
-
-                if ($current_image && $current_image !== $image_path) {
-                    $old_file = __DIR__ . '/../public' . $current_image;
-                    if (file_exists($old_file)) {
-                        unlink($old_file);
-                    }
-                }
-            } else {
+            if (!move_uploaded_file($file['tmp_name'], $upload_path)) {
                 return Response::json(['message' => 'Gagal mengunggah file.'], 500);
+            }
+
+            $image_path = '/uploads/products/' . $filename;
+
+            if ($current_image && $current_image !== $image_path) {
+                $old = __DIR__ . '/../public' . $current_image;
+                if (is_file($old)) {
+                    @unlink($old);
+                }
             }
         }
 
         $pdo->beginTransaction();
 
         try {
-            $updateStmt = $pdo->prepare("UPDATE product
+            $updateStmt = $pdo->prepare("
+                UPDATE product
                 SET product_name = ?, description = ?, price = ?, stock = ?, main_image_path = ?, updated_at = CURRENT_TIMESTAMP
                 WHERE product_id = ?
             ");
             $updateStmt->execute([$product_name, $description, $price, $stock, $image_path, $product_id]);
 
-            $deleteStmt = $pdo->prepare("DELETE FROM category_item WHERE product_id = ?");
+            $deleteStmt = $pdo->prepare("UPDATE category_item SET is_deleted = TRUE WHERE product_id = ?");
             $deleteStmt->execute([$product_id]);
 
             $insertStmt = $pdo->prepare("INSERT INTO category_item (product_id, category_id) VALUES (?, ?)");

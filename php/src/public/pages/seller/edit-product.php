@@ -1,17 +1,9 @@
 <?php
-if (session_status() === PHP_SESSION_NONE)
-    session_start();
-
+require_once dirname(__DIR__, 3) . '/lib/Session.php';
 require_once dirname(__DIR__, 3) . '/lib/Database.php';
+require_role('SELLER');
 
 use Lib\Database;
-
-$role = isset($_SESSION['role']) ? strtoupper(trim($_SESSION['role'])) : '';
-if ($role !== 'SELLER') {
-    http_response_code(403);
-    echo "Hanya SELLER yang boleh membuka halaman ini.";
-    exit;
-}
 
 $product_id = (int) ($_GET['id'] ?? 0);
 if (!$product_id) {
@@ -22,15 +14,15 @@ if (!$product_id) {
 
 $pdo = Database::pdo();
 
-$productStmt = $pdo->prepare("
-    SELECT p.*, s.store_id, s.store_name, ci.category_id 
-    FROM product p 
-    JOIN store s ON s.store_id = p.store_id 
+$product = $pdo->prepare("
+    SELECT p.product_id, p.store_id, p.product_name, p.description, p.price, p.stock, p.main_image_path, s.store_name, ci.category_id
+    FROM product p
+    JOIN store s ON s.store_id = p.store_id
     LEFT JOIN category_item ci ON ci.product_id = p.product_id
-    WHERE p.product_id = ? AND s.user_id = ?
+    WHERE p.product_id = ? AND s.user_id = ? AND p.is_deleted = FALSE AND s.is_deleted = FALSE
 ");
-$productStmt->execute([$product_id, $_SESSION['user_id'] ?? 0]);
-$product = $productStmt->fetch(PDO::FETCH_ASSOC);
+$product->execute([$product_id, $_SESSION['user_id'] ?? 0]);
+$product = $product->fetch(PDO::FETCH_ASSOC);
 
 if (!$product) {
     http_response_code(404);
@@ -38,15 +30,7 @@ if (!$product) {
     exit;
 }
 
-$cats = $pdo->query("SELECT category_id, name FROM category ORDER BY name ASC")->fetchAll(PDO::FETCH_ASSOC);
-
-if (empty($_SESSION['csrf'])) {
-    try {
-        $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    } catch (Throwable $e) {
-        $_SESSION['csrf'] = bin2hex(openssl_random_pseudo_bytes(32));
-    }
-}
+$cats = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = FALSE ORDER BY name ASC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>
@@ -71,7 +55,6 @@ if (empty($_SESSION['csrf'])) {
             <h1 class="ep-title">Edit Produk</h1>
             <input type="hidden" name="product_id" value="<?= (int) $product['product_id'] ?>">
             <input type="hidden" name="store_id" value="<?= (int) $product['store_id'] ?>">
-            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf'] ?? '') ?>">
             <input type="hidden" name="current_image"
                 value="<?= htmlspecialchars($product['main_image_path'] ?? '') ?>">
 
@@ -83,7 +66,7 @@ if (empty($_SESSION['csrf'])) {
             <label class="ep-label">Deskripsi Produk <span class="ep-hint">(max 1000 karakter)</span>
                 <div id="ep-desc-editor" class="ep-editor" aria-label="Deskripsi produk"></div>
                 <input type="hidden" name="description" id="ep-desc-hidden"
-                    value="<?= htmlspecialchars($product['description'] ?? '') ?>" />
+                    value='<?= htmlspecialchars($product["description"] ?? "", ENT_QUOTES) ?>' />
             </label>
 
             <label class="ep-label">Kategori
@@ -136,18 +119,21 @@ if (empty($_SESSION['csrf'])) {
         </form>
     </main>
 
+    <div id="ep-confirm" class="ep-modal" aria-hidden="true">
+        <div class="ep-modal-card" role="dialog" aria-modal="true" aria-labelledby="ep-confirm-title">
+            <h3 id="ep-confirm-title" class="ep-modal-title">Simpan Perubahan?</h3>
+            <p class="ep-modal-text">
+                Perubahan akan menggantikan data saat ini.
+            </p>
+            <div class="ep-modal-actions">
+                <button type="button" class="ep-modal-btn cancel" data-ep-cancel>Batal</button>
+                <button type="button" class="ep-modal-btn confirm" data-ep-confirm>Simpan</button>
+            </div>
+        </div>
+    </div>
+
     <?php include __DIR__ . '/../../components/toaster.php'; ?>
-    <script src="/js/components/toaster.js"
-        onerror="console.warn('absolute toaster.js failed, trying relative')"></script>
-    <script>
-        if (typeof window.Toaster === 'undefined') {
-            var s = document.createElement('script');
-            s.src = '../../js/components/toaster.js';
-            s.onload = function () { console.log('Loaded toaster.js via relative path'); };
-            s.onerror = function () { console.warn('Relative toaster.js failed; Toaster unavailable'); };
-            document.head.appendChild(s);
-        }
-    </script>
+    <script src="/js/components/toaster.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
     <script src="/js/seller/edit-product.js"></script>
 </body>

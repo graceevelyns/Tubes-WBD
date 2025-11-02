@@ -10,46 +10,133 @@ $action = $_GET['action'] ?? '';
 $method = $_SERVER['REQUEST_METHOD'];
 
 session_start();
-// $user_id = $_SESSION['user_id'] ?? 4; // sementara default 4 untuk testing
-$user_id = 4;
+$user_id = $_SESSION['user_id'] ?? 1; 
 
 $pdo = Database::pdo();
 
-// Debug
-// $debug = $pdo->query("SELECT COUNT(*) as count FROM \"order\"");
-// $orderCount = $debug->fetch(PDO::FETCH_ASSOC);
-// error_log("Total orders in database: " . $orderCount['count']);
-
 try {
     if ($action === 'list' && $method === 'GET') {
-        error_log("Fetching orders for buyer_id: " . $user_id);
+        $view = $_GET['view'] ?? 'buyer';
+        $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
+        $limit = isset($_GET['limit']) ? max(1, intval($_GET['limit'])) : 10;
+        $offset = ($page - 1) * $limit;
+        $search = $_GET['search'] ?? '';
 
-        $query = "
-            SELECT 
-                o.order_id,
-                o.product_id,
-                o.total_price,
-                o.shipping_address,
-                o.status,
-                o.created_at,
-                p.product_name,
-                p.main_image_path AS image,
-                s.store_name
-            FROM \"order\" o
-            JOIN product p ON o.product_id = p.product_id
-            JOIN store s ON o.store_id = s.store_id
-            WHERE o.buyer_id = ?
-            ORDER BY o.created_at DESC
-        ";
-        
-        $stmt = $pdo->prepare($query);
-        $stmt->execute([$user_id]);
+        if ($view === 'seller') {
+            $user_id = $_SESSION['user_id'] ?? 1; 
 
-        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        error_log("Found " . count($result) . " orders for buyer " . $user_id);
-        
-        return Response::json(['success' => true, 'data' => $result]);
-    }   
+            $storeStmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
+            $storeStmt->execute([$user_id]);
+            $store = $storeStmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$store) {
+                return Response::json(['success' => false, 'error' => 'Store not found for this user'], 404);
+            }
+
+            $baseQuery = "
+                SELECT 
+                    o.order_id,
+                    o.total_price,
+                    o.shipping_address,
+                    o.status,
+                    o.created_at,
+                    o.confirmed_at,
+                    o.delivery_time,
+                    o.received_at,
+                    o.reject_reason,
+                    p.product_name,
+                    p.price as unit_price,
+                    p.main_image_path AS image,
+                    u.name as buyer_name
+                FROM \"order\" o
+                JOIN product p ON o.product_id = p.product_id
+                JOIN store s ON o.store_id = s.store_id
+                JOIN users u ON o.buyer_id = u.user_id
+                WHERE o.store_id = ?
+            ";
+
+            if ($search) {
+                $baseQuery .= " AND (o.order_id::text ILIKE ? OR u.name ILIKE ?)";
+            }
+
+            $countQuery = "
+                SELECT COUNT(*) as total
+                FROM \"order\" o
+                JOIN product p ON o.product_id = p.product_id
+                JOIN store s ON o.store_id = s.store_id
+                JOIN users u ON o.buyer_id = u.user_id
+                WHERE o.store_id = ?
+            ";
+            if ($search) {
+                $countQuery .= " AND (o.order_id::text ILIKE ? OR u.name ILIKE ?)";
+            }
+
+            $stmt = $pdo->prepare($countQuery);
+            if ($search) {
+                $searchPattern = "%$search%";
+                $stmt->execute([$store['store_id'], $searchPattern, $searchPattern]);
+            } else {
+                $stmt->execute([$store['store_id']]);
+            }
+            $totalRecords = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
+            error_log("Total records found: " . $totalRecords);
+
+            $baseQuery .= " ORDER BY o.created_at DESC LIMIT ? OFFSET ?";
+            $stmt = $pdo->prepare($baseQuery);
+            
+            if ($search) {
+                $searchPattern = "%$search%";
+                $stmt->execute([$store['store_id'], $searchPattern, $searchPattern, $limit, $offset]);
+            } else {
+                $stmt->execute([$store['store_id'], $limit, $offset]);
+            }
+
+            $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            error_log("Seller orders query executed for store_id: " . $store['store_id']);
+            error_log("Found " . count($orders) . " orders");
+
+            return Response::json([
+                'success' => true,
+                'data' => $orders,
+                'pagination' => [
+                    'page' => $page,
+                    'limit' => $limit,
+                    'total' => $totalRecords,
+                    'total_pages' => ceil($totalRecords / $limit)
+                ]
+            ]);
+
+        } else {
+            error_log("Fetching orders for buyer_id: " . $user_id);
+
+            $query = "
+                SELECT 
+                    o.order_id,
+                    o.product_id,
+                    o.total_price,
+                    o.shipping_address,
+                    o.status,
+                    o.created_at,
+                    p.product_name,
+                    p.main_image_path AS image,
+                    s.store_name
+                FROM \"order\" o
+                JOIN product p ON o.product_id = p.product_id
+                JOIN store s ON o.store_id = s.store_id
+                WHERE o.buyer_id = ?
+                ORDER BY o.created_at DESC
+            ";
+            
+            $stmt = $pdo->prepare($query);
+            $stmt->execute([$user_id]);
+
+            $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            error_log("Found " . count($result) . " orders for buyer " . $user_id);
+            
+            return Response::json(['success' => true, 'data' => $result]);
+        }
+    }
     if ($action === 'detail' && $method === 'GET') {
         $id = $_GET['id'] ?? null;
         if (!$id) {
@@ -139,8 +226,7 @@ try {
         $stmt = $pdo->prepare("
             UPDATE \"order\"
             SET status = :status,
-                reject_reason = :reject_reason,
-                updated_at = CURRENT_TIMESTAMP
+                reject_reason = :reject_reason
             WHERE order_id = :order_id
         ");
         $stmt->execute([
