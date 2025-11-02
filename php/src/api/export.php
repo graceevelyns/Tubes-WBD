@@ -43,7 +43,7 @@ function exportPerformanceCSV()
       SELECT
         COUNT(DISTINCT p.product_id) as total_products,
         COALESCE(SUM(p.stock), 0) as total_stock,
-        COUNT(CASE WHEN p.stock > 0 AND p.stock <= 10 THEN 1 END) as low_stock_products,
+        COUNT(CASE WHEN p.stock > 0 AND p.stock < 10 THEN 1 END) as low_stock_products,
         COUNT(CASE WHEN p.stock = 0 THEN 1 END) as out_of_stock_products
       FROM product p
       WHERE p.store_id = ? AND p.is_deleted = FALSE
