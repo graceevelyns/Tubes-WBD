@@ -58,19 +58,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
             try {
-                const res = await fetch("/api/auth.php?action=register&role=seller", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    credentials: "same-origin",
-                    body: JSON.stringify(payload),
-                });
-                const data = await res.json();
-                console.log("Data:", data)
-                if (res.ok && data.success) {
-                    location.href = "/auth/login";
-                } else {
-                    errorMsg.textContent = data.error || "Register gagal.";
-                }
+                const xhr = new XMLHttpRequest();
+                xhr.open("POST", "/api/auth.php?action=register&role=seller", true);
+                xhr.setRequestHeader("Content-Type", "application/json");
+                xhr.withCredentials = true;
+
+                xhr.onreadystatechange = function () {
+                    if (xhr.readyState === 4) {
+                        const data = JSON.parse(xhr.responseText);
+                        console.log("Data:", data);
+                        if (xhr.status === 200 && data.success) {
+                            location.href = "/auth/login";
+                        } else {
+                            errorMsg.textContent = data.error || "Register gagal.";
+                        }
+                    }
+                };
+
+                xhr.onerror = function () {
+                    errorMsg.textContent = "Server error!";
+                };
+
+                xhr.send(JSON.stringify(payload));
             } catch (_) {
                 errorMsg.textContent = "Server error!";
             }
@@ -85,19 +94,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
             try {
-                const res = await fetch("/api/auth.php?action=register&role=buyer", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    credentials: "same-origin",
-                    body: JSON.stringify(payload),
-                });
-                const data = await res.json();
-                console.log("Data:", data)
-                if (res.ok && data.success) {
-                    location.href = "/auth/login";
-                } else {
-                    errorMsg.textContent = data.error || "Register gagal.";
-                }
+                const xhr = new XMLHttpRequest();
+                xhr.open("POST", "/api/auth.php?action=register&role=buyer", true);
+                xhr.setRequestHeader("Content-Type", "application/json");
+                xhr.withCredentials = true;
+
+                xhr.onreadystatechange = function () {
+                    if (xhr.readyState === 4) {
+                        const data = JSON.parse(xhr.responseText);
+                        console.log("Data:", data);
+                        if (xhr.status === 200 && data.success) {
+                            if (data.role === "SELLER") {
+                                location.href = "/pages/seller/dashboard.php";
+                            } else {
+                                location.href = "/pages/buyer/dashboard.php";
+                            }
+                        } else {
+                            errorMsg.textContent = data.error || "Register gagal.";
+                        }
+                    }
+                };
+
+                xhr.onerror = function () {
+                    errorMsg.textContent = "Server error!";
+                };
+
+                xhr.send(JSON.stringify(payload));
             } catch (_) {
                 errorMsg.textContent = "Server error!";
             }
