@@ -81,7 +81,10 @@ if ($action === 'login' && $method === 'POST') {
         if ((string) $e->getCode() === '23505') {
             return Response::json(['error' => 'Email sudah terdaftar'], 409);
         }
-        return Response::json(['error' => 'Server error: ' . $e->getMessage()], 500);
+        error_log('Auth login error: ' . $e->getMessage());
+        return Response::json([
+            'error' => 'Terjadi kesalahan pada server. Silakan coba lagi.'
+        ], 500);
     }
 }
 
@@ -131,7 +134,10 @@ if ($action === 'register' && $method === 'POST' && in_array($roleParam, ['buyer
         if ((string) $e->getCode() === '23505') {
             return Response::json(['error' => 'Email sudah terdaftar'], 409);
         }
-        return Response::json(['error' => 'Server error: ' . $e->getMessage()], 500);
+        error_log('Auth register error: ' . $e->getMessage());
+        return Response::json([
+            'error' => 'Terjadi kesalahan pada server. Silakan coba lagi.'
+        ], 500);
     }
 }
 
@@ -145,7 +151,8 @@ if ($action === 'logout' && $method === 'POST') {
         session_destroy();
         return Response::json(['success' => true]);
     } catch (Throwable $e) {
-        return Response::json(['error' => 'Server error: ' . $e->getMessage()], 500);
+        error_log('Auth logout error: ' . $e->getMessage());
+        return Response::json(['error' => 'Terjadi kesalahan pada server. Silakan coba lagi.'], 500);
     }
 }
 
