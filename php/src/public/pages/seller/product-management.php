@@ -108,13 +108,25 @@ $total_pages = max(1, (int) ceil($total / $per_page));
     <?php
     echo render_pagination($page, $total_pages, '/pages/seller/products.php', [
       'per_page' => $per_page,
-      'choices' => [10, 20, 30, 50]
+      'choices' => [4, 8, 12, 20]
     ]);
     ?>
   </div>
 
   <script src="/js/seller/product-management.js"></script>
   <script src="../../js/components/navbar.js"></script>
+  <div class="modal" id="pm-delete-modal">
+    <div class="modal-content">
+      <div class="modal-header">Hapus Produk</div>
+      <div class="modal-body">
+        Apakah Anda yakin ingin menghapus <b id="pm-delete-name"></b> (<span>#</span><span id="pm-delete-id"></span>)?
+      </div>
+      <div class="modal-footer">
+        <button class="btn-close" onclick="closeDeleteModal()">Batal</button>
+        <button class="btn-danger" id="pm-delete-confirm" onclick="confirmDelete()">Hapus</button>
+      </div>
+    </div>
+  </div>
 </body>
 
 </html>

@@ -9,6 +9,9 @@
   --gray: #7f8595;
   --border: #c2c9d7;
 }
+* {
+  box-sizing: border-box;
+}
 body {
   margin: 0;
   background: #fff;
@@ -171,6 +174,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  text-align: center;
   color: var(--gray);
   font-weight: 700;
   overflow: hidden;
@@ -226,6 +230,7 @@ body {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
 }
 .ep-btn-batal:hover {
   filter: brightness(0.95);
@@ -313,7 +318,6 @@ body {
   }
 }
 
-/* Mobile screens (400px - 480px) */
 @media (max-width: 480px) {
   .ep-wrap {
     margin: 16px auto;
@@ -376,7 +380,6 @@ body {
   }
 }
 
-/* Extra small screens (< 400px) */
 @media (max-width: 400px) {
   .ep-wrap {
     margin: 12px auto;

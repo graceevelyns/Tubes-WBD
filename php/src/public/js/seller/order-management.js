@@ -69,7 +69,7 @@ function renderTable(orders) {
       <td>
         <div class="action-buttons">
           ${order.status === 'waiting_approval' ? `
-            <button class="btn btn-approve" onclick="approveOrder(${order.order_id})">Approve</button>
+            <button class="btn btn-approve" onclick="openApproveModal(${order.order_id})">Approve</button>
             <button class="btn btn-reject" onclick="openRejectModal(${order.order_id})">Reject</button>
           ` : ''}
           ${order.status === 'approved' ? `
@@ -82,9 +82,20 @@ function renderTable(orders) {
   `).join('');
 }
 
-async function approveOrder(orderId) {
-  if (!confirm(`Apakah Anda yakin ingin menyetujui order ${orderId}?`)) return;
+function openApproveModal(orderId) {
+  currentOrderId = orderId;
+  const el = document.getElementById('approveModal');
+  const span = document.getElementById('approveOrderId');
+  if (span) span.textContent = String(orderId);
+  el?.classList.add('show');
+}
 
+function closeApproveModal() {
+  document.getElementById('approveModal')?.classList.remove('show');
+  currentOrderId = null;
+}
+
+async function approveOrder(orderId) {
   try {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', `${API_BASE}?action=update_status`, false);
@@ -98,6 +109,7 @@ async function approveOrder(orderId) {
     if (data.success) {
       Toaster.success('Pesanan berhasil disetujui');
       refreshOrders(currentPage);
+      closeApproveModal();
     } else {
       throw new Error(data.error || 'Gagal menyetujui pesanan');
     }
@@ -174,6 +186,16 @@ async function confirmDelivery() {
   if (!deliveryTime) {
     errorMsg.style.display = 'block';
     return;
+  }
+  const selected = new Date(deliveryTime);
+  const now = new Date();
+  if (isNaN(selected.getTime()) || selected.getTime() < now.getTime()) {
+    errorMsg.textContent = 'Waktu pengiriman harus setelah waktu saat ini';
+    errorMsg.style.display = 'block';
+    return;
+  } else {
+    errorMsg.style.display = 'none';
+    errorMsg.textContent = 'Waktu pengiriman wajib diisi';
   }
 
   try {
@@ -405,6 +427,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (deliveryModal) {
     deliveryModal.addEventListener('click', e => {
       if (e.target.id === 'deliveryModal') closeDeliveryModal();
+    });
+  }
+
+  const approveModal = document.getElementById('approveModal');
+  if (approveModal) {
+    approveModal.addEventListener('click', e => {
+      if (e.target.id === 'approveModal') closeApproveModal();
     });
   }
 
