@@ -15,7 +15,7 @@ $user_id = $_SESSION['user_id'] ?? 1;
 try {
   $pdo = Database::pdo();
   
-  $storeStmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
+  $storeStmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? AND is_deleted = FALSE");
   $storeStmt->execute([$user_id]);
   $store_id = $storeStmt->fetchColumn();
   
@@ -23,11 +23,11 @@ try {
     throw new Exception("Store not found");
   }
   
-  $countStmt = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ?");
+  $countStmt = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ? AND is_deleted = FALSE");
   $countStmt->execute([$store_id]);
   $total = (int) $countStmt->fetchColumn();
-  
-  $catStmt = $pdo->query("SELECT category_id, name FROM category ORDER BY name ASC");
+
+  $catStmt = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = FALSE ORDER BY name ASC");
   $categories = $catStmt->fetchAll(PDO::FETCH_ASSOC);
   
 } catch (Throwable $e) {

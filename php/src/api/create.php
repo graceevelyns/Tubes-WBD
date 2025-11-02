@@ -24,7 +24,7 @@ try {
     $pdo = Database::pdo();
     $pdo->beginTransaction();
 
-    $check = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
+    $check = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? and is_deleted = FALSE LIMIT 1");
     $check->execute([$_SESSION['user_id']]);
     $store_id = (int) $check->fetchColumn();
     if ($store_id <= 0) {
@@ -44,7 +44,7 @@ try {
     if ($stock < 0)
         throw new RuntimeException("Stok tidak valid.");
 
-    $catCheck = $pdo->prepare("SELECT 1 FROM category WHERE category_id = ?");
+    $catCheck = $pdo->prepare("SELECT 1 FROM category WHERE category_id = ? and is_deleted = FALSE");
     $catCheck->execute([$catId]);
     if (!$catCheck->fetchColumn()) {
         throw new RuntimeException("Kategori tidak ditemukan.");

@@ -28,15 +28,15 @@ try {
     $stmt = $pdo->prepare("
     SELECT s.store_id, s.store_name, s.store_description, s.store_logo_path
     FROM store s
-    WHERE s.store_id = ?
+    WHERE s.store_id = ? AND s.is_deleted = FALSE
   ");
     $stmt->execute([$store_id]);
     $store = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
 
-    $catStmt = $pdo->query("SELECT category_id, name FROM category ORDER BY name ASC");
+    $catStmt = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = FALSE ORDER BY name ASC");
     $categories = $catStmt->fetchAll(PDO::FETCH_ASSOC);
 
-    $countStmt = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ?");
+    $countStmt = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ? AND is_deleted = FALSE");
     $countStmt->execute([$store_id]);
     $total = (int) $countStmt->fetchColumn();
 } catch (Throwable $e) {

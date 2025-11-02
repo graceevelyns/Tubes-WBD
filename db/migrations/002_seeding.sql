@@ -32,7 +32,7 @@ VALUES
 (1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
 (1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
 (1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
-(1, 'Stapler Mini', 'Stapler kecil warna biru', 15000, 60, '/assets/minion.jpg'),
+(1, 'Lenovo', 'Laptop terbaik di dunia', 15000, 60, '/assets/minion.jpg'),
 (2, 'Panci Stainless', 'Panci ukuran sedang tahan karat', 75000, 0, '/assets/minion.jpg'),
 (2, 'Wajan Anti Lengket', 'Wajan dengan lapisan teflon hitam', 85000, 0, '/assets/minion.jpg'),
 (2, 'Sapu Lantai', 'Sapu dengan gagang panjang dan kuat', 25000, 100, '/assets/minion.jpg'),

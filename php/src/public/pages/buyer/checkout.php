@@ -15,7 +15,7 @@ $pdo = Database::pdo();
 
 header('Content-Type: text/html; charset=utf-8');
 
-    $query = "SELECT name, address, balance FROM users WHERE user_id = ?";
+    $query = "SELECT name, address, balance FROM users WHERE user_id = ? AND is_deleted = FALSE LIMIT 1";
     $stmt = $pdo->prepare($query);
     $stmt->execute([$user_id]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);

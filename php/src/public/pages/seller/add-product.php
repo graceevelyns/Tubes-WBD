@@ -8,7 +8,7 @@ use Lib\Database;
 $pdo = Database::pdo();
 
 $user_id = (int) $_SESSION['user_id'];
-$storeStmt = $pdo->prepare("SELECT store_id, store_name FROM store WHERE user_id = ?");
+$storeStmt = $pdo->prepare("SELECT store_id, store_name FROM store WHERE user_id = ? and is_deleted = FALSE LIMIT 1");
 $storeStmt->execute([$user_id]);
 $store = $storeStmt->fetch(PDO::FETCH_ASSOC);
 if (!$store) {
@@ -17,7 +17,7 @@ if (!$store) {
     exit;
 }
 $store_id = (int) $store['store_id'];
-$cats = $pdo->query("SELECT category_id, name FROM category ORDER BY name ASC")->fetchAll(PDO::FETCH_ASSOC);
+$cats = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = FALSE ORDER BY name ASC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>

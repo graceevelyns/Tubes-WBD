@@ -87,7 +87,7 @@ if ($method === 'POST' && $action === 'changePassword') {
 
 $pdo = Database::pdo();
 $user_id = (int) ($_SESSION['user_id'] ?? 0);
-$uStmt = $pdo->prepare('SELECT email, name, address FROM users WHERE user_id = ?');
+$uStmt = $pdo->prepare('SELECT email, name, address FROM users WHERE user_id = ? and is_deleted = FALSE');
 $uStmt->execute([$user_id]);
 $user = $uStmt->fetch(PDO::FETCH_ASSOC) ?: ['email' => '', 'name' => '', 'address' => ''];
 ?>

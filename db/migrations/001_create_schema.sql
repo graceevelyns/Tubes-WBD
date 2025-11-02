@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
   address VARCHAR(255) NOT NULL,
   balance INT DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  is_deleted BOOLEAN DEFAULT FALSE
 );
 
 CREATE TABLE IF NOT EXISTS store (
@@ -19,6 +20,7 @@ CREATE TABLE IF NOT EXISTS store (
   balance INT DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  is_deleted BOOLEAN DEFAULT FALSE,
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
@@ -32,6 +34,7 @@ CREATE TABLE IF NOT EXISTS product (
   main_image_path VARCHAR(255),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  is_deleted BOOLEAN DEFAULT FALSE,
   FOREIGN KEY (store_id) REFERENCES store(store_id) ON DELETE CASCADE
 );
 
@@ -42,6 +45,7 @@ CREATE TABLE IF NOT EXISTS cart_item (
   quantity INT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  is_deleted BOOLEAN DEFAULT FALSE,
   FOREIGN KEY (buyer_id) REFERENCES users(user_id) ON DELETE CASCADE,
   FOREIGN KEY (product_id) REFERENCES product(product_id) ON DELETE CASCADE,
   UNIQUE (buyer_id, product_id)
@@ -49,13 +53,15 @@ CREATE TABLE IF NOT EXISTS cart_item (
 
 CREATE TABLE IF NOT EXISTS category (
   category_id SERIAL PRIMARY KEY,
-  name VARCHAR(255) UNIQUE NOT NULL
+  name VARCHAR(255) UNIQUE NOT NULL,
+  is_deleted BOOLEAN DEFAULT FALSE
 );
 
 CREATE TABLE IF NOT EXISTS category_item (
   category_id INT NOT NULL,
   product_id INT NOT NULL,
   PRIMARY KEY (product_id, category_id),
+  is_deleted BOOLEAN DEFAULT FALSE,
   FOREIGN KEY (product_id) REFERENCES product(product_id) ON DELETE CASCADE,
   FOREIGN KEY (category_id) REFERENCES category(category_id) ON DELETE CASCADE
 );
@@ -74,6 +80,7 @@ CREATE TABLE IF NOT EXISTS "order" (
   delivery_time TIMESTAMP,
   received_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  is_deleted BOOLEAN DEFAULT FALSE,
   CONSTRAINT fk_order_buyer FOREIGN KEY (buyer_id) REFERENCES users(user_id) ON DELETE CASCADE,
   CONSTRAINT fk_order_store FOREIGN KEY (store_id) REFERENCES store(store_id) ON DELETE CASCADE,
   CONSTRAINT fk_order_product FOREIGN KEY (product_id) REFERENCES product(product_id) ON DELETE CASCADE

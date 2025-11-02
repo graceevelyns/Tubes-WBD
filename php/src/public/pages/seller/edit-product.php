@@ -19,7 +19,7 @@ $product = $pdo->prepare("
     FROM product p
     JOIN store s ON s.store_id = p.store_id
     LEFT JOIN category_item ci ON ci.product_id = p.product_id
-    WHERE p.product_id = ? AND s.user_id = ?
+    WHERE p.product_id = ? AND s.user_id = ? AND p.is_deleted = FALSE AND s.is_deleted = FALSE
 ");
 $product->execute([$product_id, $_SESSION['user_id'] ?? 0]);
 $product = $product->fetch(PDO::FETCH_ASSOC);
@@ -30,7 +30,7 @@ if (!$product) {
     exit;
 }
 
-$cats = $pdo->query("SELECT category_id, name FROM category ORDER BY name ASC")->fetchAll(PDO::FETCH_ASSOC);
+$cats = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = FALSE ORDER BY name ASC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>

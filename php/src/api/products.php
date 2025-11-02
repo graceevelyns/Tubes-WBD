@@ -73,6 +73,7 @@ if ($action === 'getAllProducts' && $method === 'GET') {
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             $whereSQL
+            AND a.is_deleted = FALSE
         ";
         $countStmt = $pdo->prepare($countSQL);
         foreach ($params as $i => $param) {
@@ -99,6 +100,7 @@ if ($action === 'getAllProducts' && $method === 'GET') {
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             $whereSQL
+            AND a.is_deleted = FALSE
             ORDER BY $orderBy
             LIMIT ? OFFSET ?
         ");
@@ -165,6 +167,7 @@ if ($action === 'getProductsByStore' && $method === 'GET') {
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             $whereSQL
+            AND a.is_deleted = FALSE
         ";
         $countStmt = $pdo->prepare($countSQL);
         foreach ($params as $i => $param) {
@@ -180,6 +183,7 @@ if ($action === 'getProductsByStore' && $method === 'GET') {
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             $whereSQL
+            AND a.is_deleted = FALSE
             ORDER BY a.stock DESC
             LIMIT ? OFFSET ?
         ");
@@ -243,7 +247,7 @@ if ($action === 'updateProduct' && $method === 'POST') {
             SELECT p.product_id
             FROM product p
             JOIN store s ON s.store_id = p.store_id
-            WHERE p.product_id = ? AND s.user_id = ?
+            WHERE p.product_id = ? AND s.user_id = ? AND p.is_deleted = FALSE
         ");
         $checkStmt->execute([$product_id, $_SESSION['user_id'] ?? 0]);
         if (!$checkStmt->fetch()) {
@@ -307,7 +311,7 @@ if ($action === 'updateProduct' && $method === 'POST') {
             ");
             $updateStmt->execute([$product_name, $description, $price, $stock, $image_path, $product_id]);
 
-            $deleteStmt = $pdo->prepare("DELETE FROM category_item WHERE product_id = ?");
+            $deleteStmt = $pdo->prepare("UPDATE category_item SET is_deleted = TRUE WHERE product_id = ?");
             $deleteStmt->execute([$product_id]);
 
             $insertStmt = $pdo->prepare("INSERT INTO category_item (product_id, category_id) VALUES (?, ?)");

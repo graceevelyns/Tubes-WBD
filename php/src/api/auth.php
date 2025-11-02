@@ -36,7 +36,7 @@ if ($action === 'login' && $method === 'POST') {
         }
 
         $pdo = Database::pdo();
-        $stmt = $pdo->prepare("SELECT user_id, email, password, role, name FROM users WHERE email=? LIMIT 1");
+        $stmt = $pdo->prepare("SELECT user_id, email, password, role, name FROM users WHERE email=? and is_deleted = FALSE LIMIT 1");
         $stmt->execute([$email]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -57,14 +57,14 @@ if ($action === 'login' && $method === 'POST') {
                 $_SESSION['pw_hash'] = (string) $user['password'];
 
                 if ($_SESSION['role'] === 'BUYER') {
-                    $balanceStmt = $pdo->prepare("SELECT balance FROM users WHERE user_id = ?");
+                    $balanceStmt = $pdo->prepare("SELECT balance FROM users WHERE user_id = ? and is_deleted = FALSE");
                     $balanceStmt->execute([$user['user_id']]);
                     $_SESSION['balance'] = (int) $balanceStmt->fetchColumn();
-                    $cartStmt = $pdo->prepare("SELECT COALESCE(SUM(quantity), 0) FROM cart_item WHERE buyer_id = ?");
+                    $cartStmt = $pdo->prepare("SELECT COALESCE(SUM(quantity), 0) FROM cart_item WHERE buyer_id = ? and is_deleted = FALSE");
                     $cartStmt->execute([$user['user_id']]);
                     $_SESSION['cart_count'] = (int) $cartStmt->fetchColumn();
                 } else if ($user['role'] === 'SELLER') {
-                    $storeStmt = $pdo->prepare("SELECT store_name, balance FROM store WHERE user_id = ?");
+                    $storeStmt = $pdo->prepare("SELECT store_name, balance FROM store WHERE user_id = ? and is_deleted = FALSE");
                     $storeStmt->execute([$user['user_id']]);
                     if ($storeInfo = $storeStmt->fetch(PDO::FETCH_ASSOC)) {
                         $_SESSION['store_name'] = (string) $storeInfo['store_name'];
@@ -110,7 +110,7 @@ if ($action === 'register' && $method === 'POST' && in_array($roleParam, ['buyer
         $stmt = $pdo->prepare("INSERT INTO users (email, password, role, name, address) VALUES (?, ?, ?, ?, ?)");
         $stmt->execute([$email, $storedPass, $dbRole, $full_name, $address]);
 
-        $userIdStmt = $pdo->prepare("SELECT user_id FROM users WHERE email = ? LIMIT 1");
+        $userIdStmt = $pdo->prepare("SELECT user_id FROM users WHERE email = ? and is_deleted = FALSE LIMIT 1");
         $userIdStmt->execute([$email]);
         $newUserId = (int) $userIdStmt->fetchColumn();
 
