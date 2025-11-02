@@ -1,7 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-  session_start();
-}
+require_once dirname(__DIR__, 3) . '/lib/Session.php';
 require_once __DIR__ . '/../../components/pagination.php';
 require_once dirname(__DIR__, 3) . '/lib/Database.php';
 
@@ -38,7 +36,17 @@ $total_pages = max(1, (int) ceil($total / $per_page));
 </head>
 
 <body>
-  <?php include '../../components/navbar-buyer.php'; ?>
+  <?php
+  if (isset($_SESSION['role'])) {
+    if ($_SESSION['role'] === 'BUYER') {
+      include '../../components/navbar-buyer.php';
+    } elseif ($_SESSION['role'] === 'SELLER') {
+      include '../../components/navbar-seller.php';
+    }
+  } else {
+    include '../../components/navbar-guest.php';
+  }
+  ?>
 
   <div class="container">
     <h2>Semua Produk</h2>

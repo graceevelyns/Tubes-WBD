@@ -49,7 +49,8 @@
       btnSellerMobile.setAttribute("aria-expanded", "false");
       menuSellerMobile.classList.remove("nb-show");
     };
-    const isOpenSellerMobile = () => btnSellerMobile.getAttribute("aria-expanded") === "true";
+    const isOpenSellerMobile = () =>
+      btnSellerMobile.getAttribute("aria-expanded") === "true";
 
     btnSellerMobile.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -63,10 +64,15 @@
       if (e.key === "Escape") closeMenuSellerMobile();
     });
     document.addEventListener("click", (e) => {
-      if (!menuSellerMobile.contains(e.target) && !btnSellerMobile.contains(e.target)) closeMenuSellerMobile();
+      if (
+        !menuSellerMobile.contains(e.target) &&
+        !btnSellerMobile.contains(e.target)
+      )
+        closeMenuSellerMobile();
     });
     menuSellerMobile.addEventListener("click", (e) => {
-      if (e.target && e.target.matches('a[role="menuitem"]')) closeMenuSellerMobile();
+      if (e.target && e.target.matches('a[role="menuitem"]'))
+        closeMenuSellerMobile();
     });
   }
 })();
@@ -85,13 +91,78 @@ window.handleLogout = async function (event) {
     const result = await response.json();
 
     if (result.success) {
-      window.location.href = "/pages/auth/login.html";
+      window.location.href = "/pages/buyer/dashboard.php";
     } else {
       console.error("Logout failed:", result.error);
-      window.location.href = "/pages/auth/login.html";
+      window.location.href = "/pages/buyer/dashboard.php";
     }
   } catch (error) {
     console.error("Logout error:", error);
-    window.location.href = "/pages/auth/login.html";
+    window.location.href = "/pages/buyer/dashboard.php";
   }
 };
+
+(function () {
+  const btn = document.getElementById("nb-balance-btn");
+  const modal = document.getElementById("nb-topup-modal");
+  if (!btn || !modal) return;
+
+  const backdrop = modal.querySelector(".nb-modal-backdrop");
+  const form = document.getElementById("nb-topup-form");
+  const input = document.getElementById("nb-topup-amount");
+  const cancel = document.getElementById("nb-topup-cancel");
+  const errorEl = document.getElementById("nb-topup-error");
+  const balanceEl = document.getElementById("nb-balance-amount");
+
+  const open = () => {
+    modal.setAttribute("aria-hidden", "false");
+    errorEl.textContent = "";
+    input.value = "";
+    setTimeout(() => input.focus(), 0);
+  };
+  const close = () => {
+    modal.setAttribute("aria-hidden", "true");
+  };
+
+  const formatRp = (n) => {
+    try {
+      const s = (n | 0).toString();
+      return s.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    } catch {
+      return n;
+    }
+  };
+
+  btn.addEventListener("click", open);
+  backdrop && backdrop.addEventListener("click", close);
+  cancel && cancel.addEventListener("click", close);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") close();
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errorEl.textContent = "";
+    const amount = parseInt(input.value, 10) || 0;
+    if (amount <= 0) {
+      errorEl.textContent = "Masukkan jumlah > 0";
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/users.php?action=topup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Top up gagal");
+      }
+      if (balanceEl) balanceEl.textContent = formatRp(data.balance);
+      close();
+    } catch (err) {
+      errorEl.textContent = err.message || "Terjadi error";
+    }
+  });
+})();

@@ -1,10 +1,9 @@
 <?php
-if (session_status() === PHP_SESSION_NONE)
-    session_start();
+require_once dirname(__DIR__, 2) . '/lib/Session.php';
 ?>
 
 <nav class="nb">
-    <a class="nb-logo" href="/product-discovery.php">
+    <a class="nb-logo" href="/pages/buyer/dashboard.php">
         <img src="/assets/logo.svg" alt="nimonspedia logo">
     </a>
 

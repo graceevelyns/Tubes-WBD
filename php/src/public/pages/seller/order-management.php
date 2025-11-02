@@ -1,9 +1,8 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-  session_start();
-}
+require_once dirname(__DIR__, 3) . '/lib/Session.php';
 require_once __DIR__ . '/../../components/pagination.php';
 require_once dirname(__DIR__, 3) . '/lib/Database.php';
+require_role('SELLER');
 
 use Lib\Database;
 

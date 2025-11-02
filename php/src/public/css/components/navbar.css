@@ -143,7 +143,7 @@ body {
 
 /* Bottom Navigation for Mobile */
 .nb-bottom-nav {
-  display: none; 
+  display: none;
 }
 
 /* Tablet and Mobile Styles */
@@ -220,11 +220,13 @@ body {
     height: 24px;
     width: 24px;
     margin-bottom: 4px;
-    filter: brightness(0) saturate(100%) invert(23%) sepia(7%) saturate(312%) hue-rotate(202deg) brightness(96%) contrast(85%);
+    filter: brightness(0) saturate(100%) invert(23%) sepia(7%) saturate(312%)
+      hue-rotate(202deg) brightness(96%) contrast(85%);
   }
 
   .nb-bottom-item:hover img {
-    filter: brightness(0) saturate(100%) invert(47%) sepia(54%) saturate(464%) hue-rotate(89deg) brightness(93%) contrast(86%);
+    filter: brightness(0) saturate(100%) invert(47%) sepia(54%) saturate(464%)
+      hue-rotate(89deg) brightness(93%) contrast(86%);
   }
 
   .nb-bottom-item .nb-cart-badge {
@@ -361,4 +363,79 @@ body {
     padding: 8px 10px;
     font-size: 12px;
   }
+}
+
+.nb-modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+}
+.nb-modal[aria-hidden="false"] {
+  display: flex;
+}
+.nb-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  border: 0;
+}
+.nb-modal-card {
+  position: relative;
+  background: #fff;
+  border: 1.5px solid #57a663;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  padding: 20px 20px 16px;
+  max-width: 360px;
+  width: 92%;
+  z-index: 1;
+}
+.nb-modal-title {
+  margin: 0 0 10px;
+  font-size: 18px;
+  color: #111;
+}
+.nb-modal-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #2d2d2d;
+}
+.nb-modal-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #c7e3c7;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.nb-modal-input:focus {
+  outline: none;
+  border-color: #57a663;
+  box-shadow: 0 0 0 3px #eafaea;
+}
+.nb-modal-hint {
+  margin: 6px 0 0;
+  color: #666;
+  font-size: 12px;
+}
+.nb-modal-actions {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.nb-btn.nb-primary {
+  background: #57a663;
+  color: #fff;
+  border-color: #57a663;
+}
+.nb-modal-error {
+  margin-top: 8px;
+  color: #c0392b;
+  font-size: 12px;
+  min-height: 16px;
 }

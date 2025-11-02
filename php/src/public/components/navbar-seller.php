@@ -1,6 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE)
-    session_start();
+require_once dirname(__DIR__, 2) . '/lib/Session.php';
 $seller_name = $_SESSION['store_name'] ?? $_SESSION['user_name'] ?? 'Seller';
 $balance = isset($_SESSION['balance']) ? (int) $_SESSION['balance'] : null;
 ?>

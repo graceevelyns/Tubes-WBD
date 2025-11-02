@@ -29,7 +29,10 @@ function require_login(): void
     header('Expires: 0');
     if (!is_logged_in()) {
         http_response_code(401);
-        exit('Unauthorized');
+        echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<title>Unauthorized</title></head><body style="margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#fff">'
+            . '<img src="/assets/unauthorized.svg" alt="Unauthorized" style="max-width:90vw;max-height:90vh;object-fit:contain"></body></html>';
+        exit;
     }
 
     try {
@@ -49,7 +52,10 @@ function require_login(): void
                 }
                 session_destroy();
                 http_response_code(401);
-                exit('Unauthorized');
+                echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+                    . '<title>Unauthorized</title></head><body style="margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#fff">'
+                    . '<img src="/assets/unauthorized.svg" alt="Unauthorized" style="max-width:90vw;max-height:90vh;object-fit:contain"></body></html>';
+                exit;
             }
         }
     } catch (\Throwable $e) {
@@ -60,6 +66,9 @@ function require_role(string $role): void
     require_login();
     if (strtoupper($_SESSION['role']) !== strtoupper($role)) {
         http_response_code(403);
-        exit('Forbidden');
+        echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<title>Unauthorized</title></head><body style="margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#fff">'
+            . '<img src="/assets/unauthorized.svg" alt="Unauthorized" style="max-width:90vw;max-height:90vh;object-fit:contain"></body></html>';
+        exit;
     }
 }

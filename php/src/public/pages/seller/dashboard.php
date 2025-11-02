@@ -1,12 +1,13 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-  session_start();
-}
+require_once dirname(__DIR__, 3) . '/lib/Session.php';
 require_once dirname(__DIR__, 3) . '/lib/Database.php';
 
 use Lib\Database;
 
-$user_id = $_SESSION['user_id'] ?? 1;
+require_role('SELLER');
+
+$user_id = $_SESSION['user_id'];
+
 try {
   $pdo = Database::pdo();
   $stmt = $pdo->prepare("SELECT store.*, users.email as user_email, users.address AS user_address FROM store JOIN users ON store.user_id = users.user_id WHERE store.user_id = ? AND store.is_deleted = FALSE LIMIT 1");
@@ -123,7 +124,7 @@ try {
     <h2>Aksi</h2>
     <div class="store-actions-grid">
       <button onclick="location.href='/pages/seller/product-management.php'">Kelola Produk</button>
-      <button onclick="location.href='/pages/seller/orders.php'">Lihat Orderan</button>
+      <button onclick="location.href='/pages/seller/order-management.php'">Lihat Orderan</button>
       <button onclick="location.href='/pages/seller/add-product.php'">Tambah Produk Baru</button>
       <button id="export-csv-btn" class="btn-export">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
