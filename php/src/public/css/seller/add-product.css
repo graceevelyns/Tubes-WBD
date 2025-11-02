@@ -1,3 +1,9 @@
+
+* {
+  font-family: "Open Sauce One", Arial, Helvetica, sans-serif;
+  box-sizing: border-box;
+}
+
 :root {
   --green: #57a663;
   --green-600: #4c9459;
@@ -68,16 +74,64 @@ body {
   background: #fff;
   border: 1.5px solid var(--border);
   border-radius: 10px;
+  transition: all 0.2s;
 }
+
+.ap-editor:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(87, 166, 99, 0.1);
+}
+
 .ap-editor .ql-toolbar.ql-snow {
   border: none;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1.5px solid var(--border);
   border-radius: 10px 10px 0 0;
+  background: #f8f9fb;
+  padding: 8px;
 }
+
 .ap-editor .ql-container.ql-snow {
   border: none;
   border-radius: 0 0 10px 10px;
   min-height: 140px;
+  font-size: 14px;
+}
+
+.ap-editor .ql-editor {
+  padding: 12px 14px;
+  line-height: 1.6;
+}
+
+.ap-editor .ql-editor.ql-blank::before {
+  color: var(--gray);
+  font-style: normal;
+  font-weight: 400;
+}
+
+.ap-editor .ql-stroke {
+  stroke: #555;
+}
+
+.ap-editor .ql-fill {
+  fill: #555;
+}
+
+.ap-editor .ql-picker-label {
+  color: #555;
+}
+
+.ap-editor .ql-toolbar button:hover .ql-stroke,
+.ap-editor .ql-toolbar button:hover .ql-fill,
+.ap-editor .ql-toolbar button.ql-active .ql-stroke,
+.ap-editor .ql-toolbar button.ql-active .ql-fill {
+  stroke: var(--green);
+  fill: var(--green);
+}
+
+.ap-editor .ql-toolbar button:hover,
+.ap-editor .ql-toolbar button.ql-active {
+  background: rgba(87, 166, 99, 0.1);
+  border-radius: 4px;
 }
 .ap-textarea {
   min-height: 110px;

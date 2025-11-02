@@ -91,7 +91,15 @@ if ($action === 'login' && $method === 'POST') {
 $roleParam = strtolower($_GET['role'] ?? '');
 if ($action === 'register' && $method === 'POST' && in_array($roleParam, ['buyer', 'seller'], true)) {
     try {
-        $input = json_decode(file_get_contents('php://input'), true) ?? [];
+        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+        $isFormData = stripos($contentType, 'multipart/form-data') !== false;
+
+        if ($isFormData) {
+            $input = $_POST;
+        } else {
+            $input = json_decode(file_get_contents('php://input'), true) ?? [];
+        }
+
         $email = trim($input['email'] ?? '');
         $passwordIn = (string) ($input['password'] ?? '');
         $full_name = (string) ($input['fullname'] ?? '');
@@ -119,9 +127,42 @@ if ($action === 'register' && $method === 'POST' && in_array($roleParam, ['buyer
 
         if ($dbRole === 'SELLER') {
             $store_name = trim((string) ($input['store_name'] ?? ''));
-            $store_description = trim((string) ($input['store_description'] ?? ''));
+            $store_description = (string) ($input['store_description'] ?? '');
+
             $stmtstore = $pdo->prepare("INSERT INTO store (user_id, store_name, store_description) VALUES (?, ?, ?)");
             $stmtstore->execute([$newUserId, $store_name, $store_description]);
+
+            $storeIdStmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? and is_deleted = FALSE LIMIT 1");
+            $storeIdStmt->execute([$newUserId]);
+            $storeId = (int) $storeIdStmt->fetchColumn();
+
+            if ($isFormData && isset($_FILES['store_logo']) && $_FILES['store_logo']['error'] === UPLOAD_ERR_OK) {
+                $file = $_FILES['store_logo'];
+                $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+
+                if (!in_array($file['type'], $allowedTypes)) {
+                    throw new Exception('Format file tidak didukung. Gunakan JPEG, PNG, GIF, atau WebP.');
+                }
+
+                if ($file['size'] > 2 * 1024 * 1024) {
+                    throw new Exception('Ukuran file maksimal 2MB.');
+                }
+
+                $uploadDir = dirname(__DIR__) . '/public/assets/profile/' . $storeId;
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0755, true);
+                }
+
+                $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
+                $filename = 'logo_' . time() . '.' . $extension;
+                $targetPath = $uploadDir . '/' . $filename;
+
+                if (move_uploaded_file($file['tmp_name'], $targetPath)) {
+                    $logoPath = '/assets/profile/' . $storeId . '/' . $filename;
+                    $updateLogoStmt = $pdo->prepare("UPDATE store SET store_logo_path = ? WHERE store_id = ?");
+                    $updateLogoStmt->execute([$logoPath, $storeId]);
+                }
+            }
         }
         $stmt = $pdo->prepare("SELECT * FROM users WHERE user_id = ? and is_deleted = FALSE LIMIT 1");
         $stmt->execute([$newUserId]);

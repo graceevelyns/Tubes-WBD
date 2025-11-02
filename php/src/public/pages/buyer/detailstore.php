@@ -89,7 +89,7 @@ if (!$store) {
             </div>
             <div>
                 <h1 class="store-name"><?= e($store['store_name']) ?></h1>
-                <p class="store-desc"><?= e($store['store_description']) ?></p>
+                <div class="store-desc store-description"><?= $store['store_description'] ?? '' ?></div>
             </div>
         </section>
 

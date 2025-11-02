@@ -234,3 +234,66 @@ input:focus, textarea:focus{border-color:#cbd5e1; box-shadow:0 0 0 3px rgba(76,1
 .role-toggle input#role-seller:checked ~ .slider {
   transform: translateX(100%);
 }
+
+.logo-upload-area {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: #fafafa;
+}
+
+.logo-upload-area:hover {
+  border-color: var(--green);
+  background: #f1f8f4;
+}
+
+.logo-preview {
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-placeholder {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.logo-preview img {
+  max-width: 200px;
+  max-height: 200px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+#store_description_editor {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 180px;
+}
+
+#store_description_editor:focus-within {
+  border-color: #cbd5e1;
+  box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.15);
+}
+
+.ql-toolbar.ql-snow {
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  background: #fafafa;
+}
+
+.ql-container.ql-snow {
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+  border: 1px solid var(--border);
+  border-top: none;
+  font-size: 14px;
+  font-family: inherit;
+}

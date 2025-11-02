@@ -495,3 +495,108 @@ body {
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+.store-description {
+  font-weight: 400;
+  color: #444;
+  line-height: 1.6;
+  word-wrap: break-word;
+}
+
+.store-description p {
+  margin: 8px 0;
+  font-weight: 400;
+}
+
+.store-description p:first-child {
+  margin-top: 0;
+}
+
+.store-description p:last-child {
+  margin-bottom: 0;
+}
+
+.store-description strong {
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.store-description em {
+  font-style: italic;
+}
+
+.store-description u {
+  text-decoration: underline;
+}
+
+.store-description a {
+  color: #48a868;
+  text-decoration: none;
+}
+
+.store-description a:hover {
+  text-decoration: underline;
+}
+
+.store-description h1,
+.store-description h2,
+.store-description h3 {
+  font-weight: 600;
+  color: #1a1a1a;
+  margin: 12px 0 8px 0;
+}
+
+.store-description h1 {
+  font-size: 20px;
+}
+
+.store-description h2 {
+  font-size: 18px;
+}
+
+.store-description h3 {
+  font-size: 16px;
+}
+
+.store-description ul,
+.store-description ol {
+  margin: 8px 0;
+  padding-left: 24px;
+}
+
+.store-description li {
+  margin: 4px 0;
+  font-weight: 400;
+}
+
+.store-description .ql-cursor {
+  display: none;
+}
+
+#store_description_editor {
+  background: white;
+  border: 1.5px solid #ddd;
+  border-radius: 8px;
+  min-height: 150px;
+}
+
+#store_description_editor:focus-within {
+  border-color: #48a868;
+  box-shadow: 0 0 0 3px rgba(72, 168, 104, 0.1);
+}
+
+#store_description_editor .ql-toolbar.ql-snow {
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  border: none;
+  border-bottom: 1.5px solid #ddd;
+  background: #fafafa;
+}
+
+#store_description_editor .ql-container.ql-snow {
+  border: none;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+}

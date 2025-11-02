@@ -1,10 +1,59 @@
 import { hashPassword } from "../utils/hash.js";
 
+let quillEditor = null;
+let selectedLogo = null;
+
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById("register-form");
     const errorMsg = document.getElementById("error-msg");
     const roleInputs = document.querySelectorAll('input[name="role"]');
     const sellerFields = document.getElementById("seller-fields");
+
+    quillEditor = new Quill('#store_description_editor', {
+        theme: 'snow',
+        modules: {
+            toolbar: [
+                [{ 'header': [1, 2, 3, false] }],
+                ['bold', 'italic', 'underline'],
+                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                ['link'],
+                ['clean']
+            ]
+        },
+        placeholder: 'Deskripsikan toko Anda...'
+    });
+
+    const logoInput = document.getElementById('store_logo');
+    const logoUploadArea = document.getElementById('logo-upload-area');
+    const logoPreview = document.getElementById('logo-preview');
+
+    logoUploadArea.addEventListener('click', () => {
+        logoInput.click();
+    });
+
+    logoInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            if (file.size > 2 * 1024 * 1024) {
+                errorMsg.textContent = "Ukuran logo maksimal 2MB";
+                logoInput.value = '';
+                return;
+            }
+
+            if (!file.type.startsWith('image/')) {
+                errorMsg.textContent = "File harus berupa gambar";
+                logoInput.value = '';
+                return;
+            }
+
+            selectedLogo = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                logoPreview.innerHTML = `<img src="${e.target.result}" alt="Logo preview" style="max-width: 200px; max-height: 200px; border-radius: 8px;">`;
+            };
+            reader.readAsDataURL(file);
+        }
+    });
 
     roleInputs.forEach((input) => {
         input.addEventListener("change", function () {
@@ -45,7 +94,6 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        // Disable button and show loading
         submitButton.disabled = true;
         submitButton.textContent = "Memproses...";
         errorMsg.textContent = "";
@@ -56,21 +104,38 @@ document.addEventListener("DOMContentLoaded", () => {
             const role = document.querySelector('input[name="role"]:checked').value;
 
         if (role.toUpperCase() === "SELLER") {
-            const payload = {
-                role,
-                fullname: document.getElementById("full_name").value,
-                email: document.getElementById("email").value,
-                password: passwordSha,
-                address: document.getElementById("address").value,
-                store_name: document.getElementById("store_name").value,
-                store_description: document.getElementById("store_description").value,
-            };
+            const storeName = document.getElementById("store_name").value;
+            if (!storeName) {
+                errorMsg.textContent = "Nama toko wajib diisi.";
+                submitButton.disabled = false;
+                submitButton.textContent = originalText;
+                return;
+            }
+            if (storeName.length > 100) {
+                errorMsg.textContent = "Nama toko maksimal 100 karakter.";
+                submitButton.disabled = false;
+                submitButton.textContent = originalText;
+                return;
+            }
 
+            const storeDescription = quillEditor.root.innerHTML;
+
+            const formData = new FormData();
+            formData.append('role', role);
+            formData.append('fullname', document.getElementById("full_name").value);
+            formData.append('email', document.getElementById("email").value);
+            formData.append('password', passwordSha);
+            formData.append('address', document.getElementById("address").value);
+            formData.append('store_name', storeName);
+            formData.append('store_description', storeDescription);
+
+            if (selectedLogo) {
+                formData.append('store_logo', selectedLogo);
+            }
 
             try {
                 const xhr = new XMLHttpRequest();
                 xhr.open("POST", "/api/auth.php?action=register&role=seller", true);
-                xhr.setRequestHeader("Content-Type", "application/json");
                 xhr.withCredentials = true;
 
                 xhr.onreadystatechange = function () {
@@ -100,7 +165,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     submitButton.textContent = originalText;
                 };
 
-                xhr.send(JSON.stringify(payload));
+                xhr.send(formData);
             } catch (_) {
                 errorMsg.textContent = "Server error!";
                 submitButton.disabled = false;

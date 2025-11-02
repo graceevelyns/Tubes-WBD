@@ -25,6 +25,7 @@ try {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard Penjual - <?= htmlspecialchars($store['store_name']) ?></title>
+  <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
   <link rel="stylesheet" href="../../css/fonts.css">
   <link rel="stylesheet" href="/css/seller/dashboard.css" />
   <link rel="stylesheet" href="../../css/components/navbar.css">
@@ -42,7 +43,7 @@ try {
 
       <div class="store-details">
         <h3 id="store-name"><?= htmlspecialchars($store['store_name'] ?? 'Toko Tidak Ditemukan') ?></h3>
-        <p id="store-desc"><?= htmlspecialchars($store['store_description'] ?? 'Belum ada deskripsi toko.') ?></p>
+        <div id="store-desc" class="store-description"><?= $store['store_description'] ?? 'Belum ada deskripsi toko.' ?></div>
         <p><small id="store-email"><?= htmlspecialchars($store['user_email'] ?? 'email@toko.com') ?></small></p>
         <p><small id="store-address"><?= htmlspecialchars($store['user_address'] ?? '-') ?></small></p>
       </div>
@@ -75,9 +76,9 @@ try {
             </div>
 
             <div class="form-group">
-              <label for="store_description">Deskripsi Toko</label>
-              <textarea id="store_description" name="store_description" rows="4"
-                required><?= htmlspecialchars($store['store_description']) ?></textarea>
+              <label for="store_description_editor">Deskripsi Toko</label>
+              <div id="store_description_editor"></div>
+              <input type="hidden" id="store_description" name="store_description" />
             </div>
 
             <div class="form-group">
@@ -137,6 +138,10 @@ try {
     </div>
   </div>
 
+  <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+  <script>
+    window.STORE_DESCRIPTION = <?= json_encode($store['store_description'] ?? '') ?>;
+  </script>
   <script type="module" src="/js/seller/dashboard.js"></script>
   <script src="../../js/components/navbar.js"></script>
 </body>

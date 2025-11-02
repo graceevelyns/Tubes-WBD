@@ -7,7 +7,7 @@ use Lib\Database;
 if (!function_exists('sanitize_html_allowlist')) {
     function sanitize_html_allowlist(string $html): string
     {
-        $allowed_tags = '<p><br><ul><ol><li><b><strong><i><em><u><a>';
+        $allowed_tags = '<p><br><ul><ol><li><b><strong><i><em><u><a><h1><h2><h3>';
         $clean = strip_tags($html, $allowed_tags);
         $clean = preg_replace('#\son\w+\s*=\s*("|\').*?\1#i', '', $clean);
         $clean = preg_replace_callback('#<a\s+([^>]+)>#i', function ($m) {
@@ -183,8 +183,8 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
                         <div class="detailproduk-store-details">
                             <div class="detailproduk-store-name" data-store-id="<?= (int) $product['store']['id'] ?>">
                                 <?= htmlspecialchars($product['store']['name']) ?></div>
-                            <div class="detailproduk-store-desc">
-                                <?= htmlspecialchars($product['store']['description']) ?>
+                            <div class="detailproduk-store-desc store-description">
+                                <?= $product['store']['description'] ?? '' ?>
                             </div>
                         </div>
                     </div>

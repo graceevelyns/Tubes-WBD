@@ -5,6 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Daftar – Nimonspedia</title>
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <link rel="stylesheet" href="/css/auth/register.css" />
 </head>
 
@@ -70,13 +71,22 @@
                 <div id="seller-fields" style="display: none;">
                     <div class="field full">
                         <label for="store_name">Nama Toko</label>
-                        <input id="store_name" type="text" placeholder="Contoh: Toko Nimonspedia" />
+                        <input id="store_name" type="text" placeholder="Contoh: Toko Nimonspedia" maxlength="100" />
                     </div>
 
                     <div class="field full">
-                        <label for="store_description">Deskripsi Toko</label>
-                        <textarea id="store_description" placeholder="Deskripsikan toko Anda..." rows="4"
-                            style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; resize: vertical;"></textarea>
+                        <label>Deskripsi Toko</label>
+                        <div id="store_description_editor" style="background: white;"></div>
+                    </div>
+
+                    <div class="field full">
+                        <label for="store_logo">Logo Toko</label>
+                        <input id="store_logo" type="file" accept="image/*" style="display: none;" />
+                        <div class="logo-upload-area" id="logo-upload-area">
+                            <div class="logo-preview" id="logo-preview">
+                                <span class="upload-placeholder">Klik untuk upload logo (maks 2MB)</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -87,6 +97,7 @@
         </section>
     </main>
 
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
     <script type="module" src="/js/auth/register.js"></script>
 </body>
 
