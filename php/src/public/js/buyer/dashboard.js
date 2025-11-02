@@ -259,5 +259,83 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  const filterToggleBtn = document.getElementById('filter-toggle-btn');
+  const filterModal = document.getElementById('filter-modal');
+  const filterModalClose = document.getElementById('filter-modal-close');
+  const filterApplyBtn = document.getElementById('filter-apply-btn');
+  const filterResetBtn = document.getElementById('filter-reset-btn');
+
+  const searchInputMobile = document.getElementById('search-input-mobile');
+  const categorySelectMobile = document.getElementById('category-select-mobile');
+  const minPriceMobile = document.getElementById('min-price-mobile');
+  const maxPriceMobile = document.getElementById('max-price-mobile');
+  const sortSelectMobile = document.getElementById('sort-select-mobile');
+
+  if (filterToggleBtn && filterModal) {
+    searchInputMobile.value = filters.search;
+    categorySelectMobile.value = filters.category_id;
+    minPriceMobile.value = filters.min_price;
+    maxPriceMobile.value = filters.max_price;
+    sortSelectMobile.value = filters.sort;
+
+    filterToggleBtn.addEventListener('click', () => {
+      filterModal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    });
+
+    const closeModal = () => {
+      filterModal.classList.remove('active');
+      document.body.style.overflow = '';
+    };
+
+    filterModalClose.addEventListener('click', closeModal);
+
+    filterModal.addEventListener('click', (e) => {
+      if (e.target === filterModal) {
+        closeModal();
+      }
+    });
+
+    filterApplyBtn.addEventListener('click', () => {
+      filters.search = searchInputMobile.value;
+      filters.category_id = categorySelectMobile.value;
+      filters.min_price = minPriceMobile.value;
+      filters.max_price = maxPriceMobile.value;
+      filters.sort = sortSelectMobile.value;
+
+      searchInput.value = filters.search;
+      categorySelect.value = filters.category_id;
+      minPrice.value = filters.min_price;
+      maxPrice.value = filters.max_price;
+      sortSelect.value = filters.sort;
+
+      fetchProducts(filters, true);
+      closeModal();
+    });
+
+    filterResetBtn.addEventListener('click', () => {
+      searchInputMobile.value = '';
+      categorySelectMobile.value = '';
+      minPriceMobile.value = '';
+      maxPriceMobile.value = '';
+      sortSelectMobile.value = 'stock_desc';
+
+      filters.search = '';
+      filters.category_id = '';
+      filters.min_price = '';
+      filters.max_price = '';
+      filters.sort = 'stock_desc';
+
+      // Sync with desktop inputs
+      searchInput.value = '';
+      categorySelect.value = '';
+      minPrice.value = '';
+      maxPrice.value = '';
+      sortSelect.value = 'stock_desc';
+
+      fetchProducts(filters, true);
+    });
+  }
+
   fetchProducts(filters);
 });
