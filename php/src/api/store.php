@@ -154,7 +154,7 @@ if ($action === 'getSellerProducts' && $method === 'GET') {
                     $where[] = "p.stock > 10";
                     break;
                 case 'menipis':
-                    $where[] = "p.stock > 0 AND p.stock <= 10";
+                    $where[] = "p.stock > 0 AND p.stock < 10";
                     break;
                 case 'habis':
                     $where[] = "p.stock = 0";
