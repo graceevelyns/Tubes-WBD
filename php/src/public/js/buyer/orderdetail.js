@@ -116,9 +116,12 @@ function renderOrderDetail(order) {
                 <button class="btn btn-secondary" onclick="cancelOrder()">Batalkan</button>
             `;
         } else if (order.status === 'on_delivery') {
+            const now = Date.now();
+            const eta = order.delivery_time ? new Date(order.delivery_time).getTime() : null;
+            const canConfirm = eta !== null && now >= eta;
             buttonsHTML = `
                 <button class="btn btn-primary" onclick="viewDetail()">Lihat Detail</button>
-                <button class="btn btn-success" onclick="confirmReceipt()">Konfirmasi Penerimaan</button>
+                ${canConfirm ? '<button class="btn btn-success" onclick="confirmReceipt()">Konfirmasi Penerimaan</button>' : ''}
             `;
         } else {
             buttonsHTML = `
