@@ -140,7 +140,12 @@
     Object.keys(checks).forEach((k) => {
       const el = crit[k];
       if (!el) return;
-      el.classList.toggle("ok", !!checks[k]);
+      const isValid = !!checks[k];
+      if (isValid) {
+        el.style.display = "none";
+      } else {
+        el.style.display = "";
+      }
     });
   }
 
