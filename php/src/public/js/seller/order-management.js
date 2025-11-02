@@ -187,6 +187,16 @@ async function confirmDelivery() {
     errorMsg.style.display = 'block';
     return;
   }
+  const selected = new Date(deliveryTime);
+  const now = new Date();
+  if (isNaN(selected.getTime()) || selected.getTime() < now.getTime()) {
+    errorMsg.textContent = 'Waktu pengiriman harus setelah waktu saat ini';
+    errorMsg.style.display = 'block';
+    return;
+  } else {
+    errorMsg.style.display = 'none';
+    errorMsg.textContent = 'Waktu pengiriman wajib diisi';
+  }
 
   try {
     const xhr = new XMLHttpRequest();

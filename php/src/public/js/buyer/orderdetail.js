@@ -207,12 +207,22 @@ async function cancelOrder() {
     }
 }
 
+let CONFIRM_OPEN = false;
+function openConfirmModal() {
+    const m = document.getElementById('confirmModal');
+    m?.classList.add('show');
+    CONFIRM_OPEN = true;
+}
+function closeConfirmModal() {
+    document.getElementById('confirmModal')?.classList.remove('show');
+    CONFIRM_OPEN = false;
+}
 async function confirmReceipt() {
+    if (!CONFIRM_OPEN) {
+        openConfirmModal();
+        return;
+    }
     try {
-        if (!confirm('Apakah Anda yakin telah menerima pesanan ini?')) {
-            return;
-        }
-
         const xhr = new XMLHttpRequest();
         xhr.open('PUT', `${API_BASE}?action=update_status`, true);
         xhr.setRequestHeader('Content-Type', 'application/json');
@@ -232,13 +242,21 @@ async function confirmReceipt() {
         }
 
         showToast("Pesanan berhasil dikonfirmasi");
-        setTimeout(() => {
-            location.reload();
-        }, 1500);
+        closeConfirmModal();
+        setTimeout(() => { location.reload(); }, 1500);
     } catch (err) {
         console.error(err);
         showToast(err.message || "Gagal mengkonfirmasi penerimaan");
     }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  const m = document.getElementById('confirmModal');
+  if (m) {
+    m.addEventListener('click', (e) => {
+      if (e.target.id === 'confirmModal') closeConfirmModal();
+    });
+  }
+});
 
 loadOrderData();

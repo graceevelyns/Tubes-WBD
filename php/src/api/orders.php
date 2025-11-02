@@ -280,9 +280,15 @@ try {
 
             $pdo->commit();
 
-            $stmt = $pdo->prepare("SELECT balance FROM store WHERE user_id = ?");
-            $stmt->execute([$_SESSION['user_id']]);
-            $_SESSION['balance'] = $stmt->fetchColumn();
+            if (isset($_SESSION['role']) && $_SESSION['role'] === 'SELLER') {
+                $stmt = $pdo->prepare("SELECT balance FROM store WHERE user_id = ?");
+                $stmt->execute([$_SESSION['user_id']]);
+                $_SESSION['balance'] = (int) $stmt->fetchColumn();
+            } elseif (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER') {
+                $stmt = $pdo->prepare("SELECT balance FROM users WHERE user_id = ?");
+                $stmt->execute([$_SESSION['user_id']]);
+                $_SESSION['balance'] = (int) $stmt->fetchColumn();
+            }
 
             return Response::json(['success' => true, 'message' => 'Status pesanan diperbarui']);
         } catch (Exception $e) {
@@ -367,6 +373,11 @@ try {
 
         if (!$order_id || !$delivery_time) {
             return Response::json(['success' => false, 'error' => 'order_id dan delivery_time wajib diisi'], 400);
+        }
+
+        $ts = strtotime($delivery_time);
+        if ($ts === false || $ts < time()) {
+            return Response::json(['success' => false, 'error' => 'Waktu pengiriman harus setelah waktu saat ini'], 400);
         }
 
         $stmt = $pdo->prepare("SELECT status FROM \"order\" WHERE order_id = ?");

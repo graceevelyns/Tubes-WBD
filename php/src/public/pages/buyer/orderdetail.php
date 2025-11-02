@@ -65,5 +65,15 @@ require_role('BUYER');
 
     <script src="..\..\js\components\navbar.js"></script>
     <script src="..\..\js\buyer\orderdetail.js"></script>
+    <div class="modal" id="confirmModal">
+      <div class="modal-content">
+        <div class="modal-header">Konfirmasi Penerimaan</div>
+        <div class="modal-body">Apakah Anda yakin telah menerima pesanan ini?</div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeConfirmModal()">Batal</button>
+          <button class="btn btn-success" onclick="confirmReceipt()">Konfirmasi</button>
+        </div>
+      </div>
+    </div>
 </body>
 </html>
