@@ -1,0 +1,168 @@
+const API_BASE = '/api/orders.php';
+
+const urlParams = new URLSearchParams(window.location.search);
+const orderId = urlParams.get('id');
+
+async function loadOrderData() {
+    if (!orderId) {
+        showToast("ID pesanan tidak ditemukan");
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}?action=detail&id=${orderId}`);
+        const result = await response.json();
+
+        if (!result.success) throw new Error(result.message);
+
+        const order = result.data;
+        renderOrderDetail(order);
+    } catch (err) {
+        console.error(err);
+        showToast("Gagal memuat detail pesanan");
+        setTimeout(() => {
+            window.location.href = "../../pages/buyer/orderhistory.php";
+        }, 2000);
+    }
+}
+
+function renderOrderDetail(order) {
+    document.getElementById("storeName").textContent = order.store_name;
+    document.getElementById("orderDate").textContent = new Date(order.created_at).toLocaleDateString("id-ID");
+    document.getElementById("orderId").textContent = "#" + order.order_id;
+    document.getElementById("totalAmount").textContent = "Rp" + order.total_price.toLocaleString("id-ID");
+    document.getElementById("address").textContent = order.shipping_address;
+    document.getElementById("estimation").textContent = order.delivery_time
+        ? new Date(order.delivery_time).toLocaleDateString("id-ID")
+        : "Menunggu konfirmasi";
+
+    const statusBadge = document.getElementById("statusBadge");
+    statusBadge.textContent = order.status.replace("_", " ");
+    
+    statusBadge.className = "status-badge " + order.status;
+
+    const productList = document.getElementById("productList");
+    productList.innerHTML = `
+        <div class="product-item">
+            <img src="${order.image || '/assets/placeholder.png'}" alt="${order.product_name}" class="product-image">
+            <div class="product-details">
+                <div class="product-name">${order.product_name}</div>
+                <div class="product-meta">
+                    <div class="product-price">${formatCurrency(order.unit_price)}</div>
+                    <div class="product-quantity">1 barang</div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    const timeline = document.getElementById("orderTimeline");
+    
+    function formatDateTime(dateString) {
+        if (!dateString) return null;
+        const date = new Date(dateString);
+        return `${date.toLocaleDateString("id-ID")}, ${date.toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit"
+        })}`;
+    }
+
+    const timelineItems = [
+        {
+            title: "Pesanan Dibuat",
+            time: formatDateTime(order.created_at),
+            isCompleted: true,  
+            description: null
+        },
+        {
+            title: "Diproses Penjual",
+            time: formatDateTime(order.confirmed_at),
+            isCompleted: ['approved', 'on_delivery', 'received'].includes(order.status),
+            description: order.status === 'rejected' ? `Ditolak: ${order.reject_reason || 'Tidak ada alasan'}` : null
+        },
+        {
+            title: "Dikirim",
+            time: formatDateTime(order.delivery_time),
+            isCompleted: ['on_delivery', 'received'].includes(order.status),
+            description: order.delivery_time ? 'Dalam pengiriman' : null
+        },
+        {
+            title: "Selesai",
+            time: formatDateTime(order.received_at),
+            isCompleted: order.status === 'received',
+            description: null
+        }
+    ];
+
+    timeline.innerHTML = timelineItems.map(item => `
+        <div class="timeline-item ${item.isCompleted ? 'completed' : 'pending'}">
+            <div class="timeline-marker"></div>
+            <div class="timeline-content">
+                <div class="timeline-title">${item.title}</div>
+                <div class="timeline-time">
+                    ${item.time || 'Menunggu'}
+                    ${item.description ? `<br><small class="timeline-description">${item.description}</small>` : ''}
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function showToast(message) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 3000);
+}
+
+function formatCurrency(amount) {
+    return "Rp" + Number(amount).toLocaleString("id-ID");
+}
+
+async function viewDetail() {
+    try {
+        const response = await fetch(`${API_BASE}?action=detail&id=${orderId}`);
+        const result = await response.json();
+
+        if (!result.success) throw new Error(result.message);
+
+        const order = result.data;
+        window.location.href = `/pages/buyer/detailproduk.php?id=${order.product_id}`;
+    } catch (err) {
+        console.error(err);
+        showToast("Gagal membuka detail produk");
+    }
+}
+
+async function cancelOrder() {
+    try {
+        if (!confirm('Apakah Anda yakin ingin membatalkan pesanan ini?')) {
+            return;
+        }
+
+        const response = await fetch(`${API_BASE}?action=cancel`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                order_id: orderId
+            })
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+            throw new Error(result.error || 'Gagal membatalkan pesanan');
+        }
+
+        showToast("Pesanan berhasil dibatalkan");
+        setTimeout(() => {
+            window.location.href = "/pages/buyer/orderhistory.php";
+        }, 2000);
+    } catch (err) {
+        console.error(err);
+        showToast(err.message || "Gagal membatalkan pesanan");
+    }
+}
+
+loadOrderData();
