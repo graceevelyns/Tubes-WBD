@@ -1,4 +1,5 @@
 <?php
+session_start();
 require_once __DIR__ . '/../lib/Bootstrap.php';
 require_once __DIR__ . '/../lib/Database.php';
 require_once __DIR__ . '/../lib/Response.php';
@@ -22,6 +23,7 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
             return Response::json(['error' => 'Store not found'], 404);
         }
 
+
         $totalProducts = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ? AND is_deleted = FALSE");
         $totalProducts->execute([$store_id]);
         $total_products = (int) $totalProducts->fetchColumn();
@@ -38,6 +40,9 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
         $totalRevenue->execute([$store_id]);
         $total_revenue = (int) $totalRevenue->fetchColumn();
 
+        $balance = $pdo->prepare("SELECT balance FROM store WHERE user_id = ?");
+        $balance->execute([$_SESSION['user_id']]);
+        $_SESSION['balance'] = $balance->fetchColumn();
         return Response::json([
             'success' => true,
             'stats' => [
