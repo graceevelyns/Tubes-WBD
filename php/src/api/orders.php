@@ -139,6 +139,7 @@ try {
                     o.shipping_address,
                     o.status,
                     o.created_at,
+                    o.reject_reason,
                     p.product_name,
                     p.main_image_path AS image,
                     s.store_name

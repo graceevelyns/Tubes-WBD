@@ -44,7 +44,7 @@ require_role('BUYER');
 
         <div id="ordersContainer"></div>
     </main>
-
+    <script src="../../js/components/navbar.js"></script>
     <script src="../../js/buyer/orderhistory.js"></script>
 </body>
 </html>
