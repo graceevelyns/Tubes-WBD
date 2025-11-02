@@ -140,6 +140,7 @@ header('Content-Type: text/html; charset=utf-8');
         </div>
     </div>
 
+    <script src="/js/components/navbar.js"></script>
     <script src="/js/components/toaster.js"></script>
     <script src="/js/buyer/checkout.js"></script>
 </body>
