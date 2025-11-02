@@ -103,6 +103,82 @@ input:focus, textarea:focus{border-color:#cbd5e1; box-shadow:0 0 0 3px rgba(76,1
   .card{order:1}
 }
 
+@media (max-width: 480px) {
+  .brand {
+    padding: 20px 12px;
+  }
+
+  .brand img {
+    height: 30px;
+  }
+
+  .register-layout {
+    padding: 0 12px;
+    gap: 24px;
+    margin-bottom: 40px;
+  }
+
+  .card {
+    padding: 20px 18px 24px;
+  }
+
+  .card h1 {
+    font-size: 24px;
+  }
+
+  .card .muted {
+    font-size: 13px;
+  }
+
+  #register-form {
+    gap: 12px;
+    grid-template-columns: 1fr;
+  }
+
+  .field.half {
+    grid-column: 1 / -1;
+  }
+
+  #seller-fields {
+    grid-template-columns: 1fr;
+  }
+
+  #seller-fields .field.half {
+    grid-column: 1 / -1;
+  }
+
+  label {
+    font-size: 13px;
+  }
+
+  input, textarea {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+
+  .role-toggle {
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .submit {
+    padding: 11px;
+    font-size: 14px;
+  }
+
+  .left .illustration {
+    max-width: 320px;
+  }
+
+  .left h3 {
+    font-size: 18px;
+  }
+
+  .left p {
+    font-size: 14px;
+  }
+}
+
 
 .role-toggle {
   position: relative;

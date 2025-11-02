@@ -38,3 +38,22 @@ $cart_count = (int) ($_SESSION['cart_count'] ?? 0);
         </div>
     </div>
 </nav>
+
+<div class="nb-bottom-nav">
+    <a class="nb-bottom-item" href="/pages/buyer/dashboard.php" aria-label="Home">
+        <img src="/assets/home.svg" alt="Home">
+        <span>Home</span>
+    </a>
+
+    <a class="nb-bottom-item" href="/pages/buyer/cart.php" aria-label="Cart">
+        <div style="position: relative;">
+            <img src="/assets/cart.svg" alt="Cart">
+            <?php if ($cart_count > 0): ?>
+                <span class="nb-cart-badge" aria-label="items in cart">
+                    <?= htmlspecialchars($cart_count) ?>
+                </span>
+            <?php endif; ?>
+        </div>
+        <span>Cart</span>
+    </a>
+</div>

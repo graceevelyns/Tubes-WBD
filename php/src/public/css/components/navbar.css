@@ -141,17 +141,224 @@ body {
   cursor: default;
 }
 
-@media (max-width: 480px) {
+/* Bottom Navigation for Mobile */
+.nb-bottom-nav {
+  display: none; 
+}
+
+/* Tablet and Mobile Styles */
+@media (max-width: 768px) {
+  body {
+    padding-bottom: 70px;
+  }
+
+  /* Simplify top navbar on mobile */
   .nb {
-    padding: 10px 14px;
+    padding: 10px 16px;
   }
-  .nb-right {
-    gap: 10px;
-  }
+
   .nb-logo img {
     height: 48px;
   }
-  .nb-btn {
+
+  /* Hide some elements in top nav on mobile, show in bottom nav */
+  .nb-right .nb-link,
+  .nb-right .nb-cart {
+    display: none;
+  }
+
+  /* Keep profile dropdown visible on mobile */
+  .nb-right .nb-dropdown {
+    display: block;
+  }
+
+  /* Keep balance visible for buyers */
+  .nb-right .nb-btn {
     padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  /* Bottom Navigation Bar */
+  .nb-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: #ffffff;
+    border-top: 2px solid #c7e3c7;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    justify-content: space-around;
+    align-items: center;
+    padding: 8px 0;
+  }
+
+  .nb-bottom-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: #333333;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 12px;
+    min-width: 60px;
+    text-align: center;
+    border-radius: 8px;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .nb-bottom-item:hover,
+  .nb-bottom-item:active {
+    background: #eafaea;
+  }
+
+  .nb-bottom-item img {
+    height: 24px;
+    width: 24px;
+    margin-bottom: 4px;
+    filter: brightness(0) saturate(100%) invert(23%) sepia(7%) saturate(312%) hue-rotate(202deg) brightness(96%) contrast(85%);
+  }
+
+  .nb-bottom-item:hover img {
+    filter: brightness(0) saturate(100%) invert(47%) sepia(54%) saturate(464%) hue-rotate(89deg) brightness(93%) contrast(86%);
+  }
+
+  .nb-bottom-item .nb-cart-badge {
+    top: -4px;
+    right: 8px;
+  }
+
+  /* Balance button adjustments for mobile */
+  .nb-right .nb-btn#nb-balance-btn {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+
+  /* Dropdown in bottom nav */
+  .nb-bottom-dropdown {
+    position: relative;
+  }
+
+  .nb-bottom-dropdown .nb-menu {
+    bottom: calc(100% + 6px);
+    top: auto;
+    right: 50%;
+    transform: translateX(50%);
+  }
+
+  /* User icon for bottom nav */
+  .nb-user-icon {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    background: #57a663;
+    border-radius: 50%;
+    color: white;
+    text-align: center;
+    line-height: 24px;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-width: 480px) {
+  .nb {
+    padding: 8px 12px;
+  }
+
+  .nb-logo img {
+    height: 44px;
+  }
+
+  .nb-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .nb-right .nb-btn#nb-balance-btn {
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+
+  .nb-right .nb-dropdown .nb-btn {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+
+  .nb-bottom-nav {
+    padding: 6px 0;
+  }
+
+  .nb-bottom-item {
+    font-size: 10px;
+    padding: 4px 8px;
+    min-width: 50px;
+  }
+
+  .nb-bottom-item img {
+    height: 22px;
+    width: 22px;
+  }
+
+  .nb-user-icon {
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 400px) {
+  .nb {
+    padding: 6px 10px;
+  }
+
+  .nb-logo img {
+    height: 40px;
+  }
+
+  .nb-btn {
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+
+  .nb-right .nb-btn#nb-balance-btn {
+    font-size: 9px;
+    padding: 3px 5px;
+  }
+
+  .nb-right .nb-dropdown .nb-btn {
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+
+  .nb-bottom-item {
+    font-size: 9px;
+    padding: 4px 6px;
+    min-width: 45px;
+  }
+
+  .nb-bottom-item img {
+    height: 20px;
+    width: 20px;
+  }
+
+  .nb-cart-badge {
+    font-size: 8px;
+    padding: 2px 4px;
+  }
+
+  .nb-menu {
+    min-width: 140px;
+  }
+
+  .nb-menu a {
+    padding: 8px 10px;
+    font-size: 12px;
   }
 }

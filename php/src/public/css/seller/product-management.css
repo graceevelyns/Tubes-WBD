@@ -402,4 +402,75 @@ h2 {
   .product-name {
     max-width: 200px;
   }
+
+  .btn-edit,
+  .btn-delete {
+    padding: 6px 14px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 400px) {
+  .container {
+    padding: 12px 8px;
+  }
+
+  h2 {
+    font-size: 18px;
+    margin-bottom: 15px;
+  }
+
+  .action-bar {
+    gap: 8px;
+  }
+
+  .search-box input,
+  .filter-select {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+
+  .btn-primary {
+    padding: 10px 20px;
+    font-size: 13px;
+  }
+
+  .products-table {
+    min-width: 850px;
+  }
+
+  .products-table th,
+  .products-table td {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .product-thumbnail {
+    width: 45px;
+    height: 45px;
+  }
+
+  .product-name {
+    max-width: 180px;
+    font-size: 12px;
+  }
+
+  .status-badge {
+    padding: 5px 12px;
+    font-size: 11px;
+  }
+
+  .btn-edit,
+  .btn-delete {
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+
+  .empty-state {
+    padding: 60px 15px;
+  }
+
+  .empty-state p {
+    font-size: 14px;
+  }
 }

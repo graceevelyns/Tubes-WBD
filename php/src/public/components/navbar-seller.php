@@ -24,3 +24,33 @@ $balance = isset($_SESSION['balance']) ? (int) $_SESSION['balance'] : null;
         <a class="nb-link" href="#" onclick="handleLogout(event)" aria-label="Logout">Logout</a>
     </div>
 </nav>
+
+<div class="nb-bottom-nav">
+    <a class="nb-bottom-item" href="/pages/seller/dashboard.php" aria-label="Dashboard">
+        <img src="/assets/home.svg" alt="">
+        <span>Dashboard</span>
+    </a>
+
+    <a class="nb-bottom-item" href="/pages/seller/product-management.php" aria-label="Products">
+        <img src="/assets/products.svg" alt="">
+        <span>Products</span>
+    </a>
+
+    <a class="nb-bottom-item" href="/pages/seller/order-management.php" aria-label="Orders">
+        <img src="/assets/delivery.svg" alt="">
+        <span>Orders</span>
+    </a>
+
+    <div class="nb-bottom-dropdown">
+        <button class="nb-bottom-item" id="nb-menu-btn-mobile" type="button" aria-expanded="false" aria-controls="nb-seller-menu-mobile" style="background: transparent; border: none; cursor: pointer;">
+            <img src="/assets/profilesvg.svg" alt="menu icon">
+            <span>Menu</span>
+        </button>
+        <div class="nb-menu" id="nb-seller-menu-mobile" role="menu">
+            <?php if ($balance !== null): ?>
+                <a role="menuitem" style="pointer-events: none; opacity: 0.7;">Balance: Rp<?= number_format($balance, 0, ',', '.') ?></a>
+            <?php endif; ?>
+            <a role="menuitem" href="#" onclick="handleLogout(event)">Logout</a>
+        </div>
+    </div>
+</div>

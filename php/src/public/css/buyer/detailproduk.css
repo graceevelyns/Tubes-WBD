@@ -279,3 +279,79 @@ main.detailproduk-wrap {
     font-size: 24px;
   }
 }
+
+@media (max-width: 400px) {
+  .detailproduk-wrap {
+    padding: 0 12px;
+    margin-top: 30px;
+  }
+
+  .detailproduk-title {
+    font-size: 20px;
+    line-height: 1.6;
+  }
+
+  .detailproduk-price {
+    font-size: 22px;
+  }
+
+  .detailproduk-h3 {
+    font-size: 14px;
+  }
+
+  .detailproduk-desc-card {
+    padding: 12px;
+    font-size: 13px;
+  }
+
+  .detailproduk-store-card {
+    padding: 12px;
+  }
+
+  .detailproduk-store-image {
+    width: 50px;
+    height: 50px;
+  }
+
+  .detailproduk-store-name {
+    font-size: 14px;
+  }
+
+  .detailproduk-store-desc {
+    font-size: 13px;
+  }
+
+  .detailproduk-box {
+    padding: 14px;
+  }
+
+  .detailproduk-box-title {
+    font-size: 18px;
+  }
+
+  .detailproduk-qty-row {
+    padding: 5px 8px;
+  }
+
+  .detailproduk-qty-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  .detailproduk-qty-input {
+    font-size: 16px;
+  }
+
+  .detailproduk-stok {
+    font-size: 14px;
+  }
+
+  .detailproduk-subtot {
+    font-size: 18px;
+  }
+
+  .detailproduk-add {
+    padding: 11px 12px;
+    font-size: 14px;
+  }
+}
