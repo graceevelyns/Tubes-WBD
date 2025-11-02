@@ -217,7 +217,7 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
                     <?php else: ?>
                         <a class="detailproduk-add disabled" aria-disabled="true">+ Keranjang</a>
                         <div class="detailproduk-helper">Login untuk menambahkan ke keranjang. <a
-                                href="/pages/auth/login.html">Masuk</a></div>
+                                href="/pages/auth/login.php">Masuk</a></div>
                     <?php endif; ?>
                 </div>
             </div>

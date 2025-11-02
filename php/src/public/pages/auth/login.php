@@ -15,19 +15,19 @@
     </div>
     <div class="login-card">
       <h2>Masuk ke Nimonspedia</h2>
-      <form id="login-form">
-        <input id="email" type="email" placeholder="Email" required />
-        <input id="password" type="password" placeholder="Password" required />
+      <form id="login-form" method="POST" action="/api/auth.php?action=login">
+        <input id="email" name="email" type="email" placeholder="Email" required />
+        <input id="password" name="password" type="password" placeholder="Password" required />
         <button type="submit">Masuk</button>
       </form>
-      <p id="error-msg" class="error"></p>
+      <?php if (isset($_GET['error'])): ?>
+        <p class="error"><?= htmlspecialchars($_GET['error']) ?></p>
+      <?php endif; ?>
       <p class="register-link">
-        Belum punya akun? <a href="/pages/auth/register.html">Daftar</a>
+        Belum punya akun? <a href="/pages/auth/register.php">Daftar</a>
       </p>
     </div>
   </div>
-
-  <script type="module" src="/js/auth/login.js"></script>
 </body>
 
 </html>

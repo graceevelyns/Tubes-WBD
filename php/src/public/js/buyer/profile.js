@@ -280,7 +280,7 @@
             "Password berhasil diubah. Silakan login ulang."
           );
           setTimeout(() => {
-            window.location.href = "/pages/auth/login.html";
+            window.location.href = "/pages/auth/login.php";
           }, 1100);
         } else {
           const msg = (parsed && parsed.message) || "Gagal mengubah password";

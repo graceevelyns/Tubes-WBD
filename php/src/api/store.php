@@ -77,7 +77,7 @@ if ($action === 'updateStore' && $method === 'POST') {
 
         $logo_path = null;
         if (!empty($_FILES['store_logo']['name'])) {
-            $upload_dir = __DIR__ . "/../public/assets/profile/";
+            $upload_dir = __DIR__ . "/../public/uploads/logos/";
             if (!file_exists($upload_dir)) {
                 mkdir($upload_dir, 0777, true);
             }
@@ -88,7 +88,7 @@ if ($action === 'updateStore' && $method === 'POST') {
                 return Response::json(['error' => 'Gagal mengunggah file logo'], 500);
             }
 
-            $logo_path = "/assets/profile/" . $store_id . "_" . basename($_FILES['store_logo']['name']) ;
+            $logo_path = "/uploads/logos/" . $store_id . "_" . basename($_FILES['store_logo']['name']);
         }
 
         $updateUser = $pdo->prepare("UPDATE users SET email = ?, address = ? WHERE user_id = ?");

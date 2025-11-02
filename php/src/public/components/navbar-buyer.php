@@ -2,13 +2,11 @@
 require_once __DIR__ . '/../../lib/Bootstrap.php';
 require_once __DIR__ . '/../../lib/Database.php';
 require_once __DIR__ . '/../../lib/Response.php';
-
 require_once dirname(__DIR__, 2) . '/lib/Session.php';
 
 use Lib\Database;
 
 $pdo = Database::pdo();
-
 
 $buyer_name = $_SESSION['user_name'];
 $balance = (int) $_SESSION['balance'];
@@ -55,8 +53,9 @@ $cart_count = (int) $cart_result['cart_count'];
 
 <div id="nb-topup-modal" class="nb-modal" aria-hidden="true" role="dialog" aria-labelledby="nb-topup-title">
     <div class="nb-modal-card">
-        <h3 id="nb-topup-title" class="nb-modal-title">Top Up Balance</h3>
-        <form id="nb-topup-form">
+        <h3 class="nb-modal-title">Top Up Balance</h3>
+
+        <form action="/api/users.php?action=topup" method="POST">
             <label for="nb-topup-amount" class="nb-modal-label">Jumlah (Rp)</label>
             <input id="nb-topup-amount" name="amount" type="number" min="1" step="1" placeholder="contoh: 50000"
                 class="nb-modal-input" required>
@@ -65,27 +64,13 @@ $cart_count = (int) $cart_result['cart_count'];
                 <button type="button" class="nb-btn" id="nb-topup-cancel">Batal</button>
                 <button type="submit" class="nb-btn nb-primary" id="nb-topup-submit">Top Up</button>
             </div>
-            <p id="nb-topup-error" class="nb-modal-error" aria-live="polite"></p>
+
+            <?php if (isset($_GET['success'])): ?>
+                <p class="nb-modal-success">Top up berhasil! Saldo diperbarui.</p>
+            <?php elseif (isset($_GET['error'])): ?>
+                <p class="nb-modal-error"><?= htmlspecialchars($_GET['error']) ?></p>
+            <?php endif; ?>
         </form>
     </div>
     <button class="nb-modal-backdrop" tabindex="-1" aria-label="close"></button>
-</div>
-
-<div class="nb-bottom-nav">
-    <a class="nb-bottom-item" href="/pages/buyer/dashboard.php" aria-label="Home">
-        <img src="/assets/home.svg" alt="Home">
-        <span>Home</span>
-    </a>
-
-    <a class="nb-bottom-item" href="/pages/buyer/cart.php" aria-label="Cart">
-        <div style="position: relative;">
-            <img src="/assets/cart.svg" alt="Cart">
-            <?php if ($cart_count > 0): ?>
-                <span class="nb-cart-badge" aria-label="items in cart">
-                    <?= htmlspecialchars($cart_count) ?>
-                </span>
-            <?php endif; ?>
-        </div>
-        <span>Cart</span>
-    </a>
 </div>

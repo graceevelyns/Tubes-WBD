@@ -8,8 +8,8 @@ require_once dirname(__DIR__, 2) . '/lib/Session.php';
     </a>
 
     <div class="nb-right">
-        <a class="nb-link" href="/pages/auth/login.html" aria-label="Masuk">Masuk</a>
-        <a class="nb-link" href="/pages/auth/register.html" aria-label="Daftar">Daftar</a>
+        <a class="nb-link" href="/pages/auth/login.php" aria-label="Masuk">Masuk</a>
+        <a class="nb-link" href="/pages/auth/register.php" aria-label="Daftar">Daftar</a>
     </div>
 </nav>
 
@@ -22,12 +22,12 @@ require_once dirname(__DIR__, 2) . '/lib/Session.php';
         <span>Home</span>
     </a>
 
-    <a class="nb-bottom-item" href="/pages/auth/login.html" aria-label="Login">
+    <a class="nb-bottom-item" href="/pages/auth/login.php" aria-label="Login">
         <img src="/assets/login.svg" alt="">
         <span>Login</span>
     </a>
 
-    <a class="nb-bottom-item" href="/pages/auth/register.html" aria-label="Register">
+    <a class="nb-bottom-item" href="/pages/auth/register.php" aria-label="Register">
         <img src="/assets/login.svg" alt="">
         <span>Register</span>
     </a>
