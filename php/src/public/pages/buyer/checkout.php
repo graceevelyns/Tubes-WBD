@@ -2,13 +2,12 @@
 require_once __DIR__ . '/../../../../src/lib/Bootstrap.php';
 require_once __DIR__ . '/../../../../src/lib/Database.php';
 require_once __DIR__ . '/../../../../src/lib/Response.php';
+require_once __DIR__ . '/../../../../src/lib/Session.php';
 
 use Lib\Database;
 use Lib\Response;
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_role('BUYER');
 
 $user_id = $_SESSION['user_id'] ?? 1;
 $pdo = Database::pdo();

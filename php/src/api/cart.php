@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../lib/Bootstrap.php';
 require_once __DIR__ . '/../lib/Database.php';
 require_once __DIR__ . '/../lib/Response.php';
+require_once __DIR__ . '/../lib/Session.php';
 
 use Lib\Database;
 use Lib\Response;
@@ -9,7 +10,6 @@ use Lib\Response;
 $action = $_GET['action'] ?? '';
 $method = $_SERVER['REQUEST_METHOD'];
 
-session_start();
 // $user_id = $_SESSION['user_id'];
 $user_id = 4;
 $pdo = Database::pdo();

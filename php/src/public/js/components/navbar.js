@@ -52,13 +52,13 @@ window.handleLogout = async function (event) {
     const result = await response.json();
 
     if (result.success) {
-      window.location.href = "/pages/auth/login.html";
+      window.location.href = "/pages/buyer/dashboard.php";
     } else {
       console.error("Logout failed:", result.error);
-      window.location.href = "/pages/auth/login.html";
+      window.location.href = "/pages/buyer/dashboard.php";
     }
   } catch (error) {
     console.error("Logout error:", error);
-    window.location.href = "/pages/auth/login.html";
+    window.location.href = "/pages/buyer/dashboard.php";
   }
 };

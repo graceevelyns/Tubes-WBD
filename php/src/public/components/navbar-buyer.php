@@ -1,6 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE)
-    session_start();
+require_once dirname(__DIR__, 2) . '/lib/Session.php';
 $buyer_name = $_SESSION['user_name'] ?? 'User';
 $balance = (int) ($_SESSION['balance'] ?? 0);
 $cart_count = (int) ($_SESSION['cart_count'] ?? 0);
@@ -33,7 +32,7 @@ $cart_count = (int) ($_SESSION['cart_count'] ?? 0);
             <div class="nb-menu" id="nb-menu" role="menu">
                 <a role="menuitem" href="/pages/buyer/profile.php">Profile</a>
                 <a role="menuitem" href="/pages/buyer/order-history.php">Order History</a>
-                <a role="menuitem" href="/pages/auth/login.html" onclick="handleLogout(event)">Logout</a>
+                <a role="menuitem" href="/pages/buyer/dashboard.php" onclick="handleLogout(event)">Logout</a>
             </div>
         </div>
     </div>

@@ -1,7 +1,6 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-  session_start();
-}
+require_once dirname(__DIR__, 3) . '/lib/Session.php';
+require_role('BUYER');
 ?>
 <!DOCTYPE html>
 <html lang="id">
