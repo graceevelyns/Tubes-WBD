@@ -141,7 +141,9 @@ try {
                     o.created_at,
                     o.reject_reason,
                     p.product_name,
+                    p.price as unit_price,
                     p.main_image_path AS image,
+                    s.store_id,
                     s.store_name
                 FROM \"order\" o
                 JOIN product p ON o.product_id = p.product_id

@@ -48,6 +48,9 @@ function renderOrderDetail(order) {
     statusBadge.className = "status-badge " + order.status;
 
     const productList = document.getElementById("productList");
+    const qty = order && Number(order.unit_price) > 0
+      ? Math.max(1, Math.round(Number(order.total_price) / Number(order.unit_price)))
+      : 1;
     productList.innerHTML = `
         <div class="product-item">
             <img src="${order.image || '/assets/placeholder.png'}" alt="${order.product_name}" class="product-image">
@@ -55,7 +58,7 @@ function renderOrderDetail(order) {
                 <div class="product-name">${order.product_name}</div>
                 <div class="product-meta">
                     <div class="product-price">${formatCurrency(order.unit_price)}</div>
-                    <div class="product-quantity">1 barang</div>
+                    <div class="product-quantity">${qty} barang</div>
                 </div>
             </div>
         </div>

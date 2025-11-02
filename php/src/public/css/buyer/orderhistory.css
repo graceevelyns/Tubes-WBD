@@ -139,6 +139,16 @@ h1 {
     margin-bottom: 0.25rem;
 }
 
+.order-info h3 .store-link {
+    color: inherit;
+    text-decoration: none;
+}
+.order-info h3 .store-link:hover,
+.order-info h3 .store-link:focus {
+    color: inherit;
+    text-decoration: none;
+}
+
 .order-meta {
     font-size: 0.875rem;
     color: #666;
