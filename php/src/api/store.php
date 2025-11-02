@@ -35,7 +35,7 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
         $pendingOrders->execute([$store_id]);
         $pending_orders = (int) $pendingOrders->fetchColumn();
 
-        $lowStock = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ? AND stock <= 10 AND is_deleted = FALSE");
+        $lowStock = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ? AND stock < 10 AND is_deleted = FALSE");
         $lowStock->execute([$store_id]);
         $low_stock = (int) $lowStock->fetchColumn();
 

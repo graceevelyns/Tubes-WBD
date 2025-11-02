@@ -91,7 +91,7 @@ $total_pages = max(1, (int) ceil($total / $per_page));
             <?php
             echo render_pagination($page, $total_pages, '/pages/seller/order-management.php', [
             'per_page' => $per_page,
-            'choices' => [10, 20, 30, 50]
+            'choices' => [4, 8, 12, 20]
             ]);
             ?>
         </div>

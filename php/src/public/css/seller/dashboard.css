@@ -446,6 +446,11 @@ body {
   font-size: 14px;
 }
 
+input[readonly]{
+  background-color: #f0f0f0;
+  opacity: 0.8;
+}
+
 #store_description {
   resize: none;
 }

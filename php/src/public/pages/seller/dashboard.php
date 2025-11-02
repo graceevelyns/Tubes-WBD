@@ -83,7 +83,7 @@ try {
 
             <div class="form-group">
               <label for="email">Email Toko</label>
-              <input type="email" id="email" name="email" value="<?= htmlspecialchars($store['user_email']) ?>"
+              <input type="email" id="email" name="email" value="<?= htmlspecialchars($store['user_email'])  ?>" readonly
                 required />
             </div>
 
