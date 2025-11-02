@@ -23,7 +23,8 @@ try {
         $search = $_GET['search'] ?? '';
 
         if ($view === 'seller') {
-            $user_id = $_SESSION['user_id'] ?? 1; 
+            $user_id = $_SESSION['user_id'] ?? 1;
+            $status = $_GET['status'] ?? '';
 
             $storeStmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ?");
             $storeStmt->execute([$user_id]);
@@ -34,7 +35,7 @@ try {
             }
 
             $baseQuery = "
-                SELECT 
+                SELECT
                     o.order_id,
                     o.total_price,
                     o.shipping_address,
@@ -55,6 +56,10 @@ try {
                 WHERE o.store_id = ?
             ";
 
+            if ($status && $status !== 'all') {
+                $baseQuery .= " AND o.status = ?";
+            }
+
             if ($search) {
                 $baseQuery .= " AND (o.order_id::text ILIKE ? OR u.name ILIKE ?)";
             }
@@ -67,29 +72,45 @@ try {
                 JOIN users u ON o.buyer_id = u.user_id
                 WHERE o.store_id = ?
             ";
+
+            if ($status && $status !== 'all') {
+                $countQuery .= " AND o.status = ?";
+            }
+
             if ($search) {
                 $countQuery .= " AND (o.order_id::text ILIKE ? OR u.name ILIKE ?)";
             }
 
-            $stmt = $pdo->prepare($countQuery);
+            $countParams = [$store['store_id']];
+            if ($status && $status !== 'all') {
+                $countParams[] = $status;
+            }
             if ($search) {
                 $searchPattern = "%$search%";
-                $stmt->execute([$store['store_id'], $searchPattern, $searchPattern]);
-            } else {
-                $stmt->execute([$store['store_id']]);
+                $countParams[] = $searchPattern;
+                $countParams[] = $searchPattern;
             }
+
+            $stmt = $pdo->prepare($countQuery);
+            $stmt->execute($countParams);
             $totalRecords = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
-            error_log("Total records found: " . $totalRecords);
 
             $baseQuery .= " ORDER BY o.created_at DESC LIMIT ? OFFSET ?";
             $stmt = $pdo->prepare($baseQuery);
-            
+
+            $dataParams = [$store['store_id']];
+            if ($status && $status !== 'all') {
+                $dataParams[] = $status;
+            }
             if ($search) {
                 $searchPattern = "%$search%";
-                $stmt->execute([$store['store_id'], $searchPattern, $searchPattern, $limit, $offset]);
-            } else {
-                $stmt->execute([$store['store_id'], $limit, $offset]);
+                $dataParams[] = $searchPattern;
+                $dataParams[] = $searchPattern;
             }
+            $dataParams[] = $limit;
+            $dataParams[] = $offset;
+
+            $stmt->execute($dataParams);
 
             $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
@@ -212,7 +233,6 @@ try {
         $input = json_decode(file_get_contents('php://input'), true);
         $order_id = $input['order_id'] ?? null;
         $status = $input['status'] ?? null;
-        $reject_reason = $input['reject_reason'] ?? null;
 
         if (!$order_id || !$status) {
             return Response::json(['success' => false, 'error' => 'order_id dan status wajib diisi'], 400);
@@ -223,19 +243,149 @@ try {
             return Response::json(['success' => false, 'error' => 'Status tidak valid'], 400);
         }
 
+        $pdo->beginTransaction();
+        try {
+            $updateFields = ['status' => $status];
+            if ($status === 'approved') {
+                $updateFields['confirmed_at'] = date('Y-m-d H:i:s');
+            } elseif ($status === 'received') {
+                $updateFields['received_at'] = date('Y-m-d H:i:s');
+
+                $stmt = $pdo->prepare("
+                    SELECT o.store_id, o.total_price
+                    FROM \"order\" o
+                    WHERE o.order_id = ?
+                ");
+                $stmt->execute([$order_id]);
+                $order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+                if ($order) {
+                    $stmt = $pdo->prepare("
+                        UPDATE store
+                        SET balance = balance + ?
+                        WHERE store_id = ?
+                    ");
+                    $stmt->execute([$order['total_price'], $order['store_id']]);
+                }
+
+            }
+
+            $setClause = implode(', ', array_map(fn($k) => "$k = :$k", array_keys($updateFields)));
+
+            $stmt = $pdo->prepare("UPDATE \"order\" SET $setClause WHERE order_id = :order_id");
+            $stmt->execute(array_merge($updateFields, ['order_id' => $order_id]));
+
+            $pdo->commit();
+
+            $stmt = $pdo->prepare("SELECT balance FROM store WHERE user_id = ?");
+            $stmt->execute([$_SESSION['user_id']]);
+            $_SESSION['balance'] = $stmt->fetchColumn();
+
+            return Response::json(['success' => true, 'message' => 'Status pesanan diperbarui']);
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            return Response::json(['success' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
+
+    if ($action === 'reject' && $method === 'PUT') {
+        $input = json_decode(file_get_contents('php://input'), true);
+        $order_id = $input['order_id'] ?? null;
+        $reject_reason = $input['reject_reason'] ?? null;
+
+        if (!$order_id || !$reject_reason) {
+            return Response::json(['success' => false, 'error' => 'order_id dan reject_reason wajib diisi'], 400);
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare("
+                SELECT buyer_id, total_price, status, product_id
+                FROM \"order\"
+                WHERE order_id = ?
+            ");
+            $stmt->execute([$order_id]);
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$order) {
+                throw new Exception('Order not found');
+            }
+
+            if ($order['status'] !== 'waiting_approval') {
+                throw new Exception('Hanya order dengan status waiting_approval yang bisa ditolak');
+            }
+
+            $stmt = $pdo->prepare("SELECT price FROM product WHERE product_id = ?");
+            $stmt->execute([$order['product_id']]);
+            $unit_price = $stmt->fetchColumn();
+
+            if ($unit_price > 0) {
+                $quantity = (int) round($order['total_price'] / $unit_price);
+
+                $stmt = $pdo->prepare("
+                    UPDATE product
+                    SET stock = stock + ?
+                    WHERE product_id = ?
+                ");
+                $stmt->execute([$quantity, $order['product_id']]);
+            }
+
+            $stmt = $pdo->prepare("
+                UPDATE users
+                SET balance = balance + ?
+                WHERE user_id = ?
+            ");
+            $stmt->execute([$order['total_price'], $order['buyer_id']]);
+
+            if (isset($_SESSION['user_id']) && $_SESSION['user_id'] == $order['buyer_id']) {
+                $_SESSION['balance'] = ($_SESSION['balance'] ?? 0) + $order['total_price'];
+            }
+
+            $stmt = $pdo->prepare("
+                UPDATE \"order\"
+                SET status = 'rejected', reject_reason = ?
+                WHERE order_id = ?
+            ");
+            $stmt->execute([$reject_reason, $order_id]);
+
+            $pdo->commit();
+
+            return Response::json(['success' => true, 'message' => 'Pesanan ditolak, balance buyer dikembalikan, dan stock produk dikembalikan']);
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            return Response::json(['success' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
+
+    if ($action === 'set_delivery' && $method === 'PUT') {
+        $input = json_decode(file_get_contents('php://input'), true);
+        $order_id = $input['order_id'] ?? null;
+        $delivery_time = $input['delivery_time'] ?? null;
+
+        if (!$order_id || !$delivery_time) {
+            return Response::json(['success' => false, 'error' => 'order_id dan delivery_time wajib diisi'], 400);
+        }
+
+        $stmt = $pdo->prepare("SELECT status FROM \"order\" WHERE order_id = ?");
+        $stmt->execute([$order_id]);
+        $order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$order) {
+            return Response::json(['success' => false, 'error' => 'Order not found'], 404);
+        }
+
+        if ($order['status'] !== 'approved') {
+            return Response::json(['success' => false, 'error' => 'Hanya order yang sudah approved yang bisa dikirim'], 400);
+        }
+
         $stmt = $pdo->prepare("
             UPDATE \"order\"
-            SET status = :status,
-                reject_reason = :reject_reason
-            WHERE order_id = :order_id
+            SET status = 'on_delivery', delivery_time = ?
+            WHERE order_id = ?
         ");
-        $stmt->execute([
-            'status' => $status,
-            'reject_reason' => $reject_reason,
-            'order_id' => $order_id
-        ]);
+        $stmt->execute([$delivery_time, $order_id]);
 
-        return Response::json(['success' => true, 'message' => 'Status pesanan diperbarui']);
+        return Response::json(['success' => true, 'message' => 'Barang berhasil dikirim']);
     }
 
     if ($action === 'cancel' && $method === 'POST') {
