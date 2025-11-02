@@ -105,6 +105,29 @@ function renderOrderDetail(order) {
             </div>
         </div>
     `).join('');
+
+    const actionButtonsContainer = document.querySelector('.action-buttons');
+    if (actionButtonsContainer) {
+        let buttonsHTML = '';
+
+        if (order.status === 'waiting_approval') {
+            buttonsHTML = `
+                <button class="btn btn-primary" onclick="viewDetail()">Lihat Detail</button>
+                <button class="btn btn-secondary" onclick="cancelOrder()">Batalkan</button>
+            `;
+        } else if (order.status === 'on_delivery') {
+            buttonsHTML = `
+                <button class="btn btn-primary" onclick="viewDetail()">Lihat Detail</button>
+                <button class="btn btn-success" onclick="confirmReceipt()">Konfirmasi Penerimaan</button>
+            `;
+        } else {
+            buttonsHTML = `
+                <button class="btn btn-primary" onclick="viewDetail()">Lihat Detail</button>
+            `;
+        }
+
+        actionButtonsContainer.innerHTML = buttonsHTML;
+    }
 }
 
 function showToast(message) {
@@ -162,6 +185,39 @@ async function cancelOrder() {
     } catch (err) {
         console.error(err);
         showToast(err.message || "Gagal membatalkan pesanan");
+    }
+}
+
+async function confirmReceipt() {
+    try {
+        if (!confirm('Apakah Anda yakin telah menerima pesanan ini?')) {
+            return;
+        }
+
+        const response = await fetch(`${API_BASE}?action=update_status`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                order_id: orderId,
+                status: 'received'
+            })
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+            throw new Error(result.error || 'Gagal mengkonfirmasi penerimaan');
+        }
+
+        showToast("Pesanan berhasil dikonfirmasi");
+        setTimeout(() => {
+            location.reload();
+        }, 1500);
+    } catch (err) {
+        console.error(err);
+        showToast(err.message || "Gagal mengkonfirmasi penerimaan");
     }
 }
 

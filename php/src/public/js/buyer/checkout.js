@@ -139,33 +139,38 @@ async function processCheckout(shippingAddress, cartData) {
 
 async function handleConfirmPayment() {
     const button = document.getElementById('confirm-button');
-    const shippingAddress = document.querySelector('.address-text').textContent;
-    
+    const shippingAddress = document.getElementById('shipping-address').textContent;
+
     if (!cartData || cartData.length === 0) {
         cartData = [];
         Toaster.error('Tidak ada item untuk checkout');
         return;
     }
-    
+
+    if (!shippingAddress || shippingAddress.trim() === '') {
+        Toaster.error('Alamat pengiriman tidak boleh kosong');
+        return;
+    }
+
     try {
         button.disabled = true;
         button.textContent = 'Memproses...';
-        
+
         const result = await processCheckout(shippingAddress, cartData);
-        
+
         cartData = [];
         sessionStorage.removeItem('checkoutItems');
         const container = document.getElementById('orders-container');
         container.innerHTML = '';
         document.getElementById('total-amount').textContent = formatCurrency(0);
-        
+
         showModal();
         Toaster.success('Pesanan berhasil dibuat');
-        
+
         setTimeout(() => {
             window.location.href = '/pages/buyer/orderhistory.php';
         }, 2000);
-        
+
     } catch (error) {
         Toaster.error(error.message);
     } finally {
@@ -175,7 +180,27 @@ async function handleConfirmPayment() {
 }
 
 function handleChangeAddress() {
-    Toaster.info('Fitur ubah alamat akan segera tersedia');
+    const addressModal = document.getElementById('address-modal');
+    const currentAddress = document.getElementById('shipping-address').textContent;
+    document.getElementById('new-address').value = currentAddress;
+    addressModal.classList.add('show');
+}
+
+function handleSaveAddress() {
+    const newAddress = document.getElementById('new-address').value.trim();
+
+    if (!newAddress) {
+        Toaster.error('Alamat tidak boleh kosong');
+        return;
+    }
+
+    document.getElementById('shipping-address').textContent = newAddress;
+    document.getElementById('address-modal').classList.remove('show');
+    Toaster.success('Alamat pengiriman berhasil diubah');
+}
+
+function handleCancelAddress() {
+    document.getElementById('address-modal').classList.remove('show');
 }
 
 function handleModalClose() {
@@ -187,7 +212,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const stores = await fetchCartItems();
         const checkoutItems = JSON.parse(sessionStorage.getItem('checkoutItems') || '[]');
-        
+
         if (stores && stores.length > 0 && checkoutItems.length > 0) {
             cartData = renderStores(stores, checkoutItems);
 
@@ -200,13 +225,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (error) {
         Toaster.error(error.message);
     }
-    
+
     document.getElementById('confirm-button').addEventListener('click', handleConfirmPayment);
     document.getElementById('close-modal').addEventListener('click', handleModalClose);
-    
+
     document.getElementById('modal').addEventListener('click', (e) => {
         if (e.target.id === 'modal') {
             handleModalClose();
+        }
+    });
+
+    document.getElementById('save-address').addEventListener('click', handleSaveAddress);
+    document.getElementById('cancel-address').addEventListener('click', handleCancelAddress);
+
+    document.getElementById('address-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'address-modal') {
+            handleCancelAddress();
         }
     });
 });

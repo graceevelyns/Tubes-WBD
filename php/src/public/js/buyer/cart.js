@@ -20,6 +20,7 @@ async function fetchCart() {
 
     if (data.success) {
       cartData.vendors = data.cart;
+      updateCartBadge();
       renderCart();
     } else {
       showToast(data.error || 'Gagal memuat keranjang', 'error');
@@ -109,20 +110,52 @@ function createCartItem(item, vendorId) {
   checkboxContainer.appendChild(checkbox);
 
   itemDiv.querySelector('[data-action="delete"]').addEventListener('click', async () => {
-    await removeCartItem(item.id);
-    removeItem(vendorId, item.id);
+    if (confirm(`Hapus "${item.name}" dari keranjang?`)) {
+      const deleteBtn = itemDiv.querySelector('[data-action="delete"]');
+      deleteBtn.disabled = true;
+      deleteBtn.style.opacity = '0.5';
+
+      await removeCartItem(item.id);
+      removeItem(vendorId, item.id);
+    }
   });
 
-  itemDiv.querySelector('[data-action="decrease"]').addEventListener('click', async () => {
+  itemDiv.querySelector('[data-action="decrease"]').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const increaseBtn = itemDiv.querySelector('[data-action="increase"]');
+
+    btn.disabled = true;
+    increaseBtn.disabled = true;
+    btn.style.opacity = '0.5';
+    increaseBtn.style.opacity = '0.5';
+
     const newQty = Math.max(1, item.quantity - 1);
     await updateCartQuantity(item.id, newQty);
     updateQuantity(vendorId, item.id, newQty);
+
+    btn.disabled = false;
+    increaseBtn.disabled = false;
+    btn.style.opacity = '1';
+    increaseBtn.style.opacity = '1';
   });
 
-  itemDiv.querySelector('[data-action="increase"]').addEventListener('click', async () => {
+  itemDiv.querySelector('[data-action="increase"]').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const decreaseBtn = itemDiv.querySelector('[data-action="decrease"]');
+
+    btn.disabled = true;
+    decreaseBtn.disabled = true;
+    btn.style.opacity = '0.5';
+    decreaseBtn.style.opacity = '0.5';
+
     const newQty = item.quantity + 1;
     await updateCartQuantity(item.id, newQty);
     updateQuantity(vendorId, item.id, newQty);
+
+    btn.disabled = false;
+    decreaseBtn.disabled = false;
+    btn.style.opacity = '1';
+    decreaseBtn.style.opacity = '1';
   });
 
   return itemDiv;
@@ -166,9 +199,23 @@ function createVendorSection(vendor) {
 function renderCart() {
   const container = document.getElementById('cart-vendors');
   container.innerHTML = '';
-  cartData.vendors.forEach(v => {
-    if (v.items.length > 0) container.appendChild(createVendorSection(v));
-  });
+
+  const hasItems = cartData.vendors.some(v => v.items.length > 0);
+
+  if (!hasItems) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3 class="empty-title">Keranjang Belanja Kosong</h3>
+        <p class="empty-text">Belum ada produk di keranjang Anda. Mulai belanja sekarang!</p>
+        <a href="/pages/buyer/dashboard.php" class="empty-button">Mulai Belanja</a>
+      </div>
+    `;
+  } else {
+    cartData.vendors.forEach(v => {
+      if (v.items.length > 0) container.appendChild(createVendorSection(v));
+    });
+  }
+
   updateSummary();
 }
 
@@ -177,8 +224,22 @@ function updateSummary() {
     sum + v.items.filter(i => i.selected).reduce((s, i) => s + i.quantity, 0), 0);
   const totalPrice = cartData.vendors.reduce((sum, v) =>
     sum + v.items.filter(i => i.selected).reduce((s, i) => s + i.price * i.quantity, 0), 0);
+
   document.getElementById('total-items').textContent = totalItems;
   document.getElementById('total-price').textContent = formatCurrency(totalPrice);
+
+  const checkoutBtn = document.getElementById('checkout-btn');
+  const hasItems = cartData.vendors.some(v => v.items.length > 0);
+
+  if (!hasItems || totalItems === 0) {
+    checkoutBtn.disabled = true;
+    checkoutBtn.style.opacity = '0.5';
+    checkoutBtn.style.cursor = 'not-allowed';
+  } else {
+    checkoutBtn.disabled = false;
+    checkoutBtn.style.opacity = '1';
+    checkoutBtn.style.cursor = 'pointer';
+  }
 }
 
 function toggleVendor(vendorId) {
@@ -209,7 +270,32 @@ function removeItem(vendorId, itemId) {
   vendor.items = vendor.items.filter(i => i.id !== itemId);
   cartData.vendors = cartData.vendors.filter(v => v.items.length > 0);
   showToast('Item dihapus dari keranjang', 'success');
+
+  updateCartBadge();
+
   renderCart();
+}
+
+function updateCartBadge() {
+  const totalItems = cartData.vendors.reduce((sum, v) =>
+    sum + v.items.reduce((s, i) => s + 1, 0), 0);
+
+  const cartLinks = document.querySelectorAll('.nb-cart');
+  cartLinks.forEach(link => {
+    let badge = link.querySelector('.nb-cart-badge');
+    if (totalItems > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'nb-cart-badge';
+        badge.setAttribute('aria-label', 'items in cart');
+        link.appendChild(badge);
+      }
+      badge.textContent = totalItems;
+      badge.style.display = 'inline-block';
+    } else if (badge) {
+      badge.style.display = 'none';
+    }
+  });
 }
 
 
