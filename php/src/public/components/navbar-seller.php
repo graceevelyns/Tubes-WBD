@@ -5,7 +5,7 @@ $balance = isset($_SESSION['balance']) ? (int) $_SESSION['balance'] : null;
 ?>
 
 <nav class="nb">
-    <a class="nb-logo" href="/pages/seller/dashboard-seller.php">
+    <a class="nb-logo" href="/pages/seller/dashboard.php">
         <img src="/assets/logo.svg" alt="nimonspedia logo">
     </a>
 

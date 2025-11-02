@@ -2,6 +2,8 @@ const API_BASE = '/api/orders.php';
 let orders = [];
 let currentPage = 1;
 let limit = 7;
+let currentStatus = 'all';
+let currentOrderId = null;
 
 function formatCurrency(amount) {
   return `Rp${Number(amount).toLocaleString('id-ID')}`;
@@ -11,9 +13,19 @@ function formatDate(dateString) {
   return new Date(dateString).toLocaleDateString('id-ID');
 }
 
-async function fetchOrders(page = 1, search = '') {
+async function fetchOrders(page = 1, search = '', status = 'all') {
   try {
-    const response = await fetch(`${API_BASE}?action=list&view=seller&page=${page}&limit=${limit}&search=${search}`);
+    let url = `${API_BASE}?action=list&view=seller&page=${page}&limit=${limit}&search=${search}`;
+    if (status !== 'all') {
+      url += `&status=${status}`;
+    }
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', url, false);
+    xhr.send();
+    const response = {
+      json: () => JSON.parse(xhr.responseText)
+    };
     const data = await response.json();
 
     if (data.success) {
@@ -26,7 +38,7 @@ async function fetchOrders(page = 1, search = '') {
     }
   } catch (error) {
     console.error('Error fetching orders:', error);
-    showToast(error.message, 'error');
+    Toaster.error(error.message);
     return null;
   }
 }
@@ -36,8 +48,12 @@ function renderTable(orders) {
   if (!tableBody) return;
 
   if (!orders || orders.length === 0) {
+    const statusText = currentStatus === 'all' ? '' : ` dengan status ${currentStatus.replace('_', ' ')}`;
     tableBody.innerHTML = `
-      <tr><td colspan="7" style="text-align:center;">Tidak ada pesanan ditemukan.</td></tr>
+      <tr><td colspan="7" class="empty-state">
+        <div class="empty-title">Tidak ada pesanan${statusText}</div>
+        <div class="empty-text">Pesanan akan muncul di sini ketika ada yang masuk</div>
+      </td></tr>
     `;
     return;
   }
@@ -49,14 +65,17 @@ function renderTable(orders) {
       <td>${order.buyer_name}</td>
       <td>${order.product_name}</td>
       <td>${formatCurrency(order.total_price)}</td>
-      <td><span class="status-badge status-${order.status.toLowerCase()}">${order.status.replace("_", " ")}</span></td>
+      <td><span class="status-badge status-${order.status.toLowerCase().replace('_', '-')}">${order.status.replace(/_/g, " ").toUpperCase()}</span></td>
       <td>
         <div class="action-buttons">
           ${order.status === 'waiting_approval' ? `
-            <button class="btn btn-approve" onclick="approveOrder('${order.order_id}')">Approve</button>
-            <button class="btn btn-reject" onclick="rejectOrder('${order.order_id}')">Reject</button>
+            <button class="btn btn-approve" onclick="approveOrder(${order.order_id})">Approve</button>
+            <button class="btn btn-reject" onclick="openRejectModal(${order.order_id})">Reject</button>
           ` : ''}
-          <button class="btn btn-detail" onclick="showDetail('${order.order_id}')">Lihat Detail</button>
+          ${order.status === 'approved' ? `
+            <button class="btn btn-approve" onclick="openDeliveryModal(${order.order_id})">Kirim Barang</button>
+          ` : ''}
+          <button class="btn btn-detail" onclick="showDetail(${order.order_id})">Lihat Detail</button>
         </div>
       </td>
     </tr>
@@ -67,46 +86,119 @@ async function approveOrder(orderId) {
   if (!confirm(`Apakah Anda yakin ingin menyetujui order ${orderId}?`)) return;
 
   try {
-    const response = await fetch(`${API_BASE}?action=update_status`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order_id: orderId, status: 'approved' })
-    });
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', `${API_BASE}?action=update_status`, false);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.send(JSON.stringify({ order_id: orderId, status: 'approved' }));
+    const response = {
+      json: () => JSON.parse(xhr.responseText)
+    };
     const data = await response.json();
 
     if (data.success) {
-      showToast('Pesanan berhasil disetujui', 'success');
+      Toaster.success('Pesanan berhasil disetujui');
       refreshOrders(currentPage);
     } else {
       throw new Error(data.error || 'Gagal menyetujui pesanan');
     }
   } catch (error) {
     console.error('Error approving order:', error);
-    showToast(error.message, 'error');
+    Toaster.error(error.message);
   }
 }
 
-async function rejectOrder(orderId) {
-  const reason = prompt('Masukkan alasan penolakan:');
-  if (reason === null) return;
+function openRejectModal(orderId) {
+  currentOrderId = orderId;
+  document.getElementById('rejectReason').value = '';
+  document.getElementById('rejectError').style.display = 'none';
+  document.getElementById('rejectModal').classList.add('show');
+}
+
+function closeRejectModal() {
+  document.getElementById('rejectModal').classList.remove('show');
+  currentOrderId = null;
+}
+
+async function confirmReject() {
+  const reason = document.getElementById('rejectReason').value.trim();
+  const errorMsg = document.getElementById('rejectError');
+
+  if (!reason) {
+    errorMsg.style.display = 'block';
+    return;
+  }
 
   try {
-    const response = await fetch(`${API_BASE}?action=update_status`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order_id: orderId, status: 'rejected', reject_reason: reason })
-    });
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', `${API_BASE}?action=reject`, false);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.send(JSON.stringify({ order_id: currentOrderId, reject_reason: reason }));
+    const response = {
+      json: () => JSON.parse(xhr.responseText)
+    };
     const data = await response.json();
 
     if (data.success) {
-      showToast('Pesanan ditolak', 'success');
+      Toaster.success('Pesanan ditolak dan balance buyer dikembalikan');
+      closeRejectModal();
       refreshOrders(currentPage);
     } else {
       throw new Error(data.error || 'Gagal menolak pesanan');
     }
   } catch (error) {
     console.error('Error rejecting order:', error);
-    showToast(error.message, 'error');
+    Toaster.error(error.message);
+  }
+}
+
+function openDeliveryModal(orderId) {
+  currentOrderId = orderId;
+
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  document.getElementById('deliveryTime').min = now.toISOString().slice(0, 16);
+  document.getElementById('deliveryTime').value = '';
+  document.getElementById('deliveryError').style.display = 'none';
+  document.getElementById('deliveryModal').classList.add('show');
+}
+
+function closeDeliveryModal() {
+  document.getElementById('deliveryModal').classList.remove('show');
+  currentOrderId = null;
+}
+
+async function confirmDelivery() {
+  const deliveryTime = document.getElementById('deliveryTime').value;
+  const errorMsg = document.getElementById('deliveryError');
+
+  if (!deliveryTime) {
+    errorMsg.style.display = 'block';
+    return;
+  }
+
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', `${API_BASE}?action=set_delivery`, false);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.send(JSON.stringify({
+      order_id: currentOrderId,
+      delivery_time: deliveryTime
+    }));
+    const response = {
+      json: () => JSON.parse(xhr.responseText)
+    };
+    const data = await response.json();
+
+    if (data.success) {
+      Toaster.success('Barang berhasil dikirim');
+      closeDeliveryModal();
+      refreshOrders(currentPage);
+    } else {
+      throw new Error(data.error || 'Gagal mengirim barang');
+    }
+  } catch (error) {
+    console.error('Error setting delivery:', error);
+    Toaster.error(error.message);
   }
 }
 
@@ -117,17 +209,131 @@ function showDetail(orderId) {
   const modalBody = document.getElementById('modalBody');
   if (!modalBody) return;
 
+  const quantity = order.unit_price > 0 ? Math.round(order.total_price / order.unit_price) : 1;
+
+  const statusHistory = buildStatusHistory(order);
+
   modalBody.innerHTML = `
-    <div class="detail-row"><div class="detail-label">Order ID:</div><div class="detail-value">${order.order_id}</div></div>
-    <div class="detail-row"><div class="detail-label">Tanggal:</div><div class="detail-value">${formatDate(order.created_at)}</div></div>
-    <div class="detail-row"><div class="detail-label">Buyer:</div><div class="detail-value">${order.buyer_name}</div></div>
-    <div class="detail-row"><div class="detail-label">Produk:</div><div class="detail-value">${order.product_name}</div></div>
-    <div class="detail-row"><div class="detail-label">Total:</div><div class="detail-value">${formatCurrency(order.total_price)}</div></div>
-    <div class="detail-row"><div class="detail-label">Status:</div><div class="detail-value">${order.status}</div></div>
-    <div class="detail-row"><div class="detail-label">Alamat:</div><div class="detail-value">${order.shipping_address}</div></div>
+    <div class="detail-section">
+      <h3 class="section-title">Informasi Buyer</h3>
+      <div class="detail-row">
+        <div class="detail-label">Nama:</div>
+        <div class="detail-value">${order.buyer_name}</div>
+      </div>
+      <div class="detail-row">
+        <div class="detail-label">Alamat Pengiriman:</div>
+        <div class="detail-value">${order.shipping_address}</div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <h3 class="section-title">Detail Produk</h3>
+      <div class="product-detail">
+        ${order.image ? `<img src="${order.image}" alt="${order.product_name}" class="product-image">` : ''}
+        <div class="product-info">
+          <div class="detail-row">
+            <div class="detail-label">Nama Produk:</div>
+            <div class="detail-value">${order.product_name}</div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">Harga Satuan:</div>
+            <div class="detail-value">${formatCurrency(order.unit_price)}</div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">Quantity:</div>
+            <div class="detail-value">${quantity}</div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">Total Harga:</div>
+            <div class="detail-value"><strong>${formatCurrency(order.total_price)}</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <h3 class="section-title">Status History</h3>
+      <div class="status-timeline">
+        ${statusHistory}
+      </div>
+    </div>
+
+    ${order.reject_reason ? `
+      <div class="detail-section">
+        <h3 class="section-title">Alasan Penolakan</h3>
+        <div class="reject-reason-box">${order.reject_reason}</div>
+      </div>
+    ` : ''}
   `;
 
   document.getElementById('detailModal').classList.add('show');
+}
+
+function buildStatusHistory(order) {
+  const statuses = [];
+
+  statuses.push({
+    status: 'Waiting Approval',
+    timestamp: order.created_at,
+    active: true
+  });
+
+  if (order.status === 'rejected') {
+    statuses.push({
+      status: 'Rejected',
+      timestamp: order.created_at,
+      active: true
+    });
+  } else if (order.confirmed_at || ['approved', 'on_delivery', 'received'].includes(order.status)) {
+    statuses.push({
+      status: 'Approved',
+      timestamp: order.confirmed_at,
+      active: true
+    });
+
+    if (order.delivery_time || ['on_delivery', 'received'].includes(order.status)) {
+      statuses.push({
+        status: 'On Delivery',
+        timestamp: order.delivery_time,
+        active: true
+      });
+
+      if (order.received_at || order.status === 'received') {
+        statuses.push({
+          status: 'Received',
+          timestamp: order.received_at,
+          active: true
+        });
+      } else {
+        statuses.push({
+          status: 'Received',
+          timestamp: null,
+          active: false
+        });
+      }
+    } else if (order.status === 'approved') {
+      statuses.push({
+        status: 'On Delivery',
+        timestamp: null,
+        active: false
+      });
+      statuses.push({
+        status: 'Received',
+        timestamp: null,
+        active: false
+      });
+    }
+  }
+
+  return statuses.map((s, index) => `
+    <div class="timeline-item ${s.active ? 'active' : 'inactive'}">
+      <div class="timeline-content">
+        <div class="timeline-status">${s.status}</div>
+        ${s.timestamp ? `<div class="timeline-time">${formatDate(s.timestamp)}</div>` : '<div class="timeline-time">-</div>'}
+      </div>
+      ${index < statuses.length - 1 ? '<div class="timeline-line"></div>' : ''}
+    </div>
+  `).join('');
 }
 
 function closeModal() {
@@ -137,16 +343,8 @@ function closeModal() {
 async function refreshOrders(page = 1) {
   const searchInput = document.getElementById('searchInput');
   const searchValue = searchInput ? searchInput.value : '';
-  const data = await fetchOrders(page, searchValue);
+  const data = await fetchOrders(page, searchValue, currentStatus);
   if (data) renderTable(data.data);
-}
-
-function showToast(message, type = 'info') {
-  const toast = document.createElement('div');
-  toast.className = `toast ${type}`;
-  toast.textContent = message;
-  document.body.appendChild(toast);
-  setTimeout(() => toast.remove(), 3000);
 }
 
 function updatePagination(currentPage, totalPages) {
@@ -174,6 +372,16 @@ function updatePagination(currentPage, totalPages) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentStatus = btn.getAttribute('data-status');
+      refreshOrders(1);
+    });
+  });
+
   const searchInput = document.getElementById('searchInput');
   if (searchInput) {
     searchInput.addEventListener('input', () => refreshOrders(1));
@@ -186,8 +394,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  const rejectModal = document.getElementById('rejectModal');
+  if (rejectModal) {
+    rejectModal.addEventListener('click', e => {
+      if (e.target.id === 'rejectModal') closeRejectModal();
+    });
+  }
+
+  const deliveryModal = document.getElementById('deliveryModal');
+  if (deliveryModal) {
+    deliveryModal.addEventListener('click', e => {
+      if (e.target.id === 'deliveryModal') closeDeliveryModal();
+    });
+  }
+
   const params = new URLSearchParams(window.location.search);
   limit = parseInt(params.get('limit')) || 7;
-  currentPage =  parseInt(params.get('page')) || 1;
+  currentPage = parseInt(params.get('page')) || 1;
   refreshOrders(currentPage);
 });

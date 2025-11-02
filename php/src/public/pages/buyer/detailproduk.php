@@ -7,7 +7,7 @@ use Lib\Database;
 if (!function_exists('sanitize_html_allowlist')) {
     function sanitize_html_allowlist(string $html): string
     {
-        $allowed_tags = '<p><br><ul><ol><li><b><strong><i><em><u><a>';
+        $allowed_tags = '<p><br><ul><ol><li><b><strong><i><em><u><a><h1><h2><h3>';
         $clean = strip_tags($html, $allowed_tags);
         $clean = preg_replace('#\son\w+\s*=\s*("|\').*?\1#i', '', $clean);
         $clean = preg_replace_callback('#<a\s+([^>]+)>#i', function ($m) {
@@ -120,6 +120,7 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
     <link rel="stylesheet" href="/css/fonts.css">
     <link rel="stylesheet" href="/css/components/navbar.css">
     <link rel="stylesheet" href="/css/components/pagination.css">
+    <link rel="stylesheet" href="/css/components/toaster.css">
     <link rel="stylesheet" href="/css/buyer/detailproduk.css">
 </head>
 
@@ -182,8 +183,8 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
                         <div class="detailproduk-store-details">
                             <div class="detailproduk-store-name" data-store-id="<?= (int) $product['store']['id'] ?>">
                                 <?= htmlspecialchars($product['store']['name']) ?></div>
-                            <div class="detailproduk-store-desc">
-                                <?= htmlspecialchars($product['store']['description']) ?>
+                            <div class="detailproduk-store-desc store-description">
+                                <?= $product['store']['description'] ?? '' ?>
                             </div>
                         </div>
                     </div>
@@ -216,7 +217,7 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
                     <?php else: ?>
                         <a class="detailproduk-add disabled" aria-disabled="true">+ Keranjang</a>
                         <div class="detailproduk-helper">Login untuk menambahkan ke keranjang. <a
-                                href="/pages/auth/login.html">Masuk</a></div>
+                                href="/pages/auth/login.php">Masuk</a></div>
                     <?php endif; ?>
                 </div>
             </div>
@@ -227,6 +228,7 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
         window.PRODUCT_PRICE = <?= (int) $product['price'] ?>;
         window.PRODUCT_STOCK = <?= (int) $product['stock'] ?>;
     </script>
+    <script src="/js/components/toaster.js"></script>
     <script src="/js/components/navbar.js"></script>
     <script src="/js/buyer/detailproduk.js"></script>
 </body>

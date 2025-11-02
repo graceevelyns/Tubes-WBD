@@ -81,12 +81,15 @@ window.handleLogout = async function (event) {
   event.preventDefault();
 
   try {
-    const response = await fetch("/api/auth.php?action=logout", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/auth.php?action=logout", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send();
+    const response = {
+      json: () => new Promise((resolve) => {
+      xhr.onload = () => resolve(JSON.parse(xhr.responseText));
+      })
+    };
 
     const result = await response.json();
 
@@ -150,11 +153,16 @@ window.handleLogout = async function (event) {
     }
 
     try {
-      const res = await fetch("/api/users.php?action=topup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount }),
-      });
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/users.php?action=topup", true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.send(JSON.stringify({ amount }));
+      const res = {
+        ok: xhr.status >= 200 && xhr.status < 300,
+        json: () => new Promise((resolve) => {
+          xhr.onload = () => resolve(JSON.parse(xhr.responseText));
+        })
+      };
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data.message || "Top up gagal");

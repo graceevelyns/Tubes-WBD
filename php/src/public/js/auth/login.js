@@ -7,42 +7,60 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const email = document.getElementById("email").value;
-    const passwordRaw = document.getElementById("password").value;
-    const passwordSha = await hashPassword(passwordRaw);
+    const submitButton = form.querySelector('button[type="submit"]');
+    const originalText = submitButton.textContent;
 
-    const payload = {
-      email,
-      password: passwordSha,
-    };
+    submitButton.disabled = true;
+    submitButton.textContent = "Memproses...";
+    errorMsg.textContent = "";
 
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/auth.php?action=login", true);
-    xhr.setRequestHeader("Content-Type", "application/json");
-    xhr.withCredentials = true;
+    try {
+      const email = document.getElementById("email").value;
+      const passwordRaw = document.getElementById("password").value;
+      const passwordSha = await hashPassword(passwordRaw);
 
-    xhr.onreadystatechange = function () {
-      if (xhr.readyState === 4) {
-        let data = {};
-        try {
-          data = JSON.parse(xhr.responseText);
-        } catch {}
-        if (xhr.status === 200 && data.success) {
-          if (data.role === "SELLER") {
-            location.href = "/pages/seller/dashboard.php";
+      const payload = {
+        email,
+        password: passwordSha,
+      };
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/auth.php?action=login", true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.withCredentials = true;
+
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+          let data = {};
+          try {
+            data = JSON.parse(xhr.responseText);
+          } catch {}
+          if (xhr.status === 200 && data.success) {
+            submitButton.textContent = "Loading..";
+            if (data.role === "SELLER") {
+              location.href = "/pages/seller/dashboard.php";
+            } else {
+              location.href = "/pages/buyer/dashboard.php";
+            }
           } else {
-            location.href = "/pages/buyer/dashboard.php";
+            errorMsg.textContent = data.error || "Login gagal.";
+            submitButton.disabled = false;
+            submitButton.textContent = originalText;
           }
-        } else {
-          errorMsg.textContent = data.error || "Login gagal.";
         }
-      }
-    };
+      };
 
-    xhr.onerror = function () {
-      errorMsg.textContent = "Terjadi kesalahan koneksi.";
-    };
+      xhr.onerror = function () {
+        errorMsg.textContent = "Terjadi kesalahan koneksi.";
+        submitButton.disabled = false;
+        submitButton.textContent = originalText;
+      };
 
-    xhr.send(JSON.stringify(payload));
+      xhr.send(JSON.stringify(payload));
+    } catch (error) {
+      errorMsg.textContent = "Terjadi kesalahan. Silakan coba lagi.";
+      submitButton.disabled = false;
+      submitButton.textContent = originalText;
+    }
   });
 });

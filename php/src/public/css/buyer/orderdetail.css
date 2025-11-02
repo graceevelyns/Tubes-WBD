@@ -216,6 +216,15 @@ body {
     background: #d1d5db;
 }
 
+.btn-success {
+    background: #7cb342;
+    color: white;
+}
+
+.btn-success:hover {
+    background: #689f38;
+}
+
 .delivery-info {
     background: white;
     border-radius: 0.75rem;

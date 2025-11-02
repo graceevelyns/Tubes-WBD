@@ -5,7 +5,7 @@
             ?.split("=")[1];
         console.log("Cookie user_id:", userId);
         if (!userId) {
-            window.location.href = "/pages/auth/login.html";
+            window.location.href = "/pages/auth/login.php";
             return;
         }
 

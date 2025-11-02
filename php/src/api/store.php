@@ -1,7 +1,9 @@
 <?php
+session_start();
 require_once __DIR__ . '/../lib/Bootstrap.php';
 require_once __DIR__ . '/../lib/Database.php';
 require_once __DIR__ . '/../lib/Response.php';
+require_once __DIR__ . '/../lib/Session.php';
 
 use Lib\Database;
 use Lib\Response;
@@ -9,9 +11,11 @@ use Lib\Response;
 $action = $_GET['action'] ?? ($_POST['action'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'];
 
+require_role('SELLER');
+
 if ($action === 'getDashboardStats' && $method === 'GET') {
     try {
-        $user_id = $_SESSION['user_id'] ?? 1;
+        $user_id = (int) ($_SESSION['user_id'] ?? 0);
 
         $pdo = Database::pdo();
         $stmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? AND is_deleted = FALSE");
@@ -22,6 +26,7 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
             return Response::json(['error' => 'Store not found'], 404);
         }
 
+
         $totalProducts = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ? AND is_deleted = FALSE");
         $totalProducts->execute([$store_id]);
         $total_products = (int) $totalProducts->fetchColumn();
@@ -30,7 +35,7 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
         $pendingOrders->execute([$store_id]);
         $pending_orders = (int) $pendingOrders->fetchColumn();
 
-        $lowStock = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ? AND stock <= 10 AND is_deleted = FALSE");
+        $lowStock = $pdo->prepare("SELECT COUNT(*) FROM product WHERE store_id = ? AND stock < 10 AND is_deleted = FALSE");
         $lowStock->execute([$store_id]);
         $low_stock = (int) $lowStock->fetchColumn();
 
@@ -38,6 +43,9 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
         $totalRevenue->execute([$store_id]);
         $total_revenue = (int) $totalRevenue->fetchColumn();
 
+        $balance = $pdo->prepare("SELECT balance FROM store WHERE user_id = ?");
+        $balance->execute([$user_id]);
+        $_SESSION['balance'] = $balance->fetchColumn();
         return Response::json([
             'success' => true,
             'stats' => [
@@ -54,7 +62,7 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
 
 if ($action === 'updateStore' && $method === 'POST') {
     try {
-        $user_id = $_SESSION['user_id'] ?? 1;
+        $user_id = (int) ($_SESSION['user_id'] ?? 0);
         $pdo = Database::pdo();
 
         $stmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? AND is_deleted = FALSE");
@@ -72,7 +80,7 @@ if ($action === 'updateStore' && $method === 'POST') {
 
         $logo_path = null;
         if (!empty($_FILES['store_logo']['name'])) {
-            $upload_dir = __DIR__ . "/../public/assets/profile/";
+            $upload_dir = __DIR__ . "/../public/uploads/logos/";
             if (!file_exists($upload_dir)) {
                 mkdir($upload_dir, 0777, true);
             }
@@ -83,7 +91,7 @@ if ($action === 'updateStore' && $method === 'POST') {
                 return Response::json(['error' => 'Gagal mengunggah file logo'], 500);
             }
 
-            $logo_path = "/assets/profile/" . $store_id . "_" . basename($_FILES['store_logo']['name']) ;
+            $logo_path = "/uploads/logos/" . $store_id . "_" . basename($_FILES['store_logo']['name']);
         }
 
         $updateUser = $pdo->prepare("UPDATE users SET email = ?, address = ? WHERE user_id = ?");
@@ -109,7 +117,7 @@ if ($action === 'updateStore' && $method === 'POST') {
 
 if ($action === 'getSellerProducts' && $method === 'GET') {
     try {
-        $user_id = $_SESSION['user_id'] ?? 1;
+        $user_id = (int) ($_SESSION['user_id'] ?? 0);
         
         $pdo = Database::pdo();
         $storeStmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? AND is_deleted = FALSE");
@@ -216,7 +224,7 @@ if ($action === 'getSellerProducts' && $method === 'GET') {
 
 if ($action === 'deleteProduct' && $method === 'DELETE') {
     try {
-        $user_id = $_SESSION['user_id'] ?? 1;
+        $user_id = (int) ($_SESSION['user_id'] ?? 0);
         $product_id = $_GET['product_id'] ?? null;
         
         if (!$product_id) {
