@@ -2,9 +2,54 @@ function editProduct(productId) {
   window.location.href = `/pages/seller/edit-product.php?id=${productId}`;
 }
 
+let PM_DELETE_ID = null;
+function openDeleteModal(productId, productName) {
+  PM_DELETE_ID = productId;
+  const m = document.getElementById('pm-delete-modal');
+  const nameEl = document.getElementById('pm-delete-name');
+  const idEl = document.getElementById('pm-delete-id');
+  if (nameEl) nameEl.textContent = productName || '';
+  if (idEl) idEl.textContent = String(productId || '');
+  m?.classList.add('show');
+}
+function closeDeleteModal() {
+  document.getElementById('pm-delete-modal')?.classList.remove('show');
+  PM_DELETE_ID = null;
+}
 function deleteProduct(productId) {
-  if (!confirm('Apakah Anda yakin ingin menghapus produk ini?')) {
-    return;
+  const row = document
+    .querySelector(`button.btn-delete[onclick="deleteProduct(${productId})"]`)
+    ?.closest('tr');
+  const name = row?.querySelector('.product-name')?.getAttribute('title') || '';
+  openDeleteModal(productId, name);
+}
+function confirmDelete() {
+  if (!PM_DELETE_ID) return closeDeleteModal();
+  const productId = PM_DELETE_ID;
+  const btn = document.getElementById('pm-delete-confirm');
+  if (btn) { btn.disabled = true; btn.textContent = 'Menghapus...'; }
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('DELETE', `/api/store.php?action=deleteProduct&product_id=${encodeURIComponent(productId)}`, true);
+    xhr.onload = function () {
+      let res = null;
+      try { res = JSON.parse(xhr.responseText || 'null'); } catch {}
+      if (btn) { btn.disabled = false; btn.textContent = 'Hapus'; }
+      if (xhr.status === 200 && res?.success) {
+        try { window.Toaster?.success?.('Produk berhasil dihapus'); } catch {}
+        closeDeleteModal();
+        window.location.reload();
+      } else {
+        const msg = res?.error || 'Gagal menghapus produk';
+        alert(msg);
+      }
+    };
+    xhr.onerror = function () { if (btn) { btn.disabled = false; btn.textContent = 'Hapus'; } alert('Koneksi gagal. Coba lagi.'); };
+    xhr.send();
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Hapus'; }
+    console.error('Delete error', e);
+    alert('Terjadi kesalahan saat menghapus');
   }
 }
 
@@ -273,4 +318,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   fetchProducts(filters);
+  const pmModal = document.getElementById('pm-delete-modal');
+  if (pmModal) {
+    pmModal.addEventListener('click', (e) => {
+      if (e.target.id === 'pm-delete-modal') closeDeleteModal();
+    });
+  }
 }); 

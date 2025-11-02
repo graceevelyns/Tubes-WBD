@@ -216,8 +216,20 @@ if ($action === 'updateProduct' && $method === 'POST') {
         $product_name = trim($_POST['product_name'] ?? '');
         $description = trim($_POST['description'] ?? '');
         $category_id = (int) ($_POST['category_id'] ?? 0);
-        $price = (int) ($_POST['price'] ?? 0);
-        $stock = (int) ($_POST['stock'] ?? 0);
+
+        $MAX_PRICE = 2147483647;
+        $MAX_STOCK = 2147483647;
+
+        $rawPrice = trim((string)($_POST['price'] ?? ''));
+        $rawStock = trim((string)($_POST['stock'] ?? ''));
+        if ($rawPrice === '' || !preg_match('/^\d+$/', $rawPrice)) {
+            return Response::json(['message' => 'Harga harus berupa angka bulat.'], 400);
+        }
+        if ($rawStock === '' || !preg_match('/^\d+$/', $rawStock)) {
+            return Response::json(['message' => 'Stok harus berupa bilangan bulat.'], 400);
+        }
+        $price = (int) $rawPrice;
+        $stock = (int) $rawStock;
         $current_image = trim($_POST['current_image'] ?? '');
 
         if (!$product_id || !$store_id) {
@@ -239,9 +251,15 @@ if ($action === 'updateProduct' && $method === 'POST') {
         if ($price < 1000) {
             return Response::json(['message' => 'Harga minimal Rp1000.'], 400);
         }
+        if ($price > $MAX_PRICE) {
+            return Response::json(['message' => 'Harga maksimal Rp2.147.483.647.'], 400);
+        }
 
         if ($stock < 0) {
             return Response::json(['message' => 'Stok tidak boleh negatif.'], 400);
+        }
+        if ($stock > $MAX_STOCK) {
+            return Response::json(['message' => 'Stok maksimal 2.147.483.647.'], 400);
         }
 
         $checkStmt = $pdo->prepare("

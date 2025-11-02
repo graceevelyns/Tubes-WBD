@@ -63,9 +63,12 @@
         placeholder: "Deskripsi singkat",
         modules: {
           toolbar: [
-            ["bold", "italic", "underline"],
+            [{ header: [false, 1, 2, 3, 4, 5, 6] }],
+            ["bold", "italic", "underline", "strike"],
             [{ list: "ordered" }, { list: "bullet" }],
+            [{ align: [] }],
             ["link"],
+            ["clean"],
           ],
         },
       });
@@ -91,19 +94,29 @@
     const raw = (priceEl.value || "").replace(/[^\d]/g, "");
     priceEl.value = raw;
     const n = parseInt(raw || "0", 10);
+    const MAX = 2147483647;
     clearError(priceEl);
     if (!raw) showError(priceEl, "Harga wajib diisi");
     else if (n < 1000) showError(priceEl, "Harga minimal Rp1000");
-    return Number.isFinite(n) && n >= 1000;
+    else if (n > MAX) showError(priceEl, "Harga maksimal Rp2.147.483.647");
+    return Number.isFinite(n) && n >= 1000 && n <= MAX;
   };
   const validateStock = () => {
-    const v = stockEl.value || "";
-    const n = parseInt(v, 10);
+    const v = (stockEl.value || "").trim();
+    const MAX = 2147483647;
     clearError(stockEl);
-    if (v === "") showError(stockEl, "Stok wajib diisi");
-    else if (!Number.isFinite(n)) showError(stockEl, "Stok harus angka");
-    else if (n < 0) showError(stockEl, "Stok tidak boleh negatif");
-    return Number.isFinite(n) && n >= 0;
+    if (v === "") {
+      showError(stockEl, "Stok wajib diisi");
+      return false;
+    }
+    if (!/^\d+$/.test(v)) {
+      showError(stockEl, "Stok harus bilangan bulat");
+      return false;
+    }
+    const n = parseInt(v, 10);
+    if (n < 0) showError(stockEl, "Stok tidak boleh negatif");
+    else if (n > MAX) showError(stockEl, "Stok maksimal 2.147.483.647");
+    return Number.isFinite(n) && n >= 0 && n <= MAX;
   };
   const validateImage = () => {
     clearError(file);
@@ -239,7 +252,13 @@
           window.location.href = "/pages/seller/product-management.php";
         }, 800);
       } else {
-        showError(nameEl, parsed?.message || "Gagal menyimpan perubahan.");
+        const msg = parsed?.message || "Gagal menyimpan perubahan.";
+        let target = nameEl;
+        if (/harga/i.test(msg)) target = priceEl;
+        else if (/stok/i.test(msg)) target = stockEl;
+        else if (/kategori/i.test(msg)) target = catEl;
+        else if (/deskripsi/i.test(msg)) target = descHidden;
+        showError(target, msg);
       }
     };
 

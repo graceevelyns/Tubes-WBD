@@ -61,6 +61,9 @@ function showToast(message, type = "info") {
 
 
 function createOrderCard(order) {
+    const qty = order && Number(order.unit_price) > 0
+      ? Math.max(1, Math.round(Number(order.total_price) / Number(order.unit_price)))
+      : 1;
     const rejectedInfo = order.status === 'rejected'
       ? `<div class="refund-info">
             <div class="refund-amount">Dana dikembalikan: <b>${formatCurrency(order.total_price)}</b></div>
@@ -72,7 +75,7 @@ function createOrderCard(order) {
         <div class="order-card">
             <div class="order-header">
                 <div class="order-info">
-                    <h3>${order.store_name}</h3>
+                    <h3><a href="/pages/buyer/detailstore.php?id=${order.store_id}" class="store-link">${order.store_name}</a></h3>
                     <div class="order-meta">${new Date(order.created_at).toLocaleDateString("id-ID")} | #${order.order_id}</div>
                 </div>
                 <span class="status-badge status-${order.status}">
@@ -84,7 +87,7 @@ function createOrderCard(order) {
                 <img src="${order.image || '/assets/placeholder.png'}" alt="${order.product_name}" class="item-image">
                 <div class="item-details">
                     <div class="item-name">${order.product_name}</div>
-                    <div class="item-quantity">1 barang</div>
+                    <div class="item-quantity">${qty} barang</div>
                 </div>
             </div>
             ${rejectedInfo}

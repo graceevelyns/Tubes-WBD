@@ -69,7 +69,7 @@ function renderTable(orders) {
       <td>
         <div class="action-buttons">
           ${order.status === 'waiting_approval' ? `
-            <button class="btn btn-approve" onclick="approveOrder(${order.order_id})">Approve</button>
+            <button class="btn btn-approve" onclick="openApproveModal(${order.order_id})">Approve</button>
             <button class="btn btn-reject" onclick="openRejectModal(${order.order_id})">Reject</button>
           ` : ''}
           ${order.status === 'approved' ? `
@@ -82,9 +82,20 @@ function renderTable(orders) {
   `).join('');
 }
 
-async function approveOrder(orderId) {
-  if (!confirm(`Apakah Anda yakin ingin menyetujui order ${orderId}?`)) return;
+function openApproveModal(orderId) {
+  currentOrderId = orderId;
+  const el = document.getElementById('approveModal');
+  const span = document.getElementById('approveOrderId');
+  if (span) span.textContent = String(orderId);
+  el?.classList.add('show');
+}
 
+function closeApproveModal() {
+  document.getElementById('approveModal')?.classList.remove('show');
+  currentOrderId = null;
+}
+
+async function approveOrder(orderId) {
   try {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', `${API_BASE}?action=update_status`, false);
@@ -98,6 +109,7 @@ async function approveOrder(orderId) {
     if (data.success) {
       Toaster.success('Pesanan berhasil disetujui');
       refreshOrders(currentPage);
+      closeApproveModal();
     } else {
       throw new Error(data.error || 'Gagal menyetujui pesanan');
     }
@@ -405,6 +417,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (deliveryModal) {
     deliveryModal.addEventListener('click', e => {
       if (e.target.id === 'deliveryModal') closeDeliveryModal();
+    });
+  }
+
+  const approveModal = document.getElementById('approveModal');
+  if (approveModal) {
+    approveModal.addEventListener('click', e => {
+      if (e.target.id === 'approveModal') closeApproveModal();
     });
   }
 

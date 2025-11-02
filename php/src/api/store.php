@@ -246,10 +246,8 @@ if ($action === 'deleteProduct' && $method === 'DELETE') {
             return Response::json(['error' => 'Product not found or unauthorized'], 403);
         }
         
-        $pdo->prepare("UPDATE cart SET is_deleted = TRUE WHERE product_id = ?")->execute([$product_id]);
+        $pdo->prepare("UPDATE cart_item SET is_deleted = TRUE WHERE product_id = ?")->execute([$product_id]);
         $pdo->prepare("UPDATE category_item SET is_deleted = TRUE WHERE product_id = ?")->execute([$product_id]);
-        $pdo->prepare("UPDATE order_item SET is_deleted = TRUE WHERE product_id = ?")->execute([$product_id]);
-        
         $deleteStmt = $pdo->prepare("UPDATE product SET is_deleted = TRUE WHERE product_id = ?");
         $deleteStmt->execute([$product_id]);
         

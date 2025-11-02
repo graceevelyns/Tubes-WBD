@@ -1,5 +1,5 @@
 <?php
-require_once dirname(__DIR__, levels: 3) . '/lib/Session.php';
+require_once dirname(__DIR__, 3) . '/lib/Session.php';
 require_once dirname(__DIR__, 3) . '/lib/Database.php';
 require_role('SELLER');
 
@@ -45,10 +45,9 @@ $cats = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = F
                     placeholder="Masukkan nama produk">
             </label>
 
-            <label class="ap-label">Deskripsi Produk <span class="ap-hint">(max 1000 karakter)</span>
-                <div id="ap-desc-editor" class="ap-editor" aria-label="Deskripsi produk"></div>
-                <input type="hidden" name="description" id="ap-desc-hidden" />
-            </label>
+            <div class="ap-label">Deskripsi Produk <span class="ap-hint">(max 1000 karakter)</span></div>
+            <div id="ap-desc-editor" class="ap-editor" aria-label="Deskripsi produk"></div>
+            <input type="hidden" name="description" id="ap-desc-hidden" />
 
             <label class="ap-label">Kategori
                 <div class="ap-select-wrap">
@@ -63,12 +62,12 @@ $cats = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = F
             </label>
 
             <label class="ap-label">Harga <span class="ap-hint">(min Rp1000)</span>
-                <input class="ap-input" type="text" inputmode="numeric" min="1000" name="price" required
+                <input class="ap-input" type="text" inputmode="numeric" min="1000" max="2147483647" name="price" required
                     placeholder="contoh: 12500000">
             </label>
 
-            <label class="ap-label">Stok
-                <input class="ap-input" type="number" min="0" step="1" name="stock" required placeholder="contoh: 20">
+            <label class="ap-label">Stok <span class="ap-hint">(min 0)</span>
+                <input class="ap-input" type="number" min="0" max="2147483647" step="1" name="stock" required placeholder="contoh: 20">
             </label>
 
             <div class="ap-grid-img">
@@ -92,6 +91,7 @@ $cats = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = F
     </main>
 
     <?php include __DIR__ . '/../../components/toaster.php'; ?>
+    <script src="/js/components/navbar.js"></script>
     <script src="/js/components/toaster.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
     <script src="/js/seller/add-product.js"></script>

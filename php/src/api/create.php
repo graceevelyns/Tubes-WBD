@@ -34,15 +34,33 @@ try {
     $name = substr(clean_text($_POST['product_name'] ?? ''), 0, 200);
     $desc = substr(clean_text($_POST['description'] ?? ''), 0, 1000);
     $catId = (int) ($_POST['category_id'] ?? 0);
-    $price = (int) ($_POST['price'] ?? 0);
-    $stock = (int) ($_POST['stock'] ?? 0);
+
+    $MAX_PRICE = 2147483647;
+    $MAX_STOCK = 2147483647;
+
+    $rawPrice = trim((string) ($_POST['price'] ?? ''));
+    $rawStock = trim((string) ($_POST['stock'] ?? ''));
+
+    if ($rawPrice === '' || !preg_match('/^\d+$/', $rawPrice)) {
+        throw new RuntimeException("Harga harus berupa angka bulat.");
+    }
+    $price = (int) $rawPrice;
+
+    if ($rawStock === '' || !preg_match('/^\d+$/', $rawStock)) {
+        throw new RuntimeException("Stok harus berupa bilangan bulat.");
+    }
+    $stock = (int) $rawStock;
 
     if ($name === '' || $catId <= 0)
         throw new RuntimeException("Data tidak lengkap.");
     if ($price < 1000)
         throw new RuntimeException("Harga minimal 1000.");
+    if ($price > $MAX_PRICE)
+        throw new RuntimeException("Harga maksimal Rp2.147.483.647.");
     if ($stock < 0)
         throw new RuntimeException("Stok tidak valid.");
+    if ($stock > $MAX_STOCK)
+        throw new RuntimeException("Stok maksimal 2.147.483.647.");
 
     $catCheck = $pdo->prepare("SELECT 1 FROM category WHERE category_id = ? and is_deleted = FALSE");
     $catCheck->execute([$catId]);
