@@ -83,14 +83,17 @@ h2 {
     background: white;
     border-radius: 12px;
     overflow: hidden;
+    overflow-x: auto;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     margin-bottom: 20px;
+    -webkit-overflow-scrolling: touch;
 }
 
 table {
     width: 100%;
     border-collapse: collapse;
     background: white;
+    min-width: 900px;
 }
 
 thead {
@@ -311,6 +314,7 @@ tr:hover {
     display: flex;
     position: relative;
     padding-bottom: 20px;
+    padding-left: 18px;
 }
 
 .timeline-item:last-child {
@@ -346,7 +350,7 @@ tr:hover {
 
 .timeline-line {
     position: absolute;
-    left: 0;
+    left: 8px;
     top: 24px;
     bottom: -4px;
     width: 2px;
@@ -355,6 +359,22 @@ tr:hover {
 
 .timeline-item.active .timeline-line {
     background: #7cb342;
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 8px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #bbb;
+    box-shadow: 0 0 0 2px #e0e0e0;
+}
+.timeline-item.active::before {
+    background: #7cb342;
+    box-shadow: 0 0 0 2px #cfe6b3;
 }
 
 .reject-reason-box {
@@ -375,7 +395,7 @@ tr:hover {
 
 .btn-close {
     padding: 10px 24px;
-    background-color: #7cb342;
+    background-color: #e53935;
     color: white;
     border: none;
     border-radius: 6px;
@@ -386,7 +406,7 @@ tr:hover {
 }
 
 .btn-close:hover {
-    background-color: #689f38;
+    background-color: #c62828;
 }
 
 .reject-textarea,
@@ -452,4 +472,32 @@ tr:hover {
     .action-buttons {
         flex-direction: column;
     }
+
+    .search-input {
+        width: 100%;
+    }
+}
+
+.modal .btn-approve,
+.modal .btn-reject {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.modal .btn-approve {
+  background-color: #7cb342;
+}
+.modal .btn-approve:hover {
+  background-color: #689f38;
+}
+
+.modal .btn-reject {
+  background-color: #7cb342;
+}
+.modal .btn-reject:hover {
+  background-color: #689f38;
 }

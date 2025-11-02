@@ -109,6 +109,19 @@ $total_pages = max(1, (int) ceil($total / $per_page));
         </div>
     </div>
 
+    <div class="modal" id="approveModal">
+        <div class="modal-content">
+            <div class="modal-header">Setujui Pesanan</div>
+            <div class="modal-body">
+                Apakah Anda yakin ingin menyetujui order <b>#<span id="approveOrderId"></span></b>?
+            </div>
+            <div class="modal-footer">
+                <button class="btn-close" onclick="closeApproveModal()">Batal</button>
+                <button class="btn-approve" onclick="approveOrder(currentOrderId)">Setujui</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal" id="rejectModal">
         <div class="modal-content">
             <div class="modal-header">Tolak Pesanan</div>
@@ -141,6 +154,7 @@ $total_pages = max(1, (int) ceil($total / $per_page));
 
     <div id="toast-container"></div>
 
+    <script src="/js/components/navbar.js"></script>
     <script src="/js/components/toaster.js"></script>
     <script src="/js/seller/order-management.js"></script>
 </body>
