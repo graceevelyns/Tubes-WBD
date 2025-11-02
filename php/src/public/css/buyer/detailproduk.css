@@ -203,6 +203,8 @@
 
 .detailproduk-add {
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -223,6 +225,14 @@
   margin-top: 10px;
   color: var(--grey);
   font-weight: 700;
+  font-size: 14px;
+}
+.detailproduk-helper a {
+  color: var(--green);
+  text-decoration: none;
+}
+.detailproduk-helper a:hover {
+  text-decoration: underline;
 }
 .detailproduk-loading {
   margin-top: 8px;
