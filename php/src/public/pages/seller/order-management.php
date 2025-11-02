@@ -44,6 +44,7 @@ $total_pages = max(1, (int) ceil($total / $per_page));
     <link rel="stylesheet" href="/css/fonts.css">
     <link rel="stylesheet" href="/css/components/navbar.css">
     <link rel="stylesheet" href="/css/components/pagination.css">
+    <link rel="stylesheet" href="/css/components/toaster.css">
 
 </head>
 <body>
@@ -52,6 +53,15 @@ $total_pages = max(1, (int) ceil($total / $per_page));
         <?php include '../../components/navbar-seller.php'; ?>
         
         <h2>Order Management</h2>
+
+        <div class="filter-tabs">
+            <button class="tab-btn active" data-status="all">Semua</button>
+            <button class="tab-btn" data-status="waiting_approval">Waiting Approval</button>
+            <button class="tab-btn" data-status="approved">Approved</button>
+            <button class="tab-btn" data-status="on_delivery">On Delivery</button>
+            <button class="tab-btn" data-status="received">Received</button>
+            <button class="tab-btn" data-status="rejected">Rejected</button>
+        </div>
 
         <div class="search-box">
             <input type="text" class="search-input" id="searchInput" placeholder="Cari order ID atau nama buyer">
@@ -99,6 +109,39 @@ $total_pages = max(1, (int) ceil($total / $per_page));
         </div>
     </div>
 
+    <div class="modal" id="rejectModal">
+        <div class="modal-content">
+            <div class="modal-header">Tolak Pesanan</div>
+            <div class="modal-body">
+                <p>Masukkan alasan penolakan:</p>
+                <textarea id="rejectReason" class="reject-textarea" placeholder="Alasan penolakan (wajib diisi)" required></textarea>
+                <p id="rejectError" class="error-message" style="display:none;">Alasan penolakan wajib diisi</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-close" onclick="closeRejectModal()">Batal</button>
+                <button class="btn-reject" onclick="confirmReject()">Tolak Pesanan</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="deliveryModal">
+        <div class="modal-content">
+            <div class="modal-header">Set Waktu Pengiriman</div>
+            <div class="modal-body">
+                <p>Masukkan estimasi waktu pengiriman:</p>
+                <input type="datetime-local" id="deliveryTime" class="delivery-input" required>
+                <p id="deliveryError" class="error-message" style="display:none;">Waktu pengiriman wajib diisi</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-close" onclick="closeDeliveryModal()">Batal</button>
+                <button class="btn-approve" onclick="confirmDelivery()">Kirim Barang</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script src="/js/components/toaster.js"></script>
     <script src="/js/seller/order-management.js"></script>
 </body>
 </html>

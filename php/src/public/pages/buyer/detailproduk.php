@@ -120,6 +120,7 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
     <link rel="stylesheet" href="/css/fonts.css">
     <link rel="stylesheet" href="/css/components/navbar.css">
     <link rel="stylesheet" href="/css/components/pagination.css">
+    <link rel="stylesheet" href="/css/components/toaster.css">
     <link rel="stylesheet" href="/css/buyer/detailproduk.css">
 </head>
 
@@ -227,6 +228,7 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
         window.PRODUCT_PRICE = <?= (int) $product['price'] ?>;
         window.PRODUCT_STOCK = <?= (int) $product['stock'] ?>;
     </script>
+    <script src="/js/components/toaster.js"></script>
     <script src="/js/components/navbar.js"></script>
     <script src="/js/buyer/detailproduk.js"></script>
 </body>

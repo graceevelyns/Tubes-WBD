@@ -47,6 +47,7 @@ header('Content-Type: text/html; charset=utf-8');
                 <div class="card">
                     <div class="card-header">
                         <h3 class="card-title">ALAMAT PENGIRIMAN</h3>
+                        <button class="change-address-btn" onclick="handleChangeAddress()">Ubah Alamat</button>
                     </div>
                     <div class="address-content">
                         <div class="address-info">
@@ -58,10 +59,9 @@ header('Content-Type: text/html; charset=utf-8');
                             </div>
                             <div class="address-details">
                                 <p class="address-label">Alamat - <?php echo htmlspecialchars($user_name); ?></p>
-                                <p class="address-text"><?php echo htmlspecialchars($default_address); ?></p>
+                                <p class="address-text" id="shipping-address"><?php echo htmlspecialchars($default_address); ?></p>
                             </div>
                         </div>
-                        <button class="change-button">Ganti</button>
                     </div>
                 </div>
                 
@@ -123,6 +123,20 @@ header('Content-Type: text/html; charset=utf-8');
             <h2>Pembayaran Berhasil!</h2>
             <p>Pesanan Anda sedang diproses</p>
             <button id="close-modal" class="modal-button">OK</button>
+        </div>
+    </div>
+
+    <div id="address-modal" class="modal">
+        <div class="modal-content address-modal-content">
+            <h2>Ubah Alamat Pengiriman</h2>
+            <div class="address-form">
+                <label for="new-address">Alamat Lengkap</label>
+                <textarea id="new-address" rows="4" placeholder="Masukkan alamat pengiriman lengkap"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button id="cancel-address" class="modal-button modal-cancel">Batal</button>
+                <button id="save-address" class="modal-button modal-save">Simpan</button>
+            </div>
         </div>
     </div>
 

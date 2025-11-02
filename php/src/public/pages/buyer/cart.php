@@ -1,6 +1,9 @@
 <?php
 require_once dirname(__DIR__, 3) . '/lib/Session.php';
 require_role('BUYER');
+
+$user_id = $_SESSION['user_id'];
+
 ?>
 
 <!DOCTYPE html>
