@@ -20,7 +20,12 @@ async function fetchOrders(page = 1, search = '', status = 'all') {
       url += `&status=${status}`;
     }
 
-    const response = await fetch(url);
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', url, false);
+    xhr.send();
+    const response = {
+      json: () => JSON.parse(xhr.responseText)
+    };
     const data = await response.json();
 
     if (data.success) {
@@ -81,11 +86,13 @@ async function approveOrder(orderId) {
   if (!confirm(`Apakah Anda yakin ingin menyetujui order ${orderId}?`)) return;
 
   try {
-    const response = await fetch(`${API_BASE}?action=update_status`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order_id: orderId, status: 'approved' })
-    });
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', `${API_BASE}?action=update_status`, false);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.send(JSON.stringify({ order_id: orderId, status: 'approved' }));
+    const response = {
+      json: () => JSON.parse(xhr.responseText)
+    };
     const data = await response.json();
 
     if (data.success) {
@@ -122,11 +129,13 @@ async function confirmReject() {
   }
 
   try {
-    const response = await fetch(`${API_BASE}?action=reject`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order_id: currentOrderId, reject_reason: reason })
-    });
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', `${API_BASE}?action=reject`, false);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.send(JSON.stringify({ order_id: currentOrderId, reject_reason: reason }));
+    const response = {
+      json: () => JSON.parse(xhr.responseText)
+    };
     const data = await response.json();
 
     if (data.success) {
@@ -168,14 +177,16 @@ async function confirmDelivery() {
   }
 
   try {
-    const response = await fetch(`${API_BASE}?action=set_delivery`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        order_id: currentOrderId,
-        delivery_time: deliveryTime
-      })
-    });
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', `${API_BASE}?action=set_delivery`, false);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.send(JSON.stringify({
+      order_id: currentOrderId,
+      delivery_time: deliveryTime
+    }));
+    const response = {
+      json: () => JSON.parse(xhr.responseText)
+    };
     const data = await response.json();
 
     if (data.success) {

@@ -22,52 +22,94 @@ function hideDeleteModal() {
   deleteItemCallback = null;
 }
 
-async function fetchCart() {
-  try {
-    const res = await fetch(`${API_BASE}?action=getCart`);
-    const data = await res.json();
-
-    if (data.success) {
-      cartData.vendors = data.cart;
-      updateCartBadge();
-      renderCart();
-    } else {
-      window.Toaster?.error(data.error || 'Gagal memuat keranjang');
+function fetchCart() {
+  const xhr = new XMLHttpRequest();
+  xhr.open('GET', `${API_BASE}?action=getCart`);
+  
+  xhr.onload = function() {
+    try {
+      const data = JSON.parse(xhr.responseText);
+      if (data.success) {
+        cartData.vendors = data.cart;
+        updateCartBadge();
+        renderCart();
+      } else {
+        window.Toaster?.error(data.error || 'Gagal memuat keranjang');
+      }
+    } catch (err) {
+      console.error(err);
+      window.Toaster?.error('Terjadi kesalahan saat memuat keranjang');
     }
-  } catch (err) {
-    console.error(err);
+  };
+
+  xhr.onerror = function() {
+    console.error('XHR Error');
     window.Toaster?.error('Terjadi kesalahan saat memuat keranjang');
-  }
+  };
+
+  xhr.send();
 }
 
-async function updateCartQuantity(productId, quantity) {
-  try {
-    const res = await fetch(`${API_BASE}?action=updateQuantity`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ product_id: productId, quantity })
-    });
-    const data = await res.json();
-    if (!data.success) throw new Error(data.error);
-  } catch (err) {
-    console.error(err);
-    window.Toaster?.error('Gagal memperbarui jumlah');
-  }
+function updateCartQuantity(productId, quantity) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', `${API_BASE}?action=updateQuantity`);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+
+    xhr.onload = function() {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        if (data.success) {
+          resolve(data);
+        } else {
+          throw new Error(data.error || 'Gagal memperbarui jumlah');
+        }
+      } catch (err) {
+        console.error(err);
+        window.Toaster?.error('Gagal memperbarui jumlah');
+        reject(err);
+      }
+    };
+
+    xhr.onerror = function() {
+      console.error('XHR Error');
+      window.Toaster?.error('Terjadi kesalahan saat memperbarui jumlah');
+      reject(new Error('XHR Error'));
+    };
+
+    xhr.send(JSON.stringify({ product_id: productId, quantity }));
+  });
 }
 
-async function removeCartItem(productId) {
-  try {
-    const res = await fetch(`${API_BASE}?action=removeItem`, {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ product_id: productId })
-    });
-    const data = await res.json();
-    if (!data.success) throw new Error(data.error);
-  } catch (err) {
-    console.error(err);
-    window.Toaster?.error('Gagal menghapus item');
-  }
+function removeCartItem(productId) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('DELETE', `${API_BASE}?action=removeItem`);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+
+    xhr.onload = function() {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        if (data.success) {
+          resolve(data);
+        } else {
+          throw new Error(data.error || 'Gagal menghapus item');
+        }
+      } catch (err) {
+        console.error(err);
+        window.Toaster?.error('Gagal menghapus item');
+        reject(err);
+      }
+    };
+
+    xhr.onerror = function() {
+      console.error('XHR Error');
+      window.Toaster?.error('Terjadi kesalahan saat menghapus item');
+      reject(new Error('XHR Error'));
+    };
+
+    xhr.send(JSON.stringify({ product_id: productId }));
+  });
 }
 
 function createCheckbox(checked, onChange) {

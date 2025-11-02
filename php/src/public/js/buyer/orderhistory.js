@@ -27,7 +27,12 @@ function esc(s) {
 
 async function loadOrders() {
     try {
-        const res = await fetch(`${API_BASE}?action=list`);
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', `${API_BASE}?action=list`, false);
+        xhr.send();
+        const res = {
+            json: () => JSON.parse(xhr.responseText)
+        };
         const data = await res.json();
 
         if (data.success) {

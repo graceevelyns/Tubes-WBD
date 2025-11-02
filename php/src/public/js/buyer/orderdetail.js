@@ -10,7 +10,13 @@ async function loadOrderData() {
     }
 
     try {
-        const response = await fetch(`${API_BASE}?action=detail&id=${orderId}`);
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', `${API_BASE}?action=detail&id=${orderId}`, true);
+        const response = await new Promise((resolve, reject) => {
+            xhr.onload = () => resolve({ json: () => JSON.parse(xhr.responseText) });
+            xhr.onerror = () => reject(new Error('Network error'));
+            xhr.send();
+        });
         const result = await response.json();
 
         if (!result.success) throw new Error(result.message);
@@ -146,7 +152,13 @@ function formatCurrency(amount) {
 
 async function viewDetail() {
     try {
-        const response = await fetch(`${API_BASE}?action=detail&id=${orderId}`);
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', `${API_BASE}?action=detail&id=${orderId}`, true);
+        const response = await new Promise((resolve, reject) => {
+            xhr.onload = () => resolve({ json: () => JSON.parse(xhr.responseText) });
+            xhr.onerror = () => reject(new Error('Network error'));
+            xhr.send();
+        });
         const result = await response.json();
 
         if (!result.success) throw new Error(result.message);
@@ -165,14 +177,15 @@ async function cancelOrder() {
             return;
         }
 
-        const response = await fetch(`${API_BASE}?action=cancel`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                order_id: orderId
-            })
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `${API_BASE}?action=cancel`, true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        const response = await new Promise((resolve, reject) => {
+            xhr.onload = () => resolve({ json: () => JSON.parse(xhr.responseText) });
+            xhr.onerror = () => reject(new Error('Network error'));
+            xhr.send(JSON.stringify({
+            order_id: orderId
+            }));
         });
 
         const result = await response.json();
@@ -197,15 +210,16 @@ async function confirmReceipt() {
             return;
         }
 
-        const response = await fetch(`${API_BASE}?action=update_status`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                order_id: orderId,
-                status: 'received'
-            })
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', `${API_BASE}?action=update_status`, true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        const response = await new Promise((resolve, reject) => {
+            xhr.onload = () => resolve({ json: () => JSON.parse(xhr.responseText) });
+            xhr.onerror = () => reject(new Error('Network error'));
+            xhr.send(JSON.stringify({
+            order_id: orderId,
+            status: 'received'
+            }));
         });
 
         const result = await response.json();

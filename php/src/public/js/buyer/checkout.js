@@ -17,7 +17,12 @@ function hideModal() {
 
 async function fetchCartItems() {
     try {
-        const response = await fetch('/api/cart.php?action=getCart');
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/cart.php?action=getCart', false);
+        xhr.send();
+        const response = {
+            json: () => JSON.parse(xhr.responseText)
+        };
         
         const data = await response.json();
         
@@ -115,16 +120,16 @@ async function processCheckout(shippingAddress, cartData) {
             return acc;
         }, []);
 
-        const response = await fetch('/api/cart.php?action=checkout', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                shipping_address: shippingAddress,
-                items: items
-            })
-        });
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/cart.php?action=checkout', false);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.send(JSON.stringify({
+            shipping_address: shippingAddress,
+            items: items
+        }));
+        const response = {
+            json: () => JSON.parse(xhr.responseText)
+        };
 
         const data = await response.json();
         if (!data.success) {
