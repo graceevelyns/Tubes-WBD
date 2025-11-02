@@ -87,6 +87,9 @@ body {
 
 .card-header {
     margin-bottom: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 
 .card-title {
@@ -94,6 +97,23 @@ body {
     font-weight: 600;
     color: #737373;
     letter-spacing: 0.5px;
+}
+
+.change-address-btn {
+    background-color: transparent;
+    color: #5cb85c;
+    border: 1px solid #5cb85c;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.change-address-btn:hover {
+    background-color: #5cb85c;
+    color: white;
 }
 
 .address-content {
@@ -395,6 +415,82 @@ body {
 }
 
 .modal-button:hover {
+    background-color: #4cae4c;
+}
+
+.address-modal-content {
+    max-width: 500px;
+    text-align: left;
+}
+
+.address-modal-content h2 {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #1a1a1a;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.address-form {
+    margin-bottom: 1.5rem;
+}
+
+.address-form label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 0.5rem;
+}
+
+.address-form textarea {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-family: inherit;
+    resize: vertical;
+    transition: border-color 0.2s;
+}
+
+.address-form textarea:focus {
+    outline: none;
+    border-color: #5cb85c;
+    box-shadow: 0 0 0 3px rgba(92, 184, 92, 0.1);
+}
+
+.address-note {
+    font-size: 0.75rem;
+    color: #666;
+    margin-top: 0.5rem;
+    font-style: italic;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.modal-actions .modal-button {
+    flex: 1;
+}
+
+.modal-cancel {
+    background-color: #e5e7eb;
+    color: #374151;
+}
+
+.modal-cancel:hover {
+    background-color: #d1d5db;
+}
+
+.modal-save {
+    background-color: #5cb85c;
+    color: white;
+}
+
+.modal-save:hover {
     background-color: #4cae4c;
 }
 

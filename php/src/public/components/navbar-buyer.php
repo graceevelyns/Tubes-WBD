@@ -1,8 +1,23 @@
 ﻿<?php
+require_once __DIR__ . '/../../lib/Bootstrap.php';
+require_once __DIR__ . '/../../lib/Database.php';
+require_once __DIR__ . '/../../lib/Response.php';
+
 require_once dirname(__DIR__, 2) . '/lib/Session.php';
-$buyer_name = $_SESSION['user_name'] ?? 'User';
-$balance = (int) ($_SESSION['balance'] ?? 0);
-$cart_count = (int) ($_SESSION['cart_count'] ?? 0);
+
+use Lib\Database;
+
+$pdo = Database::pdo();
+
+
+$buyer_name = $_SESSION['user_name'];
+$balance = (int) $_SESSION['balance'];
+
+$cart_sql = "SELECT COUNT(*) as cart_count FROM cart_item WHERE buyer_id = ? and is_deleted = FALSE;";
+$cart_stmt = $pdo->prepare($cart_sql);
+$cart_stmt->execute([$_SESSION['user_id']]);
+$cart_result = $cart_stmt->fetch();
+$cart_count = (int) $cart_result['cart_count'];
 ?>
 
 <nav class="nb">
@@ -31,7 +46,7 @@ $cart_count = (int) ($_SESSION['cart_count'] ?? 0);
             </button>
             <div class="nb-menu" id="nb-menu" role="menu">
                 <a role="menuitem" href="/pages/buyer/profile.php">Profile</a>
-                <a role="menuitem" href="/pages/buyer/order-history.php">Order History</a>
+                <a role="menuitem" href="/pages/buyer/orderhistory.php">Order History</a>
                 <a role="menuitem" href="/pages/buyer/dashboard.php" onclick="handleLogout(event)">Logout</a>
             </div>
         </div>
