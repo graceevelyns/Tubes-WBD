@@ -1,10 +1,55 @@
-import { hashPassword } from "../utils/hash.js";
+let quillEditor = null;
 
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById("register-form");
     const errorMsg = document.getElementById("error-msg");
     const roleInputs = document.querySelectorAll('input[name="role"]');
     const sellerFields = document.getElementById("seller-fields");
+    quillEditor = new Quill('#store_description_editor', {
+        theme: 'snow',
+        modules: {
+            toolbar: [
+                [{ 'header': [1, 2, 3, false] }],
+                ['bold', 'italic', 'underline'],
+                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                ['link'],
+                ['clean']
+            ]
+        },
+        placeholder: 'Deskripsikan toko Anda...'
+    });
+
+    const logoInput = document.getElementById('store_logo');
+    const logoUploadArea = document.getElementById('logo-upload-area');
+    const logoPreview = document.getElementById('logo-preview');
+
+    logoUploadArea.addEventListener('click', () => {
+        logoInput.click();
+    });
+
+    logoInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            if (file.size > 2 * 1024 * 1024) {
+                errorMsg.textContent = "Ukuran logo maksimal 2MB";
+                logoInput.value = '';
+                return;
+            }
+
+            if (!file.type.startsWith('image/')) {
+                errorMsg.textContent = "File harus berupa gambar";
+                logoInput.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                logoPreview.innerHTML = `<img src="${e.target.result}" alt="Logo preview" style="max-width: 200px; max-height: 200px; border-radius: 8px;">`;
+            };
+            reader.readAsDataURL(file);
+            errorMsg.textContent = "";
+        }
+    });
 
     roleInputs.forEach((input) => {
         input.addEventListener("change", function () {
@@ -16,93 +61,67 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (document.getElementById("password").value !== document.getElementById("password_confirm").value) {
+    form.addEventListener("submit", (e) => {
+        errorMsg.textContent = "";
+
+        const password = document.getElementById("password").value;
+        const passwordConfirm = document.getElementById("password_confirm").value;
+
+        if (password !== passwordConfirm) {
+            e.preventDefault();
             errorMsg.textContent = "Password dan konfirmasi password tidak sesuai.";
             return;
         }
 
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
-
         if (!emailRegex.test(document.getElementById("email").value)) {
+            e.preventDefault();
             errorMsg.textContent = "Format email tidak valid.";
             return;
         }
 
-        if (!passwordRegex.test(document.getElementById("password").value)) {
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
+        if (!passwordRegex.test(password)) {
+            e.preventDefault();
             errorMsg.textContent = "Password harus minimal 8 karakter dan mengandung huruf besar, huruf kecil, angka, dan simbol.";
             return;
         }
 
-        if (!document.getElementById("full_name").value || !document.getElementById("email").value || !document.getElementById("password").value || !document.getElementById("address").value) {
+        if (!document.getElementById("full_name").value ||
+            !document.getElementById("email").value ||
+            !password ||
+            !document.getElementById("address").value) {
+            e.preventDefault();
             errorMsg.textContent = "Semua field wajib diisi.";
             return;
         }
 
-        const passwordRaw = document.getElementById("password").value;
-        const passwordSha = await hashPassword(passwordRaw);
         const role = document.querySelector('input[name="role"]:checked').value;
 
         if (role.toUpperCase() === "SELLER") {
-            const payload = {
-                role,
-                fullname: document.getElementById("full_name").value,
-                email: document.getElementById("email").value,
-                password: passwordSha,
-                address: document.getElementById("address").value,
-                store_name: document.getElementById("store_name").value,
-                store_description: document.getElementById("store_description").value,
-            };
-
-
-            try {
-                const res = await fetch("/api/auth.php?action=register&role=seller", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    credentials: "same-origin",
-                    body: JSON.stringify(payload),
-                });
-                const data = await res.json();
-                console.log("Data:", data)
-                if (res.ok && data.success) {
-                    location.href = "/auth/login";
-                } else {
-                    errorMsg.textContent = data.error || "Register gagal.";
-                }
-            } catch (_) {
-                errorMsg.textContent = "Server error!";
+            const storeName = document.getElementById("store_name").value;
+            if (!storeName) {
+                e.preventDefault();
+                errorMsg.textContent = "Nama toko wajib diisi.";
+                return;
             }
+            if (storeName.length > 100) {
+                e.preventDefault();
+                errorMsg.textContent = "Nama toko maksimal 100 karakter.";
+                return;
+            }
+
+            const storeDescription = quillEditor.root.innerHTML;
+            document.getElementById("store_description").value = storeDescription;
+
+            form.action = "/api/auth.php?action=register&role=seller";
+            form.enctype = "multipart/form-data";
         } else {
-            const payload = {
-                role,
-                fullname: document.getElementById("full_name").value,
-                email: document.getElementById("email").value,
-                password: passwordSha,
-                address: document.getElementById("address").value,
-            };
-
-
-            try {
-                const res = await fetch("/api/auth.php?action=register&role=buyer", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    credentials: "same-origin",
-                    body: JSON.stringify(payload),
-                });
-                const data = await res.json();
-                console.log("Data:", data)
-                if (res.ok && data.success) {
-                    location.href = "/auth/login";
-                } else {
-                    errorMsg.textContent = data.error || "Register gagal.";
-                }
-            } catch (_) {
-                errorMsg.textContent = "Server error!";
-            }
+            form.action = "/api/auth.php?action=register&role=buyer";
         }
 
-
+        const submitButton = form.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        submitButton.textContent = "Memproses...";
     });
 });

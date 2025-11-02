@@ -1,5 +1,5 @@
 <?php
-require_once dirname(__DIR__, 3) . '/lib/Session.php';
+require_once dirname(__DIR__, levels: 3) . '/lib/Session.php';
 require_once dirname(__DIR__, 3) . '/lib/Database.php';
 require_role('SELLER');
 

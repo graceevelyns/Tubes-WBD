@@ -19,9 +19,20 @@ const statusLabels = {
     "received": "received"
 };
 
+function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+}
+
 async function loadOrders() {
     try {
-        const res = await fetch(`${API_BASE}?action=list`);
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', `${API_BASE}?action=list`, false);
+        xhr.send();
+        const res = {
+            json: () => JSON.parse(xhr.responseText)
+        };
         const data = await res.json();
 
         if (data.success) {
@@ -50,6 +61,13 @@ function showToast(message, type = "info") {
 
 
 function createOrderCard(order) {
+    const rejectedInfo = order.status === 'rejected'
+      ? `<div class="refund-info">
+            <div class="refund-amount">Dana dikembalikan: <b>${formatCurrency(order.total_price)}</b></div>
+            ${order.reject_reason ? `<div class=\"reject-reason\">Alasan: ${esc(order.reject_reason)}</div>` : ''}
+         </div>`
+      : '';
+
     return `
         <div class="order-card">
             <div class="order-header">
@@ -69,7 +87,7 @@ function createOrderCard(order) {
                     <div class="item-quantity">1 barang</div>
                 </div>
             </div>
-            
+            ${rejectedInfo}
             <div class="order-footer">
                 <div class="total-section">
                     <span class="total-label">Total</span>

@@ -140,7 +140,12 @@
     Object.keys(checks).forEach((k) => {
       const el = crit[k];
       if (!el) return;
-      el.classList.toggle("ok", !!checks[k]);
+      const isValid = !!checks[k];
+      if (isValid) {
+        el.style.display = "none";
+      } else {
+        el.style.display = "";
+      }
     });
   }
 
@@ -275,7 +280,7 @@
             "Password berhasil diubah. Silakan login ulang."
           );
           setTimeout(() => {
-            window.location.href = "/pages/auth/login.html";
+            window.location.href = "/pages/auth/login.php";
           }, 1100);
         } else {
           const msg = (parsed && parsed.message) || "Gagal mengubah password";

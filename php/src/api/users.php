@@ -5,7 +5,6 @@ require_once __DIR__ . '/../lib/Response.php';
 require_once __DIR__ . '/../lib/Session.php';
 
 use Lib\Database;
-use Lib\Response;
 
 $action = $_GET['action'] ?? '';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -14,15 +13,16 @@ if ($action === 'topup' && $method === 'POST') {
     try {
         require_role('BUYER');
 
-        $input = json_decode(file_get_contents('php://input'), true) ?? [];
-        $amount = (int) ($input['amount'] ?? 0);
+        $amount = (int) ($_POST['amount'] ?? 0);
         if ($amount <= 0) {
-            return Response::json(['success' => false, 'message' => 'Jumlah harus lebih dari 0'], 422);
+            header("Location: /pages/buyer/dashboard.php?error=Jumlah harus lebih dari 0");
+            exit;
         }
 
         $uid = (int) ($_SESSION['user_id'] ?? 0);
         if ($uid <= 0) {
-            return Response::json(['success' => false, 'message' => 'Unauthorized'], 401);
+            header("Location: /pages/buyer/dashboard.php?error=Unauthorized");
+            exit;
         }
 
         $pdo = Database::pdo();
@@ -32,10 +32,13 @@ if ($action === 'topup' && $method === 'POST') {
 
         $_SESSION['balance'] = $newBalance;
 
-        return Response::json(['success' => true, 'balance' => $newBalance]);
+        header("Location: /pages/buyer/dashboard.php?success=1");
+        exit;
     } catch (Throwable $e) {
-        return Response::json(['success' => false, 'message' => $e->getMessage()], 500);
+        header("Location: /pages/buyer/dashboard.php?error=" . urlencode($e->getMessage()));
+        exit;
     }
 }
 
-Response::json(['error' => 'Not Found'], 404);
+header("Location: /pages/buyer/dashboard.php?error=Not+Found");
+exit;

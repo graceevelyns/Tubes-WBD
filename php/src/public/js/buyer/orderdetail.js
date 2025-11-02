@@ -10,7 +10,13 @@ async function loadOrderData() {
     }
 
     try {
-        const response = await fetch(`${API_BASE}?action=detail&id=${orderId}`);
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', `${API_BASE}?action=detail&id=${orderId}`, true);
+        const response = await new Promise((resolve, reject) => {
+            xhr.onload = () => resolve({ json: () => JSON.parse(xhr.responseText) });
+            xhr.onerror = () => reject(new Error('Network error'));
+            xhr.send();
+        });
         const result = await response.json();
 
         if (!result.success) throw new Error(result.message);
@@ -105,6 +111,32 @@ function renderOrderDetail(order) {
             </div>
         </div>
     `).join('');
+
+    const actionButtonsContainer = document.querySelector('.action-buttons');
+    if (actionButtonsContainer) {
+        let buttonsHTML = '';
+
+        if (order.status === 'waiting_approval') {
+            buttonsHTML = `
+                <button class="btn btn-primary" onclick="viewDetail()">Lihat Detail</button>
+                <button class="btn btn-secondary" onclick="cancelOrder()">Batalkan</button>
+            `;
+        } else if (order.status === 'on_delivery') {
+            const now = Date.now();
+            const eta = order.delivery_time ? new Date(order.delivery_time).getTime() : null;
+            const canConfirm = eta !== null && now >= eta;
+            buttonsHTML = `
+                <button class="btn btn-primary" onclick="viewDetail()">Lihat Detail</button>
+                ${canConfirm ? '<button class="btn btn-success" onclick="confirmReceipt()">Konfirmasi Penerimaan</button>' : ''}
+            `;
+        } else {
+            buttonsHTML = `
+                <button class="btn btn-primary" onclick="viewDetail()">Lihat Detail</button>
+            `;
+        }
+
+        actionButtonsContainer.innerHTML = buttonsHTML;
+    }
 }
 
 function showToast(message) {
@@ -120,7 +152,13 @@ function formatCurrency(amount) {
 
 async function viewDetail() {
     try {
-        const response = await fetch(`${API_BASE}?action=detail&id=${orderId}`);
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', `${API_BASE}?action=detail&id=${orderId}`, true);
+        const response = await new Promise((resolve, reject) => {
+            xhr.onload = () => resolve({ json: () => JSON.parse(xhr.responseText) });
+            xhr.onerror = () => reject(new Error('Network error'));
+            xhr.send();
+        });
         const result = await response.json();
 
         if (!result.success) throw new Error(result.message);
@@ -139,14 +177,15 @@ async function cancelOrder() {
             return;
         }
 
-        const response = await fetch(`${API_BASE}?action=cancel`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                order_id: orderId
-            })
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `${API_BASE}?action=cancel`, true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        const response = await new Promise((resolve, reject) => {
+            xhr.onload = () => resolve({ json: () => JSON.parse(xhr.responseText) });
+            xhr.onerror = () => reject(new Error('Network error'));
+            xhr.send(JSON.stringify({
+            order_id: orderId
+            }));
         });
 
         const result = await response.json();
@@ -162,6 +201,40 @@ async function cancelOrder() {
     } catch (err) {
         console.error(err);
         showToast(err.message || "Gagal membatalkan pesanan");
+    }
+}
+
+async function confirmReceipt() {
+    try {
+        if (!confirm('Apakah Anda yakin telah menerima pesanan ini?')) {
+            return;
+        }
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', `${API_BASE}?action=update_status`, true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        const response = await new Promise((resolve, reject) => {
+            xhr.onload = () => resolve({ json: () => JSON.parse(xhr.responseText) });
+            xhr.onerror = () => reject(new Error('Network error'));
+            xhr.send(JSON.stringify({
+            order_id: orderId,
+            status: 'received'
+            }));
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+            throw new Error(result.error || 'Gagal mengkonfirmasi penerimaan');
+        }
+
+        showToast("Pesanan berhasil dikonfirmasi");
+        setTimeout(() => {
+            location.reload();
+        }, 1500);
+    } catch (err) {
+        console.error(err);
+        showToast(err.message || "Gagal mengkonfirmasi penerimaan");
     }
 }
 

@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   xhr.send();
 
-
+  let quillEditor = null;
 
   const ubahBtn = document.getElementById("ubah-profil");
   const storeView = document.getElementById("store-info");
@@ -30,6 +30,25 @@ document.addEventListener("DOMContentLoaded", () => {
     storeView.style.display = "none";
     storeEdit.style.display = "block";
     storeEdit.scrollIntoView({ behavior: "smooth" });
+
+    if (!quillEditor) {
+      quillEditor = new Quill('#store_description_editor', {
+        theme: 'snow',
+        modules: {
+          toolbar: [
+            [{ 'header': [1, 2, 3, false] }],
+            ['bold', 'italic', 'underline'],
+            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+            ['link'],
+            ['clean']
+          ]
+        },
+        placeholder: 'Deskripsikan toko Anda...'
+      });
+
+      const storeDescription = window.STORE_DESCRIPTION || '';
+      quillEditor.root.innerHTML = storeDescription;
+    }
   });
 
   document.getElementById("batal-edit").addEventListener("click", () => {
@@ -62,6 +81,10 @@ document.addEventListener("DOMContentLoaded", () => {
     btnText.style.display = "none";
     btnLoading.style.display = "flex";
 
+    if (quillEditor) {
+      document.getElementById("store_description").value = quillEditor.root.innerHTML;
+    }
+
     const formData = new FormData(this);
     formData.append("action", "updateStore");
 
@@ -72,12 +95,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const data = JSON.parse(xhr.responseText);
         if (data.success) {
           document.getElementById("store-name").textContent = formData.get("store_name");
-          document.getElementById("store-desc").textContent = formData.get("store_description");
+          document.getElementById("store-desc").innerHTML = formData.get("store_description");
           document.getElementById("store-email").textContent = formData.get("email");
           document.getElementById("store-address").textContent = formData.get("address");
           if (data.logo_path) {
             document.getElementById("store-logo").src = data.logo_path;
           }
+
+          window.STORE_DESCRIPTION = formData.get("store_description");
 
           alert("Informasi toko berhasil diperbarui!");
           storeEdit.style.display = "none";

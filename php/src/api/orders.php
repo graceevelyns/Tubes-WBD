@@ -36,7 +36,7 @@ try {
             }
 
             $baseQuery = "
-                SELECT 
+                SELECT
                     o.order_id,
                     o.total_price,
                     o.shipping_address,
@@ -57,6 +57,10 @@ try {
                 WHERE o.store_id = ?
             ";
 
+            if ($status && $status !== 'all') {
+                $baseQuery .= " AND o.status = ?";
+            }
+
             if ($search) {
                 $baseQuery .= " AND (o.order_id::text ILIKE ? OR u.name ILIKE ?)";
             }
@@ -69,29 +73,45 @@ try {
                 JOIN users u ON o.buyer_id = u.user_id
                 WHERE o.store_id = ?
             ";
+
+            if ($status && $status !== 'all') {
+                $countQuery .= " AND o.status = ?";
+            }
+
             if ($search) {
                 $countQuery .= " AND (o.order_id::text ILIKE ? OR u.name ILIKE ?)";
             }
 
-            $stmt = $pdo->prepare($countQuery);
+            $countParams = [$store['store_id']];
+            if ($status && $status !== 'all') {
+                $countParams[] = $status;
+            }
             if ($search) {
                 $searchPattern = "%$search%";
-                $stmt->execute([$store['store_id'], $searchPattern, $searchPattern]);
-            } else {
-                $stmt->execute([$store['store_id']]);
+                $countParams[] = $searchPattern;
+                $countParams[] = $searchPattern;
             }
+
+            $stmt = $pdo->prepare($countQuery);
+            $stmt->execute($countParams);
             $totalRecords = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
-            error_log("Total records found: " . $totalRecords);
 
             $baseQuery .= " ORDER BY o.created_at DESC LIMIT ? OFFSET ?";
             $stmt = $pdo->prepare($baseQuery);
-            
+
+            $dataParams = [$store['store_id']];
+            if ($status && $status !== 'all') {
+                $dataParams[] = $status;
+            }
             if ($search) {
                 $searchPattern = "%$search%";
-                $stmt->execute([$store['store_id'], $searchPattern, $searchPattern, $limit, $offset]);
-            } else {
-                $stmt->execute([$store['store_id'], $limit, $offset]);
+                $dataParams[] = $searchPattern;
+                $dataParams[] = $searchPattern;
             }
+            $dataParams[] = $limit;
+            $dataParams[] = $offset;
+
+            $stmt->execute($dataParams);
 
             $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
@@ -121,6 +141,7 @@ try {
                     o.shipping_address,
                     o.status,
                     o.created_at,
+                    o.reject_reason,
                     p.product_name,
                     p.main_image_path AS image,
                     s.store_name
@@ -218,7 +239,6 @@ try {
         $input = json_decode(file_get_contents('php://input'), true);
         $order_id = $input['order_id'] ?? null;
         $status = $input['status'] ?? null;
-        $reject_reason = $input['reject_reason'] ?? null;
 
         if (!$order_id || !$status) {
             return Response::json(['success' => false, 'error' => 'order_id dan status wajib diisi'], 400);
@@ -368,17 +388,12 @@ try {
 
         $stmt = $pdo->prepare("
             UPDATE \"order\"
-            SET status = :status,
-                reject_reason = :reject_reason
-            WHERE order_id = :order_id
+            SET status = 'on_delivery', delivery_time = ?
+            WHERE order_id = ?
         ");
-        $stmt->execute([
-            'status' => $status,
-            'reject_reason' => $reject_reason,
-            'order_id' => $order_id
-        ]);
+        $stmt->execute([$delivery_time, $order_id]);
 
-        return Response::json(['success' => true, 'message' => 'Status pesanan diperbarui']);
+        return Response::json(['success' => true, 'message' => 'Barang berhasil dikirim']);
     }
 
     if ($action === 'cancel' && $method === 'POST') {

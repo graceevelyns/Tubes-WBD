@@ -47,6 +47,7 @@ header('Content-Type: text/html; charset=utf-8');
                 <div class="card">
                     <div class="card-header">
                         <h3 class="card-title">ALAMAT PENGIRIMAN</h3>
+                        <button class="change-address-btn" onclick="handleChangeAddress()">Ubah Alamat</button>
                     </div>
                     <div class="address-content">
                         <div class="address-info">
@@ -58,10 +59,9 @@ header('Content-Type: text/html; charset=utf-8');
                             </div>
                             <div class="address-details">
                                 <p class="address-label">Alamat - <?php echo htmlspecialchars($user_name); ?></p>
-                                <p class="address-text"><?php echo htmlspecialchars($default_address); ?></p>
+                                <p class="address-text" id="shipping-address"><?php echo htmlspecialchars($default_address); ?></p>
                             </div>
                         </div>
-                        <button class="change-button">Ganti</button>
                     </div>
                 </div>
                 

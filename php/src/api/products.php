@@ -43,7 +43,8 @@ if ($action === 'getAllProducts' && $method === 'GET') {
         $params = [];
 
         if ($search !== '') {
-            $conditions[] = "(LOWER(a.product_name) LIKE LOWER(?) OR LOWER(a.description) LIKE LOWER(?))";
+            $conditions[] = "(LOWER(a.product_name) LIKE LOWER(?) OR LOWER(a.description) LIKE LOWER(?) OR LOWER(b.store_name) LIKE LOWER(?))";
+            $params[] = "%{$search}%";
             $params[] = "%{$search}%";
             $params[] = "%{$search}%";
         }

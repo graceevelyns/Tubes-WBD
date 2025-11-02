@@ -95,6 +95,73 @@
   word-break: break-word;
   overflow-wrap: break-word;
   line-height: 1.6;
+  color: #444;
+}
+
+.detailproduk-desc-card p {
+  margin: 8px 0;
+  font-weight: 400;
+}
+
+.detailproduk-desc-card p:first-child {
+  margin-top: 0;
+}
+
+.detailproduk-desc-card p:last-child {
+  margin-bottom: 0;
+}
+
+.detailproduk-desc-card strong {
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.detailproduk-desc-card em {
+  font-style: italic;
+}
+
+.detailproduk-desc-card u {
+  text-decoration: underline;
+}
+
+.detailproduk-desc-card a {
+  color: var(--green);
+  text-decoration: none;
+}
+
+.detailproduk-desc-card a:hover {
+  text-decoration: underline;
+}
+
+.detailproduk-desc-card h1,
+.detailproduk-desc-card h2,
+.detailproduk-desc-card h3 {
+  font-weight: 600;
+  color: #1a1a1a;
+  margin: 12px 0 8px 0;
+}
+
+.detailproduk-desc-card h1 {
+  font-size: 20px;
+}
+
+.detailproduk-desc-card h2 {
+  font-size: 18px;
+}
+
+.detailproduk-desc-card h3 {
+  font-size: 16px;
+}
+
+.detailproduk-desc-card ul,
+.detailproduk-desc-card ol {
+  margin: 8px 0;
+  padding-left: 24px;
+}
+
+.detailproduk-desc-card li {
+  margin: 4px 0;
+  font-weight: 400;
 }
 
 .detailproduk-store-card {
@@ -203,6 +270,8 @@
 
 .detailproduk-add {
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -223,6 +292,14 @@
   margin-top: 10px;
   color: var(--grey);
   font-weight: 700;
+  font-size: 14px;
+}
+.detailproduk-helper a {
+  color: var(--green);
+  text-decoration: none;
+}
+.detailproduk-helper a:hover {
+  text-decoration: underline;
 }
 .detailproduk-loading {
   margin-top: 8px;
@@ -354,4 +431,81 @@ main.detailproduk-wrap {
     padding: 11px 12px;
     font-size: 14px;
   }
+}
+
+.store-description {
+  font-weight: 400;
+  color: #444;
+  line-height: 1.6;
+  word-wrap: break-word;
+}
+
+.store-description p {
+  margin: 4px 0;
+  font-weight: 400;
+}
+
+.store-description p:first-child {
+  margin-top: 0;
+}
+
+.store-description p:last-child {
+  margin-bottom: 0;
+}
+
+.store-description strong {
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.store-description em {
+  font-style: italic;
+}
+
+.store-description u {
+  text-decoration: underline;
+}
+
+.store-description a {
+  color: var(--green);
+  text-decoration: none;
+}
+
+.store-description a:hover {
+  text-decoration: underline;
+}
+
+.store-description h1,
+.store-description h2,
+.store-description h3 {
+  font-weight: 600;
+  color: #1a1a1a;
+  margin: 8px 0 4px 0;
+}
+
+.store-description h1 {
+  font-size: 16px;
+}
+
+.store-description h2 {
+  font-size: 15px;
+}
+
+.store-description h3 {
+  font-size: 14px;
+}
+
+.store-description ul,
+.store-description ol {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.store-description li {
+  margin: 2px 0;
+  font-weight: 400;
+}
+
+.store-description .ql-cursor {
+  display: none;
 }

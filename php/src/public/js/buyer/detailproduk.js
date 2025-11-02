@@ -42,44 +42,61 @@
     loading.style.display = "block";
 
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/cart/add_to_cart.php", true);
-    xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
-    xhr.onload = function () {
-      addBtn.disabled = false;
-      loading.style.display = "none";
-      try {
-        const res = JSON.parse(this.responseText);
-        if (this.status === 200 && res.success) {
-          Toaster.success("Berhasil ditambahkan ke keranjang");
-          const link = document.querySelector(".nb-cart");
-          let badge = link?.querySelector(".nb-cart-badge");
-          if (link) {
-            if (!badge) {
-              badge = document.createElement("span");
-              badge.className = "nb-cart-badge";
-              link.appendChild(badge);
+    xhr.open("POST", "/api/cart.php?action=addToCart", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState === 4) {
+        addBtn.disabled = false;
+        loading.style.display = "none";
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const res = JSON.parse(xhr.responseText);
+
+            if (res.success) {
+              Toaster.success("Berhasil ditambahkan ke keranjang");
+
+              const cartCount = res.cart_count || 0;
+              const cartLinks = document.querySelectorAll(".nb-cart");
+              cartLinks.forEach(link => {
+                let badge = link.querySelector(".nb-cart-badge");
+                if (cartCount > 0) {
+                  if (!badge) {
+                    badge = document.createElement("span");
+                    badge.className = "nb-cart-badge";
+                    badge.setAttribute("aria-label", "items in cart");
+                    link.appendChild(badge);
+                  }
+                  badge.textContent = cartCount;
+                  badge.style.display = "inline-block";
+                } else if (badge) {
+                  badge.style.display = "none";
+                }
+              });
+            } else {
+              Toaster.error(res.error || res.message || "Gagal menambahkan ke keranjang");
             }
-            badge.textContent = res.cart_count;
-            badge.style.display = res.cart_count > 0 ? "inline-block" : "none";
+          } catch (err) {
+            console.error("Parse error:", err);
+            Toaster.error("Respon server tidak valid");
           }
         } else {
-          Toaster.error(res.message || "Gagal menambahkan ke keranjang");
+          Toaster.error("Permintaan gagal (" + xhr.status + ")");
         }
-      } catch {
-        Toaster.error("Respon server tidak valid");
       }
     };
-    xhr.onerror = () => {
+
+    xhr.onerror = function () {
       addBtn.disabled = false;
       loading.style.display = "none";
       Toaster.error("Jaringan bermasalah");
     };
-    xhr.send(
-      "product_id=" +
-        encodeURIComponent(productId) +
-        "&qty=" +
-        encodeURIComponent(qty)
-    );
+
+    xhr.send(JSON.stringify({
+      product_id: productId,
+      quantity: qty,
+    }));
   });
 
   document.addEventListener("click", (e) => {
