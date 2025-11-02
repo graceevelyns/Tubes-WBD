@@ -123,10 +123,35 @@ if ($action === 'register' && $method === 'POST' && in_array($roleParam, ['buyer
             $stmtstore = $pdo->prepare("INSERT INTO store (user_id, store_name, store_description) VALUES (?, ?, ?)");
             $stmtstore->execute([$newUserId, $store_name, $store_description]);
         }
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE user_id = ? and is_deleted = FALSE LIMIT 1");
+        $stmt->execute([$newUserId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = (int) $user['user_id'];
+        $_SESSION['role'] = strtoupper((string) $user['role']);
+        $_SESSION['user_name'] = (string) $user['name'];
+        $_SESSION['email'] = (string) $user['email'];
+        $_SESSION['pw_hash'] = (string) $user['password'];
+
+        if ($_SESSION['role'] === 'BUYER') {
+            $balanceStmt = $pdo->prepare("SELECT balance FROM users WHERE user_id = ? and is_deleted = FALSE");
+            $balanceStmt->execute([$user['user_id']]);
+            $_SESSION['balance'] = (int) $balanceStmt->fetchColumn();
+            $cartStmt = $pdo->prepare("SELECT COALESCE(SUM(quantity), 0) FROM cart_item WHERE buyer_id = ? and is_deleted = FALSE");
+            $cartStmt->execute([$user['user_id']]);
+            $_SESSION['cart_count'] = (int) $cartStmt->fetchColumn();
+        } else if ($user['role'] === 'SELLER') {
+            $storeStmt = $pdo->prepare("SELECT store_name, balance FROM store WHERE user_id = ? and is_deleted = FALSE");
+            $storeStmt->execute([$user['user_id']]);
+            if ($storeInfo = $storeStmt->fetch(PDO::FETCH_ASSOC)) {
+                $_SESSION['store_name'] = (string) $storeInfo['store_name'];
+                $_SESSION['balance'] = (int) $storeInfo['balance'];
+            }
+        }
+
 
         $pdo->commit();
-        return Response::json(['success' => true], 201);
-
+        return Response::json(['success' => true, 'role' => $_SESSION['role']]);
     } catch (Throwable $e) {
         if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
             $pdo->rollBack();
