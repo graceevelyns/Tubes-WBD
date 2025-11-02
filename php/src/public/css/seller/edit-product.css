@@ -233,11 +233,115 @@ body {
 .ep-modal-btn.confirm { background: var(--green); color: #fff; }
 .ep-modal-btn.confirm:hover { background: var(--green-600); }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
+  .ep-wrap {
+    margin: 20px auto;
+    padding: 0 12px;
+  }
   .ep-card {
-    padding: 18px;
+    padding: 20px;
   }
   .ep-title {
     font-size: 24px;
+    padding-bottom: 16px;
+  }
+  .ep-label {
+    font-size: 14px;
+  }
+  .ep-actions {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ep-btn {
+    width: 100%;
+  }
+  .ep-grid-img {
+    gap: 12px;
+  }
+  .ep-modal-card {
+    max-width: 85%;
+  }
+}
+
+/* Mobile screens (400px - 480px) */
+@media (max-width: 480px) {
+  .ep-wrap {
+    margin: 16px auto;
+    padding: 0 8px;
+  }
+  .ep-card {
+    padding: 16px;
+    border-radius: 12px;
+  }
+  .ep-title {
+    font-size: 20px;
+    padding-bottom: 12px;
+  }
+  .ep-label {
+    font-size: 13px;
+    margin: 12px 0 4px 0;
+  }
+  .ep-hint {
+    font-size: 11px;
+  }
+  .ep-input,
+  .ep-textarea,
+  .ep-select {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  .ep-imgbox {
+    width: 110px;
+    height: 110px;
+  }
+  .ep-file-btn {
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+  .ep-file-hint {
+    font-size: 11px;
+  }
+  .ep-actions {
+    margin-top: 20px;
+    gap: 10px;
+  }
+  .ep-btn {
+    padding: 11px 18px;
+    font-size: 14px;
+  }
+  .ep-modal-card {
+    min-width: 280px;
+    max-width: 90%;
+    padding: 16px 18px;
+  }
+  .ep-modal-title {
+    font-size: 16px;
+  }
+  .ep-modal-text {
+    font-size: 14px;
+  }
+  .ep-modal-btn {
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+}
+
+/* Extra small screens (< 400px) */
+@media (max-width: 400px) {
+  .ep-wrap {
+    margin: 12px auto;
+  }
+  .ep-card {
+    padding: 14px;
+  }
+  .ep-title {
+    font-size: 18px;
+  }
+  .ep-imgbox {
+    width: 100px;
+    height: 100px;
+  }
+  .ep-modal-card {
+    min-width: 260px;
   }
 }

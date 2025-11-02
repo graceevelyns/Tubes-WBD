@@ -416,3 +416,62 @@ h2 {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+@media (max-width: 400px) {
+  .container {
+    padding: 15px 10px;
+  }
+
+  h2 {
+    font-size: 20px;
+    margin-bottom: 18px;
+  }
+
+  .store-header {
+    padding: 14px;
+  }
+
+  .store-logo {
+    width: 60px;
+    height: 60px;
+  }
+
+  .store-name {
+    font-size: 17px;
+  }
+
+  .store-desc {
+    font-size: 12px;
+  }
+
+  .filter-bar {
+    padding: 14px;
+  }
+
+  .product-list {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .product-image-wrapper {
+    height: 200px;
+  }
+
+  .product-content {
+    padding: 10px;
+  }
+
+  .product-name {
+    font-size: 13px;
+    min-height: 36px;
+  }
+
+  .product-price {
+    font-size: 14px;
+  }
+
+  .detail-button {
+    padding: 7px;
+    font-size: 12px;
+  }
+}

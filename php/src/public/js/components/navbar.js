@@ -36,6 +36,39 @@
       if (e.target && e.target.matches('a[role="menuitem"]')) closeMenu();
     });
   }
+
+  const btnSellerMobile = document.querySelector("#nb-menu-btn-mobile");
+  const menuSellerMobile = document.querySelector("#nb-seller-menu-mobile");
+
+  if (btnSellerMobile && menuSellerMobile) {
+    const openMenuSellerMobile = () => {
+      btnSellerMobile.setAttribute("aria-expanded", "true");
+      menuSellerMobile.classList.add("nb-show");
+    };
+    const closeMenuSellerMobile = () => {
+      btnSellerMobile.setAttribute("aria-expanded", "false");
+      menuSellerMobile.classList.remove("nb-show");
+    };
+    const isOpenSellerMobile = () => btnSellerMobile.getAttribute("aria-expanded") === "true";
+
+    btnSellerMobile.addEventListener("click", (e) => {
+      e.stopPropagation();
+      isOpenSellerMobile() ? closeMenuSellerMobile() : openMenuSellerMobile();
+    });
+    btnSellerMobile.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        isOpenSellerMobile() ? closeMenuSellerMobile() : openMenuSellerMobile();
+      }
+      if (e.key === "Escape") closeMenuSellerMobile();
+    });
+    document.addEventListener("click", (e) => {
+      if (!menuSellerMobile.contains(e.target) && !btnSellerMobile.contains(e.target)) closeMenuSellerMobile();
+    });
+    menuSellerMobile.addEventListener("click", (e) => {
+      if (e.target && e.target.matches('a[role="menuitem"]')) closeMenuSellerMobile();
+    });
+  }
 })();
 
 window.handleLogout = async function (event) {

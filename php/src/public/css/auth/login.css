@@ -88,3 +88,57 @@ button:hover {
 .register-link a:hover {
   text-decoration: underline;
 }
+
+@media (max-width: 768px) {
+  .login-card {
+    width: 300px;
+    padding: 32px;
+  }
+
+  .logo img {
+    width: 150px;
+  }
+
+  h2 {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  body {
+    background-size: cover;
+    background-position: center;
+  }
+
+  .login-card {
+    width: 90%;
+    max-width: 340px;
+    padding: 24px;
+    margin: 20px;
+  }
+
+  .logo img {
+    width: 130px;
+    margin-bottom: 10px;
+  }
+
+  h2 {
+    font-size: 15px;
+    margin-bottom: 16px;
+  }
+
+  input {
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+
+  button {
+    padding: 9px;
+    font-size: 14px;
+  }
+
+  .register-link {
+    font-size: 13px;
+    margin-top: 14px;
+  }
+}

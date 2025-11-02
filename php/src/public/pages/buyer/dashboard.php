@@ -51,6 +51,18 @@ $total_pages = max(1, (int) ceil($total / $per_page));
   <div class="container">
     <h2>Semua Produk</h2>
 
+    <button class="filter-toggle-btn" id="filter-toggle-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="4" y1="6" x2="20" y2="6"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="18" x2="20" y2="18"></line>
+        <circle cx="9" cy="6" r="2" fill="white"></circle>
+        <circle cx="15" cy="12" r="2" fill="white"></circle>
+        <circle cx="9" cy="18" r="2" fill="white"></circle>
+      </svg>
+      Filter & Cari
+    </button>
+
     <div class="filter-bar">
       <input type="text" id="search-input" placeholder="Cari di Nimonspedia" />
       <select id="category-select">
@@ -85,6 +97,43 @@ $total_pages = max(1, (int) ceil($total / $per_page));
       'choices' => [4, 8, 12, 16]
     ]);
     ?>
+  </div>
+
+  <div class="filter-modal" id="filter-modal">
+    <div class="filter-modal-content">
+      <div class="filter-modal-header">
+        <h3>Filter & Cari Produk</h3>
+        <button class="filter-modal-close" id="filter-modal-close">&times;</button>
+      </div>
+      <div class="filter-modal-body">
+        <div class="filter-bar">
+          <input type="text" id="search-input-mobile" placeholder="Cari di Nimonspedia" />
+          <select id="category-select-mobile">
+            <option value="">Semua Kategori</option>
+            <?php foreach ($categories as $c): ?>
+              <option value="<?= htmlspecialchars($c['category_id']) ?>">
+                <?= htmlspecialchars($c['name']) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+          <input type="number" id="min-price-mobile" placeholder="Harga minimum" min="0" />
+          <input type="number" id="max-price-mobile" placeholder="Harga maksimum" min="0" />
+          <select id="sort-select-mobile">
+            <option value="stock_desc">Stok Terbanyak</option>
+            <option value="newest">Terbaru</option>
+            <option value="oldest">Terlama</option>
+            <option value="name_asc">Nama A-Z</option>
+            <option value="name_desc">Nama Z-A</option>
+            <option value="price_asc">Harga Terendah</option>
+            <option value="price_desc">Harga Tertinggi</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-modal-footer">
+        <button class="filter-reset-btn" id="filter-reset-btn">Reset</button>
+        <button class="filter-apply-btn" id="filter-apply-btn">Terapkan</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="/js/buyer/dashboard.js"></script>

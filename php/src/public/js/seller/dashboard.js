@@ -98,4 +98,72 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     xhr.send(formData);
   });
+
+  const exportBtn = document.getElementById("export-csv-btn");
+  if (exportBtn) {
+    exportBtn.addEventListener("click", function() {
+      const originalText = this.innerHTML;
+
+      this.disabled = true;
+      this.innerHTML = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" opacity="0.25"></circle>
+          <path d="M12 2 A10 10 0 0 1 22 12" stroke-linecap="round">
+            <animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/>
+          </path>
+        </svg>
+        Generating CSV...
+      `;
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", "/api/export.php?action=exportPerformanceCSV", true);
+
+      xhr.onload = function() {
+        if (xhr.status === 200) {
+          try {
+            const data = JSON.parse(xhr.responseText);
+            if (data.success) {
+              const csvContent = atob(data.data.csv_data);
+              const filename = data.data.filename;
+
+              const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+              const link = document.createElement("a");
+
+              if (navigator.msSaveBlob) {
+                navigator.msSaveBlob(blob, filename);
+              } else {
+                link.href = URL.createObjectURL(blob);
+                link.download = filename;
+                link.style.display = "none";
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+              }
+
+              alert("CSV berhasil didownload!");
+            } else {
+              alert(data.error || "Gagal mengekspor data.");
+            }
+          } catch (e) {
+            console.error("Parse error:", e);
+            alert("Terjadi kesalahan saat memproses data.");
+          }
+        } else {
+          alert("Gagal mengambil data. Status: " + xhr.status);
+        }
+      };
+
+      xhr.onerror = function() {
+        console.error("Network error:", xhr.statusText);
+        alert("Terjadi kesalahan jaringan.");
+      };
+
+      xhr.onloadend = function() {
+        exportBtn.disabled = false;
+        exportBtn.innerHTML = originalText;
+      };
+
+      xhr.send();
+    });
+  }
 });

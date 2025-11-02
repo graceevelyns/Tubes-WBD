@@ -347,3 +347,64 @@ body {
     align-items: stretch;
   }
 }
+
+@media (max-width: 400px) {
+  .pf-container {
+    padding: 0 10px 20px;
+    margin: 40px auto;
+  }
+
+  .pf-card,
+  .pf-sidecard {
+    padding: 16px;
+  }
+
+  .pf-title {
+    font-size: 18px;
+  }
+
+  .pf-subtitle {
+    font-size: 13px;
+  }
+
+  .pf-input,
+  .pf-textarea {
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+
+  .pf-btn {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+
+  .pf-avatar {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    flex: 0 0 42px;
+    font-size: 20px;
+  }
+
+  .pf-side-name {
+    font-size: 14px;
+  }
+
+  .pf-side-role {
+    font-size: 11px;
+  }
+
+  .pf-info-item {
+    padding: 9px 11px;
+  }
+
+  .pf-modal-box {
+    width: min(95vw, 420px);
+    padding: 14px;
+  }
+
+  .pf-modal-title {
+    font-size: 16px;
+  }
+}

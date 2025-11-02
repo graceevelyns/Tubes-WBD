@@ -172,30 +172,34 @@ document.addEventListener("DOMContentLoaded", () => {
               const stockStatus = p.stock > 10 ? 'Tersedia' : (p.stock > 0 ? 'Menipis' : 'Habis');
               const statusClass = stockStatus.toLowerCase();
               
-              tableHTML += `
+                tableHTML += `
                 <tr>
                   <td>
-                    <img 
-                      src="${p.main_image_path}" 
-                      alt="${p.product_name}"
-                      class="product-thumbnail"
-                    />
+                  <img 
+                    src="${p.main_image_path}" 
+                    alt="${p.product_name}"
+                    class="product-thumbnail"
+                  />
                   </td>
-                  <td class="product-name">${p.product_name}</td>
-                  <td>${p.category_name || '-'}</td>
+                  <td class="product-name" title="${p.product_name}">
+                  ${p.product_name.length > 30 ? p.product_name.substring(0, 30) + '...' : p.product_name}
+                  </td>
+                  <td title="${p.category_name || '-'}">
+                  ${p.category_name && p.category_name.length > 20 ? p.category_name.substring(0, 20) + '...' : (p.category_name || '-')}
+                  </td>
                   <td class="product-price">Rp${Number(p.price).toLocaleString('id-ID')}</td>
                   <td class="product-stock">${p.stock}</td>
                   <td>
-                    <span class="status-badge status-${statusClass}">
-                      ${stockStatus}
-                    </span>
+                  <span class="status-badge status-${statusClass}">
+                    ${stockStatus}
+                  </span>
                   </td>
                   <td class="action-buttons">
-                    <button class="btn-edit" onclick="editProduct(${p.product_id})">Ubah</button>
-                    <button class="btn-delete" onclick="deleteProduct(${p.product_id})">Hapus</button>
+                  <button class="btn-edit" onclick="editProduct(${p.product_id})">Ubah</button>
+                  <button class="btn-delete" onclick="deleteProduct(${p.product_id})">Hapus</button>
                   </td>
                 </tr>
-              `;
+                `;
             });
 
             tableHTML += `

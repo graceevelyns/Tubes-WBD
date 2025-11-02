@@ -89,3 +89,35 @@
     padding: 5px 8px;
   }
 }
+
+@media (max-width: 400px) {
+  .pg-wrap {
+    gap: 4px;
+    margin: 14px 0 6px;
+  }
+
+  .pg-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+
+  .pg-dots {
+    font-size: 16px;
+    padding: 0 6px;
+  }
+
+  .pg-select-wrap {
+    margin-left: 6px;
+  }
+
+  .pg-select {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+
+  .pg-btn img {
+    height: 12px;
+    width: 12px;
+  }
+}
