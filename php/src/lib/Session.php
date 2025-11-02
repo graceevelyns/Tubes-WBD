@@ -28,10 +28,7 @@ function require_login(): void
     header('Pragma: no-cache');
     header('Expires: 0');
     if (!is_logged_in()) {
-        http_response_code(401);
-        echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<title>Unauthorized</title></head><body style="margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#fff">'
-            . '<img src="/assets/unauthorized.svg" alt="Unauthorized" style="max-width:90vw;max-height:90vh;object-fit:contain"></body></html>';
+        header('Location: /pages/auth/login.html');
         exit;
     }
 
@@ -51,10 +48,7 @@ function require_login(): void
                     setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
                 }
                 session_destroy();
-                http_response_code(401);
-                echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-                    . '<title>Unauthorized</title></head><body style="margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#fff">'
-                    . '<img src="/assets/unauthorized.svg" alt="Unauthorized" style="max-width:90vw;max-height:90vh;object-fit:contain"></body></html>';
+                header('Location: /pages/auth/login.html');
                 exit;
             }
         }

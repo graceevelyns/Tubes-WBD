@@ -63,6 +63,7 @@ require_role('BUYER');
 
     <div id="toast" class="toast"></div>
 
+    <script src="..\..\js\components\navbar.js"></script>
     <script src="..\..\js\buyer\orderdetail.js"></script>
 </body>
 </html>

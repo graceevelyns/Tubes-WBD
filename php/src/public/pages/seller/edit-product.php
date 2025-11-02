@@ -63,11 +63,10 @@ $cats = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = F
                     placeholder="Masukkan nama produk" value="<?= htmlspecialchars($product['product_name'] ?? '') ?>">
             </label>
 
-            <label class="ep-label">Deskripsi Produk <span class="ep-hint">(max 1000 karakter)</span>
-                <div id="ep-desc-editor" class="ep-editor" aria-label="Deskripsi produk"></div>
-                <input type="hidden" name="description" id="ep-desc-hidden"
-                    value='<?= htmlspecialchars($product["description"] ?? "", ENT_QUOTES) ?>' />
-            </label>
+            <div class="ep-label">Deskripsi Produk <span class="ep-hint">(max 1000 karakter)</span></div>
+            <div id="ep-desc-editor" class="ep-editor" aria-label="Deskripsi produk"></div>
+            <input type="hidden" name="description" id="ep-desc-hidden"
+                value='<?= htmlspecialchars($product["description"] ?? "", ENT_QUOTES) ?>' />
 
             <label class="ep-label">Kategori
                 <div class="ep-select-wrap">
@@ -84,12 +83,12 @@ $cats = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = F
             </label>
 
             <label class="ep-label">Harga <span class="ep-hint">(min Rp1000)</span>
-                <input class="ep-input" type="text" inputmode="numeric" min="1000" name="price" required
+                <input class="ep-input" type="text" inputmode="numeric" min="1000" max="2147483647" name="price" required
                     placeholder="contoh: 12500000" value="<?= (int) $product['price'] ?>">
             </label>
 
-            <label class="ep-label">Stok
-                <input class="ep-input" type="number" min="0" step="1" name="stock" required placeholder="contoh: 20"
+            <label class="ep-label">Stok <span class="ep-hint">(min 0)</span>
+                <input class="ep-input" type="number" min="0" max="2147483647" step="1" name="stock" required placeholder="contoh: 20"
                     value="<?= (int) $product['stock'] ?>">
             </label>
 
@@ -133,6 +132,7 @@ $cats = $pdo->query("SELECT category_id, name FROM category WHERE is_deleted = F
     </div>
 
     <?php include __DIR__ . '/../../components/toaster.php'; ?>
+    <script src="/js/components/navbar.js"></script>
     <script src="/js/components/toaster.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
     <script src="/js/seller/edit-product.js"></script>
