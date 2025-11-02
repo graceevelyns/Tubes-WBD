@@ -116,7 +116,11 @@ try {
             $stmt->execute([$user_id, $product_id, $quantity]);
         }
 
-        return Response::json(['success' => true, 'message' => 'Item added to cart']);
+        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM cart_item WHERE buyer_id = ? AND is_deleted = FALSE");
+        $countStmt->execute([$user_id]);
+        $cart_count = (int) $countStmt->fetchColumn();
+
+        return Response::json(['success' => true, 'message' => 'Item added to cart', 'cart_count' => $cart_count]);
     }
 
     if ($action === 'updateQuantity' && $method === 'PUT') {

@@ -58,20 +58,22 @@
         if (res.success) {
           Toaster.success("Berhasil ditambahkan ke keranjang");
 
+          const cartCount = res.cart_count || 0;
           const cartLinks = document.querySelectorAll(".nb-cart");
           cartLinks.forEach(link => {
             let badge = link.querySelector(".nb-cart-badge");
-            if (!badge) {
-              badge = document.createElement("span");
-              badge.className = "nb-cart-badge";
-              badge.setAttribute("aria-label", "items in cart");
-              link.appendChild(badge);
+            if (cartCount > 0) {
+              if (!badge) {
+                badge = document.createElement("span");
+                badge.className = "nb-cart-badge";
+                badge.setAttribute("aria-label", "items in cart");
+                link.appendChild(badge);
+              }
+              badge.textContent = cartCount;
+              badge.style.display = "inline-block";
+            } else if (badge) {
+              badge.style.display = "none";
             }
-
-            const currentCount = parseInt(badge.textContent || "0", 10);
-            const newCount = currentCount + qty;
-            badge.textContent = newCount;
-            badge.style.display = newCount > 0 ? "inline-block" : "none";
           });
         } else {
           Toaster.error(res.error || res.message || "Gagal menambahkan ke keranjang");

@@ -1,16 +1,25 @@
 const API_BASE = '/api/cart.php';
 
 let cartData = { vendors: [] };
+let deleteItemCallback = null;
 
 function formatCurrency(amount) {
   return `Rp${amount.toLocaleString('id-ID')}`;
 }
 
-function showToast(message, type = 'success') {
-  const toast = document.getElementById('toast');
-  toast.textContent = message;
-  toast.className = `toast ${type} show`;
-  setTimeout(() => toast.classList.remove('show'), 3000);
+function showDeleteModal(itemName, onConfirm) {
+  const modal = document.getElementById('delete-modal');
+  const modalText = modal.querySelector('.modal-text');
+  modalText.textContent = `Apakah Anda yakin ingin menghapus "${itemName}" dari keranjang?`;
+
+  deleteItemCallback = onConfirm;
+  modal.style.display = 'flex';
+}
+
+function hideDeleteModal() {
+  const modal = document.getElementById('delete-modal');
+  modal.style.display = 'none';
+  deleteItemCallback = null;
 }
 
 async function fetchCart() {
@@ -23,11 +32,11 @@ async function fetchCart() {
       updateCartBadge();
       renderCart();
     } else {
-      showToast(data.error || 'Gagal memuat keranjang', 'error');
+      window.Toaster?.error(data.error || 'Gagal memuat keranjang');
     }
   } catch (err) {
     console.error(err);
-    showToast('Terjadi kesalahan saat memuat keranjang', 'error');
+    window.Toaster?.error('Terjadi kesalahan saat memuat keranjang');
   }
 }
 
@@ -42,7 +51,7 @@ async function updateCartQuantity(productId, quantity) {
     if (!data.success) throw new Error(data.error);
   } catch (err) {
     console.error(err);
-    showToast('Gagal memperbarui jumlah', 'error');
+    window.Toaster?.error('Gagal memperbarui jumlah');
   }
 }
 
@@ -57,7 +66,7 @@ async function removeCartItem(productId) {
     if (!data.success) throw new Error(data.error);
   } catch (err) {
     console.error(err);
-    showToast('Gagal menghapus item', 'error');
+    window.Toaster?.error('Gagal menghapus item');
   }
 }
 
@@ -110,14 +119,15 @@ function createCartItem(item, vendorId) {
   checkboxContainer.appendChild(checkbox);
 
   itemDiv.querySelector('[data-action="delete"]').addEventListener('click', async () => {
-    if (confirm(`Hapus "${item.name}" dari keranjang?`)) {
+    showDeleteModal(item.name, async () => {
       const deleteBtn = itemDiv.querySelector('[data-action="delete"]');
       deleteBtn.disabled = true;
       deleteBtn.style.opacity = '0.5';
 
       await removeCartItem(item.id);
       removeItem(vendorId, item.id);
-    }
+      hideDeleteModal();
+    });
   });
 
   itemDiv.querySelector('[data-action="decrease"]').addEventListener('click', async (e) => {
@@ -269,7 +279,7 @@ function removeItem(vendorId, itemId) {
   if (!vendor) return;
   vendor.items = vendor.items.filter(i => i.id !== itemId);
   cartData.vendors = cartData.vendors.filter(v => v.items.length > 0);
-  showToast('Item dihapus dari keranjang', 'success');
+  window.Toaster?.success('Item dihapus dari keranjang');
 
   updateCartBadge();
 
@@ -313,7 +323,7 @@ async function handleCheckout() {
   });
 
   if (selectedItems.length === 0) {
-    return showToast('Pilih item yang ingin di-checkout', 'error');
+    return window.Toaster?.error('Pilih item yang ingin di-checkout');
   }
 
   sessionStorage.setItem('checkoutItems', JSON.stringify(selectedItems));
@@ -321,6 +331,13 @@ async function handleCheckout() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  fetchCart(); 
+  fetchCart();
   document.getElementById('checkout-btn').addEventListener('click', handleCheckout);
+
+  document.getElementById('delete-cancel').addEventListener('click', hideDeleteModal);
+  document.getElementById('delete-confirm').addEventListener('click', () => {
+    if (deleteItemCallback) {
+      deleteItemCallback();
+    }
+  });
 });

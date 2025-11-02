@@ -60,7 +60,7 @@ if ($action === 'login' && $method === 'POST') {
                     $balanceStmt = $pdo->prepare("SELECT balance FROM users WHERE user_id = ? and is_deleted = FALSE");
                     $balanceStmt->execute([$user['user_id']]);
                     $_SESSION['balance'] = (int) $balanceStmt->fetchColumn();
-                    $cartStmt = $pdo->prepare("SELECT COALESCE(SUM(quantity), 0) FROM cart_item WHERE buyer_id = ? and is_deleted = FALSE");
+                    $cartStmt = $pdo->prepare("SELECT COUNT(*) FROM cart_item WHERE buyer_id = ? and is_deleted = FALSE");
                     $cartStmt->execute([$user['user_id']]);
                     $_SESSION['cart_count'] = (int) $cartStmt->fetchColumn();
                 } else if ($user['role'] === 'SELLER') {
@@ -137,7 +137,7 @@ if ($action === 'register' && $method === 'POST' && in_array($roleParam, ['buyer
             $balanceStmt = $pdo->prepare("SELECT balance FROM users WHERE user_id = ? and is_deleted = FALSE");
             $balanceStmt->execute([$user['user_id']]);
             $_SESSION['balance'] = (int) $balanceStmt->fetchColumn();
-            $cartStmt = $pdo->prepare("SELECT COALESCE(SUM(quantity), 0) FROM cart_item WHERE buyer_id = ? and is_deleted = FALSE");
+            $cartStmt = $pdo->prepare("SELECT COUNT(*) FROM cart_item WHERE buyer_id = ? and is_deleted = FALSE");
             $cartStmt->execute([$user['user_id']]);
             $_SESSION['cart_count'] = (int) $cartStmt->fetchColumn();
         } else if ($user['role'] === 'SELLER') {

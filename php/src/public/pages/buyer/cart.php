@@ -17,6 +17,7 @@ $user_id = $_SESSION['user_id'];
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/buyer/cart.css">
   <link rel="stylesheet" href="/css/components/navbar.css">
+  <link rel="stylesheet" href="/css/components/toaster.css">
 </head>
 
 <body>
@@ -34,18 +35,28 @@ $user_id = $_SESSION['user_id'];
         <span class="summary-label">Total Barang</span>
         <span id="total-items" class="summary-value">0</span>
       </div>
-      
+
       <div class="summary-row total-row">
         <span class="summary-total-label">Total Harga</span>
         <span id="total-price" class="summary-total-price">Rp0</span>
       </div>
-      
+
       <button id="checkout-btn" class="checkout-button">Checkout</button>
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="delete-modal" class="modal">
+    <div class="modal-content">
+      <h3 class="modal-title">Konfirmasi Hapus</h3>
+      <p class="modal-text">Apakah Anda yakin ingin menghapus item ini dari keranjang?</p>
+      <div class="modal-actions">
+        <button id="delete-cancel" class="modal-btn modal-btn-secondary">Batal</button>
+        <button id="delete-confirm" class="modal-btn modal-btn-danger">Hapus</button>
+      </div>
+    </div>
+  </div>
 
+  <script src="../../js/components/toaster.js"></script>
   <script type="module" src="../../js/buyer/cart.js"></script>
   <script src="../../js/components/navbar.js"></script>
 </body>
