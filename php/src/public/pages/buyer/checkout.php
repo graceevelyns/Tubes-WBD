@@ -126,6 +126,21 @@ header('Content-Type: text/html; charset=utf-8');
         </div>
     </div>
 
+    <div id="address-modal" class="modal">
+        <div class="modal-content address-modal-content">
+            <h2>Ubah Alamat Pengiriman</h2>
+            <div class="address-form">
+                <label for="new-address">Alamat Lengkap</label>
+                <textarea id="new-address" rows="4" placeholder="Masukkan alamat pengiriman lengkap"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button id="cancel-address" class="modal-button modal-cancel">Batal</button>
+                <button id="save-address" class="modal-button modal-save">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/components/navbar.js"></script>
     <script src="/js/components/toaster.js"></script>
     <script src="/js/buyer/checkout.js"></script>
 </body>
