@@ -18,6 +18,7 @@ function hideModal() {
 async function fetchCartItems() {
     try {
         const response = await fetch('/api/cart.php?action=getCart');
+        
         const data = await response.json();
         
         if (data.success) {
@@ -62,22 +63,43 @@ function createStoreCard(store) {
     }).join('');
     
     card.innerHTML = `
-        <p class="vendor-name">${store.store_name}</p>
+        <p class="vendor-name">${store.name}</p>
         ${itemsHTML}
     `;
     
     return card;
 }
 
-function renderStores(stores) {
+function renderStores(stores, checkoutItems) {
     const container = document.getElementById('orders-container');
     container.innerHTML = '';
-    stores.forEach(store => {
+    
+    const filteredStores = stores.map(store => {
+        const filteredItems = store.items.filter(item => {
+            const checkoutItem = checkoutItems.find(ci => ci.product_id === item.id);
+            if (checkoutItem) {
+                item.quantity = checkoutItem.quantity;
+                item.selected = true;
+                item.cart_item_id = checkoutItem.cart_item_id;
+                return true;
+            }
+            return false;
+        });
+        
+        return {
+            ...store,
+            items: filteredItems
+        };
+    }).filter(store => store.items.length > 0); 
+    
+    filteredStores.forEach(store => {
         container.appendChild(createStoreCard(store));
     });
     
-    const total = calculateTotal(stores);
+    const total = calculateTotal(filteredStores);
     document.getElementById('total-amount').textContent = formatCurrency(total);
+    
+    return filteredStores; 
 }
 
 async function processCheckout(shippingAddress, cartData) {
@@ -132,6 +154,7 @@ async function handleConfirmPayment() {
         const result = await processCheckout(shippingAddress, cartData);
         
         cartData = [];
+        sessionStorage.removeItem('checkoutItems');
         const container = document.getElementById('orders-container');
         container.innerHTML = '';
         document.getElementById('total-amount').textContent = formatCurrency(0);
@@ -163,9 +186,11 @@ function handleModalClose() {
 document.addEventListener('DOMContentLoaded', async () => {
     try {
         const stores = await fetchCartItems();
-        if (stores && stores.length > 0) {
-            cartData = stores;
-            renderStores(stores);
+        const checkoutItems = JSON.parse(sessionStorage.getItem('checkoutItems') || '[]');
+        
+        if (stores && stores.length > 0 && checkoutItems.length > 0) {
+            cartData = renderStores(stores, checkoutItems);
+
         } else {
             Toaster.error('Tidak ada item untuk checkout');
             setTimeout(() => {
