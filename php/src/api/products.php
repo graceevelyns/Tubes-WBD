@@ -311,11 +311,16 @@ if ($action === 'updateProduct' && $method === 'POST') {
             ");
             $updateStmt->execute([$product_name, $description, $price, $stock, $image_path, $product_id]);
 
-            $deleteStmt = $pdo->prepare("UPDATE category_item SET is_deleted = TRUE WHERE product_id = ?");
-            $deleteStmt->execute([$product_id]);
+            $softDel = $pdo->prepare("UPDATE category_item SET is_deleted = TRUE WHERE product_id = ? AND category_id <> ?");
+            $softDel->execute([$product_id, $category_id]);
 
-            $insertStmt = $pdo->prepare("INSERT INTO category_item (product_id, category_id) VALUES (?, ?)");
-            $insertStmt->execute([$product_id, $category_id]);
+            $update_or_insert = $pdo->prepare(
+                "INSERT INTO category_item (product_id, category_id, is_deleted)
+                 VALUES (?, ?, FALSE)
+                 ON CONFLICT (product_id, category_id)
+                 DO UPDATE SET is_deleted = EXCLUDED.is_deleted"
+            );
+            $update_or_insert->execute([$product_id, $category_id]);
 
             $pdo->commit();
 
