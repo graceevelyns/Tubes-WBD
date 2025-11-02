@@ -18,6 +18,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
+
+        const submitButton = form.querySelector('button[type="submit"]');
+        const originalText = submitButton.textContent;
+
         if (document.getElementById("password").value !== document.getElementById("password_confirm").value) {
             errorMsg.textContent = "Password dan konfirmasi password tidak sesuai.";
             return;
@@ -41,9 +45,15 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const passwordRaw = document.getElementById("password").value;
-        const passwordSha = await hashPassword(passwordRaw);
-        const role = document.querySelector('input[name="role"]:checked').value;
+        // Disable button and show loading
+        submitButton.disabled = true;
+        submitButton.textContent = "Memproses...";
+        errorMsg.textContent = "";
+
+        try {
+            const passwordRaw = document.getElementById("password").value;
+            const passwordSha = await hashPassword(passwordRaw);
+            const role = document.querySelector('input[name="role"]:checked').value;
 
         if (role.toUpperCase() === "SELLER") {
             const payload = {
@@ -68,20 +78,33 @@ document.addEventListener("DOMContentLoaded", () => {
                         const data = JSON.parse(xhr.responseText);
                         console.log("Data:", data);
                         if (xhr.status === 200 && data.success) {
-                            location.href = "/auth/login";
+                            submitButton.textContent = "Loading..";
+                            setTimeout(() => {
+                                if (data.role === "SELLER") {
+                                    location.href = "/pages/seller/dashboard.php";
+                                } else {
+                                    location.href = "/pages/buyer/dashboard.php";
+                                }
+                            }, 500);
                         } else {
                             errorMsg.textContent = data.error || "Register gagal.";
+                            submitButton.disabled = false;
+                            submitButton.textContent = originalText;
                         }
                     }
                 };
 
                 xhr.onerror = function () {
                     errorMsg.textContent = "Server error!";
+                    submitButton.disabled = false;
+                    submitButton.textContent = originalText;
                 };
 
                 xhr.send(JSON.stringify(payload));
             } catch (_) {
                 errorMsg.textContent = "Server error!";
+                submitButton.disabled = false;
+                submitButton.textContent = originalText;
             }
         } else {
             const payload = {
@@ -104,27 +127,39 @@ document.addEventListener("DOMContentLoaded", () => {
                         const data = JSON.parse(xhr.responseText);
                         console.log("Data:", data);
                         if (xhr.status === 200 && data.success) {
-                            if (data.role === "SELLER") {
-                                location.href = "/pages/seller/dashboard.php";
-                            } else {
-                                location.href = "/pages/buyer/dashboard.php";
-                            }
+                            submitButton.textContent = "Loading..";
+                            setTimeout(() => {
+                                if (data.role === "SELLER") {
+                                    location.href = "/pages/seller/dashboard.php";
+                                } else {
+                                    location.href = "/pages/buyer/dashboard.php";
+                                }
+                            }, 500);
                         } else {
                             errorMsg.textContent = data.error || "Register gagal.";
+                            submitButton.disabled = false;
+                            submitButton.textContent = originalText;
                         }
                     }
                 };
 
                 xhr.onerror = function () {
                     errorMsg.textContent = "Server error!";
+                    submitButton.disabled = false;
+                    submitButton.textContent = originalText;
                 };
 
                 xhr.send(JSON.stringify(payload));
             } catch (_) {
                 errorMsg.textContent = "Server error!";
+                submitButton.disabled = false;
+                submitButton.textContent = originalText;
             }
         }
-
-
+        } catch (error) {
+            errorMsg.textContent = "Terjadi kesalahan. Silakan coba lagi.";
+            submitButton.disabled = false;
+            submitButton.textContent = originalText;
+        }
     });
 });

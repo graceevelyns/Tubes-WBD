@@ -94,8 +94,14 @@ input:focus, textarea:focus{border-color:#cbd5e1; box-shadow:0 0 0 3px rgba(76,1
   grid-column:1 / -1;
   background:var(--green); color:white; font-weight:700;
   border:none; border-radius:10px; padding:12px; cursor:pointer;
+  transition: all 0.2s;
 }
 .submit:hover{background:var(--green-hover)}
+.submit:disabled{
+  background: #9e9e9e;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
 
 @media (max-width: 900px){
   .register-layout{grid-template-columns:1fr}
