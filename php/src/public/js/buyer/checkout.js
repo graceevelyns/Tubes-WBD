@@ -1,5 +1,7 @@
 let checkoutItems = [];
 let cartData = null;
+let totalAmountGlobal = 0;
+let currentBalanceGlobal = 0;
 
 function formatCurrency(amount) {
     return `Rp${amount.toLocaleString('id-ID')}`;
@@ -78,7 +80,7 @@ function createStoreCard(store) {
 function renderStores(stores, checkoutItems) {
     const container = document.getElementById('orders-container');
     container.innerHTML = '';
-    
+
     const filteredStores = stores.map(store => {
         const filteredItems = store.items.filter(item => {
             const checkoutItem = checkoutItems.find(ci => ci.product_id === item.id);
@@ -90,21 +92,34 @@ function renderStores(stores, checkoutItems) {
             }
             return false;
         });
-        
+
         return {
             ...store,
             items: filteredItems
         };
-    }).filter(store => store.items.length > 0); 
-    
+    }).filter(store => store.items.length > 0);
+
     filteredStores.forEach(store => {
         container.appendChild(createStoreCard(store));
     });
-    
+
     const total = calculateTotal(filteredStores);
+    const balance = document.getElementById('current-balance').value;
     document.getElementById('total-amount').textContent = formatCurrency(total);
-    
-    return filteredStores; 
+    document.getElementById('remaining-balance').textContent = formatCurrency(balance - total);
+    totalAmountGlobal = total;
+    currentBalanceGlobal = balance;
+
+    const hiddenTopup = document.getElementById('hidden-topup');
+    const confirmButton = document.getElementById('confirm-button');
+    if (total > balance) {
+        hiddenTopup.style.display = 'flex';
+        confirmButton.disabled = true;
+    } else {
+        hiddenTopup.style.display = 'none';
+        confirmButton.disabled = false;
+    }
+    return filteredStores;
 }
 
 async function processCheckout(shippingAddress, cartData) {
@@ -143,8 +158,12 @@ async function processCheckout(shippingAddress, cartData) {
 }
 
 async function handleConfirmPayment() {
-    const button = document.getElementById('confirm-button');
     const shippingAddress = document.getElementById('shipping-address').textContent;
+
+    if (totalAmountGlobal > currentBalanceGlobal) {
+        Toaster.error('Saldo tidak mencukupi untuk melakukan checkout');
+        return;
+    }
 
     if (!cartData || cartData.length === 0) {
         cartData = [];
@@ -157,7 +176,18 @@ async function handleConfirmPayment() {
         return;
     }
 
+    // Show confirmation modal
+    const confirmModal = document.getElementById('confirm-checkout-modal');
+    confirmModal.classList.add('show');
+}
+
+async function proceedCheckout() {
+    const button = document.getElementById('confirm-button');
+    const shippingAddress = document.getElementById('shipping-address').textContent;
+    const confirmModal = document.getElementById('confirm-checkout-modal');
+
     try {
+        confirmModal.classList.remove('show');
         button.disabled = true;
         button.textContent = 'Memproses...';
 
@@ -213,6 +243,24 @@ function handleModalClose() {
     Toaster.success('Pesanan berhasil dibuat');
 }
 
+function openTopupModal() {
+    const topupModal = document.getElementById('topup-modal');
+    const topupError = document.getElementById('topup-error');
+    const topupAmount = document.getElementById('topup-amount');
+
+    topupError.textContent = '';
+    topupAmount.value = '';
+    topupModal.setAttribute('aria-hidden', 'false');
+    setTimeout(() => topupAmount.focus(), 0);
+}
+
+function closeTopupModal() {
+    const topupModal = document.getElementById('topup-modal');
+    topupModal.setAttribute('aria-hidden', 'true');
+}
+
+// Top-up now uses basic form submission, no AJAX needed
+
 document.addEventListener('DOMContentLoaded', async () => {
     try {
         const stores = await fetchCartItems();
@@ -246,6 +294,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('address-modal').addEventListener('click', (e) => {
         if (e.target.id === 'address-modal') {
             handleCancelAddress();
+        }
+    });
+
+    // Top-up modal event listeners
+    document.getElementById('open-topup-btn').addEventListener('click', openTopupModal);
+    document.getElementById('cancel-topup').addEventListener('click', closeTopupModal);
+    // Form submission is handled by basic HTML form, no AJAX interception
+
+    const topupBackdrop = document.querySelector('#topup-modal .nb-modal-backdrop');
+    if (topupBackdrop) {
+        topupBackdrop.addEventListener('click', closeTopupModal);
+    }
+
+    document.addEventListener('keydown', (e) => {
+        const topupModal = document.getElementById('topup-modal');
+        if (e.key === 'Escape' && topupModal.getAttribute('aria-hidden') === 'false') {
+            closeTopupModal();
+        }
+    });
+
+    // Confirmation modal event listeners
+    document.getElementById('proceed-checkout').addEventListener('click', proceedCheckout);
+    document.getElementById('cancel-checkout').addEventListener('click', () => {
+        document.getElementById('confirm-checkout-modal').classList.remove('show');
+    });
+
+    document.getElementById('confirm-checkout-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirm-checkout-modal') {
+            document.getElementById('confirm-checkout-modal').classList.remove('show');
         }
     });
 });

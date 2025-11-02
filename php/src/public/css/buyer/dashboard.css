@@ -310,12 +310,10 @@ h2 {
   }
 }
 
-/* Filter Toggle Button for Mobile */
 .filter-toggle-btn {
   display: none;
 }
 
-/* Filter Modal for Mobile */
 .filter-modal {
   display: none;
   position: fixed;
@@ -432,12 +430,10 @@ h2 {
     margin-bottom: 20px;
   }
 
-  /* Hide full filter bar on mobile */
   .filter-bar {
     display: none;
   }
 
-  /* Show filter toggle button */
   .filter-toggle-btn {
     display: flex;
     align-items: center;
@@ -465,7 +461,6 @@ h2 {
     height: 20px;
   }
 
-  /* Show filter bar inside modal */
   .filter-modal-body .filter-bar {
     display: flex;
     flex-direction: column;

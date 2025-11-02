@@ -23,6 +23,7 @@
       <?php if (isset($_GET['error'])): ?>
         <p class="error"><?= htmlspecialchars($_GET['error']) ?></p>
       <?php endif; ?>
+      <p id="error-msg" class="error"></p>
       <p class="register-link">
         Belum punya akun? <a href="/pages/auth/register.php">Daftar</a>
       </p>

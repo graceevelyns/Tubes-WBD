@@ -43,7 +43,7 @@ function exportPerformanceCSV()
       SELECT
         COUNT(DISTINCT p.product_id) as total_products,
         COALESCE(SUM(p.stock), 0) as total_stock,
-        COUNT(CASE WHEN p.stock > 0 AND p.stock <= 10 THEN 1 END) as low_stock_products,
+        COUNT(CASE WHEN p.stock > 0 AND p.stock < 10 THEN 1 END) as low_stock_products,
         COUNT(CASE WHEN p.stock = 0 THEN 1 END) as out_of_stock_products
       FROM product p
       WHERE p.store_id = ? AND p.is_deleted = FALSE
@@ -100,7 +100,7 @@ function exportPerformanceCSV()
     $csv_data[] = ['STATISTIK UMUM'];
     $csv_data[] = ['Total Produk Unik', $stats['total_products']];
     $csv_data[] = ['Total Stok Tersedia', $stats['total_stock']];
-    $csv_data[] = ['Produk Stok Menipis (<= 10)', $stats['low_stock_products']];
+    $csv_data[] = ['Produk Stok Menipis (< 10)', $stats['low_stock_products']];
     $csv_data[] = ['Produk Habis', $stats['out_of_stock_products']];
     $csv_data[] = [];
 
@@ -120,7 +120,7 @@ function exportPerformanceCSV()
       $stock_status = 'In Stock';
       if ($product['stock'] == 0) {
         $stock_status = 'Out of Stock';
-      } elseif ($product['stock'] <= 10) {
+      } elseif ($product['stock'] < 10) {
         $stock_status = 'Low Stock';
       }
 

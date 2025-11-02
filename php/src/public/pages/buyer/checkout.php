@@ -98,9 +98,18 @@ header('Content-Type: text/html; charset=utf-8');
                 </div>
 
                 <div class="card">
+                    <input type="hidden" id="current-balance" value="<?php echo $_SESSION['balance'] ?? 0; ?>">
                     <div class="summary-row">
                         <span class="summary-label">Total Tagihan</span>
                         <span id="total-amount" class="summary-amount">Rp0</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Saldo setelah checkout</span>
+                        <span id="remaining-balance" class="summary-amount">Rp0</span>
+                    </div>
+                    <div class="summary-row" id="hidden-topup">
+                        <span class="summary-label">Saldo kurang?</span>
+                        <button type="button" id="open-topup-btn" class="topup-button">Top up disini</button>
                     </div>
                     
                     <button id="confirm-button" class="confirm-button">
@@ -140,8 +149,51 @@ header('Content-Type: text/html; charset=utf-8');
         </div>
     </div>
 
+    <div id="topup-modal" class="nb-modal" aria-hidden="true" role="dialog">
+        <div class="nb-modal-card">
+            <h3 class="nb-modal-title">Top Up Balance</h3>
+            <form id="topup-form" action="/api/users.php?action=topup" method="POST">
+                <label for="topup-amount" class="nb-modal-label">Jumlah (Rp)</label>
+                <input id="topup-amount" name="amount" type="number" min="1" step="1" placeholder="contoh: 50000" class="nb-modal-input" required>
+                <input type="hidden" name="redirect" value="/pages/buyer/checkout.php">
+                <p class="nb-modal-hint">Masukkan jumlah yang diinginkan</p>
+                <p id="topup-error" class="nb-modal-error"></p>
+                <div class="nb-modal-actions">
+                    <button type="button" class="nb-btn" id="cancel-topup">Batal</button>
+                    <button type="submit" class="nb-btn nb-primary" id="submit-topup">Top Up</button>
+                </div>
+            </form>
+        </div>
+        <button class="nb-modal-backdrop" type="button" tabindex="-1" aria-label="close"></button>
+    </div>
+
+    <div id="confirm-checkout-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-icon">
+                <img src="/assets/confirm.svg" alt="">
+            </div>
+            <h2>Konfirmasi Pembayaran</h2>
+            <p>Apakah Anda yakin ingin melanjutkan pembayaran?</p>
+            <div class="modal-actions" style="margin-top: 20px;">
+                <button id="cancel-checkout" class="modal-button modal-cancel">Batal</button>
+                <button id="proceed-checkout" class="modal-button modal-save">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/js/components/navbar.js"></script>
     <script src="/js/components/toaster.js"></script>
     <script src="/js/buyer/checkout.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('success')) {
+            Toaster.success('Top up berhasil! Saldo telah diperbarui.');
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+        if (urlParams.get('error')) {
+            Toaster.error(urlParams.get('error'));
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+    </script>
 </body>
 </html>

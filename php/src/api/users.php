@@ -14,14 +14,16 @@ if ($action === 'topup' && $method === 'POST') {
         require_role('BUYER');
 
         $amount = (int) ($_POST['amount'] ?? 0);
+        $redirect = $_POST['redirect'] ?? '/pages/buyer/dashboard.php';
+
         if ($amount <= 0) {
-            header("Location: /pages/buyer/dashboard.php?error=Jumlah harus lebih dari 0");
+            header("Location: $redirect?error=Jumlah harus lebih dari 0");
             exit;
         }
 
         $uid = (int) ($_SESSION['user_id'] ?? 0);
         if ($uid <= 0) {
-            header("Location: /pages/buyer/dashboard.php?error=Unauthorized");
+            header("Location: $redirect?error=Unauthorized");
             exit;
         }
 
@@ -32,10 +34,11 @@ if ($action === 'topup' && $method === 'POST') {
 
         $_SESSION['balance'] = $newBalance;
 
-        header("Location: /pages/buyer/dashboard.php?success=1");
+        header("Location: $redirect?success=1");
         exit;
     } catch (Throwable $e) {
-        header("Location: /pages/buyer/dashboard.php?error=" . urlencode($e->getMessage()));
+        $redirect = $_POST['redirect'] ?? '/pages/buyer/dashboard.php';
+        header("Location: $redirect?error=" . urlencode($e->getMessage()));
         exit;
     }
 }

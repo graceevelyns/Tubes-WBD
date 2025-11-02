@@ -141,18 +141,15 @@ body {
   cursor: default;
 }
 
-/* Bottom Navigation for Mobile */
 .nb-bottom-nav {
   display: none;
 }
 
-/* Tablet and Mobile Styles */
 @media (max-width: 768px) {
   body {
     padding-bottom: 70px;
   }
 
-  /* Simplify top navbar on mobile */
   .nb {
     padding: 10px 16px;
   }
@@ -161,24 +158,20 @@ body {
     height: 48px;
   }
 
-  /* Hide some elements in top nav on mobile, show in bottom nav */
   .nb-right .nb-link,
   .nb-right .nb-cart {
     display: none;
   }
 
-  /* Keep profile dropdown visible on mobile */
   .nb-right .nb-dropdown {
     display: block;
   }
 
-  /* Keep balance visible for buyers */
   .nb-right .nb-btn {
     padding: 6px 10px;
     font-size: 12px;
   }
 
-  /* Bottom Navigation Bar */
   .nb-bottom-nav {
     display: flex;
     position: fixed;
@@ -234,13 +227,11 @@ body {
     right: 8px;
   }
 
-  /* Balance button adjustments for mobile */
   .nb-right .nb-btn#nb-balance-btn {
     font-size: 11px;
     padding: 5px 8px;
   }
 
-  /* Dropdown in bottom nav */
   .nb-bottom-dropdown {
     position: relative;
   }
@@ -252,7 +243,6 @@ body {
     transform: translateX(50%);
   }
 
-  /* User icon for bottom nav */
   .nb-user-icon {
     display: inline-block;
     width: 24px;
