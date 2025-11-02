@@ -3,6 +3,7 @@ session_start();
 require_once __DIR__ . '/../lib/Bootstrap.php';
 require_once __DIR__ . '/../lib/Database.php';
 require_once __DIR__ . '/../lib/Response.php';
+require_once __DIR__ . '/../lib/Session.php';
 
 use Lib\Database;
 use Lib\Response;
@@ -10,9 +11,11 @@ use Lib\Response;
 $action = $_GET['action'] ?? ($_POST['action'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'];
 
+require_role('SELLER');
+
 if ($action === 'getDashboardStats' && $method === 'GET') {
     try {
-        $user_id = $_SESSION['user_id'] ?? 1;
+        $user_id = (int) ($_SESSION['user_id'] ?? 0);
 
         $pdo = Database::pdo();
         $stmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? AND is_deleted = FALSE");
@@ -41,7 +44,7 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
         $total_revenue = (int) $totalRevenue->fetchColumn();
 
         $balance = $pdo->prepare("SELECT balance FROM store WHERE user_id = ?");
-        $balance->execute([$_SESSION['user_id']]);
+        $balance->execute([$user_id]);
         $_SESSION['balance'] = $balance->fetchColumn();
         return Response::json([
             'success' => true,
@@ -59,7 +62,7 @@ if ($action === 'getDashboardStats' && $method === 'GET') {
 
 if ($action === 'updateStore' && $method === 'POST') {
     try {
-        $user_id = $_SESSION['user_id'] ?? 1;
+        $user_id = (int) ($_SESSION['user_id'] ?? 0);
         $pdo = Database::pdo();
 
         $stmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? AND is_deleted = FALSE");
@@ -114,7 +117,7 @@ if ($action === 'updateStore' && $method === 'POST') {
 
 if ($action === 'getSellerProducts' && $method === 'GET') {
     try {
-        $user_id = $_SESSION['user_id'] ?? 1;
+        $user_id = (int) ($_SESSION['user_id'] ?? 0);
         
         $pdo = Database::pdo();
         $storeStmt = $pdo->prepare("SELECT store_id FROM store WHERE user_id = ? AND is_deleted = FALSE");
@@ -221,7 +224,7 @@ if ($action === 'getSellerProducts' && $method === 'GET') {
 
 if ($action === 'deleteProduct' && $method === 'DELETE') {
     try {
-        $user_id = $_SESSION['user_id'] ?? 1;
+        $user_id = (int) ($_SESSION['user_id'] ?? 0);
         $product_id = $_GET['product_id'] ?? null;
         
         if (!$product_id) {
