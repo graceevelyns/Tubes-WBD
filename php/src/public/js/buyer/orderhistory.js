@@ -4,13 +4,6 @@ let orders = [];
 let searchQuery = "";
 let statusFilter = "all";
 
-// const statusLabels = {
-//     "waiting_approval": "Menunggu Persetujuan",
-//     "approved": "Disetujui",
-//     "rejected": "Ditolak",
-//     "on_delivery": "Sedang Dikirim",
-//     "received": "Diterima"
-// };
 const statusLabels = {
     "waiting_approval": "waiting approval",
     "approved": "approved",

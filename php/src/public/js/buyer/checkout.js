@@ -176,7 +176,6 @@ async function handleConfirmPayment() {
         return;
     }
 
-    // Show confirmation modal
     const confirmModal = document.getElementById('confirm-checkout-modal');
     confirmModal.classList.add('show');
 }
@@ -259,8 +258,6 @@ function closeTopupModal() {
     topupModal.setAttribute('aria-hidden', 'true');
 }
 
-// Top-up now uses basic form submission, no AJAX needed
-
 document.addEventListener('DOMContentLoaded', async () => {
     try {
         const stores = await fetchCartItems();
@@ -297,10 +294,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Top-up modal event listeners
     document.getElementById('open-topup-btn').addEventListener('click', openTopupModal);
     document.getElementById('cancel-topup').addEventListener('click', closeTopupModal);
-    // Form submission is handled by basic HTML form, no AJAX interception
 
     const topupBackdrop = document.querySelector('#topup-modal .nb-modal-backdrop');
     if (topupBackdrop) {
@@ -314,7 +309,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Confirmation modal event listeners
     document.getElementById('proceed-checkout').addEventListener('click', proceedCheckout);
     document.getElementById('cancel-checkout').addEventListener('click', () => {
         document.getElementById('confirm-checkout-modal').classList.remove('show');
