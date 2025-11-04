@@ -10,9 +10,61 @@ use Lib\Response;
 $action = $_GET['action'] ?? '';
 $method = $_SERVER['REQUEST_METHOD'];
 
-$user_id = $_SESSION['user_id'] ?? 1; 
+$user_id = $_SESSION['user_id'] ?? 1;
 
 $pdo = Database::pdo();
+
+function autoCompleteOrders($pdo) {
+    try {
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare("
+            SELECT o.order_id, o.store_id, o.total_price
+            FROM \"order\" o
+            WHERE o.status = 'on_delivery'
+            AND o.delivery_time IS NOT NULL
+            AND o.delivery_time >= NOW()
+        ");
+        $stmt->execute();
+        $expiredOrders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($expiredOrders as $order) {
+            $updateStmt = $pdo->prepare("
+                UPDATE \"order\"
+                SET status = 'received', received_at = NOW()
+                WHERE order_id = ?
+            ");
+            $updateStmt->execute([$order['order_id']]);
+
+            $balanceStmt = $pdo->prepare("
+                UPDATE store
+                SET balance = balance + ?
+                WHERE store_id = ?
+            ");
+            $balanceStmt->execute([$order['total_price'], $order['store_id']]);
+        }
+
+        $pdo->commit();
+
+        if (count($expiredOrders) > 0) {
+            error_log("Auto-completed " . count($expiredOrders) . " orders");
+
+            if (isset($_SESSION['role']) && $_SESSION['role'] === 'SELLER' && isset($_SESSION['user_id'])) {
+                $stmt = $pdo->prepare("SELECT balance FROM store WHERE user_id = ?");
+                $stmt->execute([$_SESSION['user_id']]);
+                $balance = $stmt->fetchColumn();
+                if ($balance !== false) {
+                    $_SESSION['balance'] = (int) $balance;
+                }
+            }
+        }
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        error_log("Error auto-completing orders: " . $e->getMessage());
+    }
+}
+
+autoCompleteOrders($pdo);
 
 try {
     if ($action === 'list' && $method === 'GET') {
