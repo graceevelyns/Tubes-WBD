@@ -28,7 +28,7 @@ function require_login(): void
     header('Pragma: no-cache');
     header('Expires: 0');
     if (!is_logged_in()) {
-        header('Location: /pages/auth/login.html');
+        header('Location: /pages/auth/login.php');
         exit;
     }
 
@@ -48,7 +48,7 @@ function require_login(): void
                     setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
                 }
                 session_destroy();
-                header('Location: /pages/auth/login.html');
+                header('Location: /pages/auth/login.php');
                 exit;
             }
         }

@@ -75,6 +75,45 @@
         closeMenuSellerMobile();
     });
   }
+
+  const btnBuyerMobile = document.querySelector("#nb-menu-btn-mobile");
+  const menuBuyerMobile = document.querySelector("#nb-buyer-menu-mobile");
+
+  if (btnBuyerMobile && menuBuyerMobile) {
+    const openMenuBuyerMobile = () => {
+      btnBuyerMobile.setAttribute("aria-expanded", "true");
+      menuBuyerMobile.classList.add("nb-show");
+    };
+    const closeMenuBuyerMobile = () => {
+      btnBuyerMobile.setAttribute("aria-expanded", "false");
+      menuBuyerMobile.classList.remove("nb-show");
+    };
+    const isOpenBuyerMobile = () =>
+      btnBuyerMobile.getAttribute("aria-expanded") === "true";
+
+    btnBuyerMobile.addEventListener("click", (e) => {
+      e.stopPropagation();
+      isOpenBuyerMobile() ? closeMenuBuyerMobile() : openMenuBuyerMobile();
+    });
+    btnBuyerMobile.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        isOpenBuyerMobile() ? closeMenuBuyerMobile() : openMenuBuyerMobile();
+      }
+      if (e.key === "Escape") closeMenuBuyerMobile();
+    });
+    document.addEventListener("click", (e) => {
+      if (
+        !menuBuyerMobile.contains(e.target) &&
+        !btnBuyerMobile.contains(e.target)
+      )
+        closeMenuBuyerMobile();
+    });
+    menuBuyerMobile.addEventListener("click", (e) => {
+      if (e.target && e.target.matches('a[role="menuitem"]'))
+        closeMenuBuyerMobile();
+    });
+  }
 })();
 
 window.handleLogout = async function (event) {
@@ -102,6 +141,18 @@ window.handleLogout = async function (event) {
   } catch (error) {
     console.error("Logout error:", error);
     window.location.href = "/pages/buyer/dashboard.php";
+  }
+};
+
+window.handleTopUpClick = function (event) {
+  event.preventDefault();
+  const modal = document.getElementById("nb-topup-modal");
+  if (modal) {
+    modal.setAttribute("aria-hidden", "false");
+    const input = document.getElementById("nb-topup-amount");
+    if (input) {
+      setTimeout(() => input.focus(), 0);
+    }
   }
 };
 

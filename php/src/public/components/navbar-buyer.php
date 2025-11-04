@@ -36,20 +36,37 @@ $cart_count = (int) $cart_result['cart_count'];
         <button class="nb-btn" id="nb-balance-btn" type="button" aria-haspopup="dialog" aria-controls="nb-topup-modal">
             Balance: Rp <span id="nb-balance-amount"><?= number_format($balance, 0, ',', '.') ?></span>
         </button>
-
-        <div class="nb-dropdown">
-            <button class="nb-btn" id="nb-user-btn" type="button" aria-expanded="false" aria-controls="nb-menu">
-                <span id="nb-user-name"><?= htmlspecialchars($buyer_name) ?></span>
-                <img src="/assets/dropdown.svg" alt="dropdown icon">
-            </button>
-            <div class="nb-menu" id="nb-menu" role="menu">
-                <a role="menuitem" href="/pages/buyer/profile.php">Profile</a>
-                <a role="menuitem" href="/pages/buyer/orderhistory.php">Order History</a>
-                <a role="menuitem" href="/pages/buyer/dashboard.php" onclick="handleLogout(event)">Logout</a>
-            </div>
-        </div>
     </div>
 </nav>
+
+<div class="nb-bottom-nav">
+    <a class="nb-bottom-item" href="/pages/buyer/dashboard.php" aria-label="Home">
+        <img src="/assets/home.svg" alt="home">
+        <span>Home</span>
+    </a>
+
+    <a class="nb-bottom-item nb-cart-mobile" href="/pages/buyer/cart.php" aria-label="Cart">
+        <img src="/assets/cart.svg" alt="cart icon">
+        <?php if ($cart_count > 0): ?>
+            <span class="nb-cart-badge-mobile" aria-label="items in cart">
+                <?= htmlspecialchars($cart_count) ?>
+            </span>
+        <?php endif; ?>
+        <span>Cart</span>
+    </a>
+
+    <div class="nb-bottom-dropdown">
+        <button class="nb-bottom-item" id="nb-menu-btn-mobile" type="button" aria-expanded="false" aria-controls="nb-buyer-menu-mobile" style="background: transparent; border: none; cursor: pointer;">
+            <img src="/assets/profilesvg.svg" alt="menu icon">
+            <span>Profile</span>
+        </button>
+        <div class="nb-menu" id="nb-buyer-menu-mobile" role="menu">
+            <a role="menuitem" href="/pages/buyer/profile.php">Profile</a>
+            <a role="menuitem" href="/pages/buyer/orderhistory.php">Order History</a>
+            <a role="menuitem" href="#" onclick="handleLogout(event)">Logout</a>
+        </div>
+    </div>
+</div>
 
 <div id="nb-topup-modal" class="nb-modal" aria-hidden="true" role="dialog" aria-labelledby="nb-topup-title">
     <div class="nb-modal-card">

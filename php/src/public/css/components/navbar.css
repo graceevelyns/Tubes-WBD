@@ -164,12 +164,16 @@ body {
   }
 
   .nb-right .nb-dropdown {
-    display: block;
+    display: none;
   }
 
   .nb-right .nb-btn {
     padding: 6px 10px;
     font-size: 12px;
+  }
+
+  .nb-right .nb-btn#nb-balance-btn {
+    display: inline-flex;
   }
 
   .nb-bottom-nav {
@@ -225,6 +229,23 @@ body {
   .nb-bottom-item .nb-cart-badge {
     top: -4px;
     right: 8px;
+  }
+
+  .nb-cart-mobile {
+    position: relative;
+  }
+
+  .nb-cart-badge-mobile {
+    position: absolute;
+    top: 0;
+    right: 12px;
+    background: #f33;
+    color: #ffffff;
+    font-size: 10px;
+    line-height: 1;
+    border-radius: 999px;
+    padding: 2px 5px;
+    font-weight: 700;
   }
 
   .nb-right .nb-btn#nb-balance-btn {
