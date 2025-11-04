@@ -35,6 +35,7 @@ if ($action === 'getAllProducts' && $method === 'GET') {
 
         $search = trim($_GET['search'] ?? '');
         $category_id = trim($_GET['category_id'] ?? '');
+        $category_ids_raw = trim($_GET['category_ids'] ?? '');
         $min_price = trim($_GET['min_price'] ?? '');
         $max_price = trim($_GET['max_price'] ?? '');
         $sort = $_GET['sort'] ?? 'stock_desc';
@@ -49,7 +50,24 @@ if ($action === 'getAllProducts' && $method === 'GET') {
             $params[] = "%{$search}%";
         }
 
-        if ($category_id !== '') {
+        $category_ids = [];
+        if ($category_ids_raw !== '') {
+            foreach (explode(',', $category_ids_raw) as $cid) {
+                $cid = trim($cid);
+                if ($cid !== '' && ctype_digit($cid)) {
+                    $category_ids[] = (int) $cid;
+                }
+            }
+            $category_ids = array_values(array_unique($category_ids));
+        }
+
+        if (!empty($category_ids)) {
+            $in = implode(',', array_fill(0, count($category_ids), '?'));
+            $conditions[] = "c.category_id IN ($in)";
+            foreach ($category_ids as $cid) {
+                $params[] = $cid;
+            }
+        } elseif ($category_id !== '') {
             $conditions[] = "c.category_id = ?";
             $params[] = $category_id;
         }
@@ -111,7 +129,14 @@ if ($action === 'getAllProducts' && $method === 'GET') {
         $stmt->bindValue(count($params) + 1, $limit, PDO::PARAM_INT);
         $stmt->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
         $stmt->execute();
-        $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $products = array_map(function ($p) {
+            $p['product_name'] = htmlspecialchars((string)($p['product_name'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $p['store_name'] = htmlspecialchars((string)($p['store_name'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $p['main_image_path'] = htmlspecialchars((string)($p['main_image_path'] ?? ''), ENT_QUOTES, 'UTF-8');
+            return $p;
+        }, $rows ?: []);
 
         return Response::json([
             'products' => $products,
@@ -135,6 +160,7 @@ if ($action === 'getProductsByStore' && $method === 'GET') {
 
         $search = trim($_GET['search'] ?? '');
         $category_id = $_GET['category_id'] ?? '';
+        $category_ids_raw = trim($_GET['category_ids'] ?? '');
         $min_price = $_GET['min_price'] ?? '';
         $max_price = $_GET['max_price'] ?? '';
 
@@ -146,7 +172,24 @@ if ($action === 'getProductsByStore' && $method === 'GET') {
             $params[] = "%{$search}%";
         }
 
-        if ($category_id !== '') {
+        $category_ids = [];
+        if ($category_ids_raw !== '') {
+            foreach (explode(',', $category_ids_raw) as $cid) {
+                $cid = trim($cid);
+                if ($cid !== '' && ctype_digit($cid)) {
+                    $category_ids[] = (int) $cid;
+                }
+            }
+            $category_ids = array_values(array_unique($category_ids));
+        }
+
+        if (!empty($category_ids)) {
+            $in = implode(',', array_fill(0, count($category_ids), '?'));
+            $conditions[] = "c.category_id IN ($in)";
+            foreach ($category_ids as $cid) {
+                $params[] = $cid;
+            }
+        } elseif ($category_id !== '') {
             $conditions[] = "c.category_id = ?";
             $params[] = $category_id;
         }
@@ -194,7 +237,14 @@ if ($action === 'getProductsByStore' && $method === 'GET') {
         $stmt->bindValue(count($params) + 1, $limit, PDO::PARAM_INT);
         $stmt->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
         $stmt->execute();
-        $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $products = array_map(function ($p) {
+            $p['product_name'] = htmlspecialchars((string)($p['product_name'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $p['store_name'] = htmlspecialchars((string)($p['store_name'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $p['main_image_path'] = htmlspecialchars((string)($p['main_image_path'] ?? ''), ENT_QUOTES, 'UTF-8');
+            return $p;
+        }, $rows ?: []);
 
         return Response::json([
             'products' => $products,

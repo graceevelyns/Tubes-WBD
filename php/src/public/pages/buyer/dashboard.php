@@ -50,6 +50,9 @@ $total_pages = max(1, (int) ceil($total / $per_page));
 
   <div class="container">
     <h2>Semua Produk</h2>
+    <div class="db-hero">
+      <img src="/assets/header-dashboard.svg" alt="Header Dashboard" loading="lazy" />
+    </div>
 
     <button class="filter-toggle-btn" id="filter-toggle-btn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -65,14 +68,17 @@ $total_pages = max(1, (int) ceil($total / $per_page));
 
     <div class="filter-bar">
       <input type="text" id="search-input" placeholder="Cari di Nimonspedia" />
-      <select id="category-select">
-        <option value="">Semua Kategori</option>
-        <?php foreach ($categories as $c): ?>
-          <option value="<?= htmlspecialchars($c['category_id']) ?>">
-            <?= htmlspecialchars($c['name']) ?>
-          </option>
-        <?php endforeach; ?>
-      </select>
+      <div class="ms" id="category-ms" data-placeholder="Semua Kategori">
+        <button type="button" class="ms-btn" aria-haspopup="listbox" aria-expanded="false">Semua Kategori</button>
+        <div class="ms-menu" role="listbox" aria-multiselectable="true">
+          <?php foreach ($categories as $c): ?>
+            <label class="ms-item">
+              <input type="checkbox" value="<?= htmlspecialchars($c['category_id']) ?>" />
+              <span><?= htmlspecialchars($c['name']) ?></span>
+            </label>
+          <?php endforeach; ?>
+        </div>
+      </div>
       <input type="number" id="min-price" placeholder="Harga min" min="0" />
       <input type="number" id="max-price" placeholder="Harga max" min="0" />
       <select id="sort-select">
@@ -108,14 +114,17 @@ $total_pages = max(1, (int) ceil($total / $per_page));
       <div class="filter-modal-body">
         <div class="filter-bar">
           <input type="text" id="search-input-mobile" placeholder="Cari di Nimonspedia" />
-          <select id="category-select-mobile">
-            <option value="">Semua Kategori</option>
-            <?php foreach ($categories as $c): ?>
-              <option value="<?= htmlspecialchars($c['category_id']) ?>">
-                <?= htmlspecialchars($c['name']) ?>
-              </option>
-            <?php endforeach; ?>
-          </select>
+          <div class="ms" id="category-ms-mobile" data-placeholder="Semua Kategori">
+            <button type="button" class="ms-btn" aria-haspopup="listbox" aria-expanded="false">Semua Kategori</button>
+            <div class="ms-menu" role="listbox" aria-multiselectable="true">
+              <?php foreach ($categories as $c): ?>
+                <label class="ms-item">
+                  <input type="checkbox" value="<?= htmlspecialchars($c['category_id']) ?>" />
+                  <span><?= htmlspecialchars($c['name']) ?></span>
+                </label>
+              <?php endforeach; ?>
+            </div>
+          </div>
           <input type="number" id="min-price-mobile" placeholder="Harga minimum" min="0" />
           <input type="number" id="max-price-mobile" placeholder="Harga maksimum" min="0" />
           <select id="sort-select-mobile">
