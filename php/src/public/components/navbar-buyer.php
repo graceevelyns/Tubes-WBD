@@ -39,7 +39,7 @@ $cart_count = (int) $cart_result['cart_count'];
 
         <div class="nb-dropdown">
             <button class="nb-btn" id="nb-user-btn" type="button" aria-expanded="false" aria-controls="nb-menu">
-                <?= htmlspecialchars($buyer_name) ?>
+                <span id="nb-user-name"><?= htmlspecialchars($buyer_name) ?></span>
                 <img src="/assets/dropdown.svg" alt="dropdown icon">
             </button>
             <div class="nb-menu" id="nb-menu" role="menu">

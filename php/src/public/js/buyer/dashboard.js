@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const productList = document.getElementById("product-list");
   const errorMsg = document.getElementById("error-msg");
   const searchInput = document.getElementById("search-input");
-  const categorySelect = document.getElementById("category-select");
+  const categoryMsRoot = document.getElementById("category-ms");
   const minPrice = document.getElementById("min-price");
   const maxPrice = document.getElementById("max-price");
   const sortSelect = document.getElementById("sort-select");
@@ -14,14 +14,64 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let filters = {
     search: urlParams.get("search") || "",
-    category_id: urlParams.get("category_id") || "",
+    category_ids:
+      urlParams.get("category_ids") ||
+      (urlParams.get("category_id") ? String(urlParams.get("category_id")) : ""),
     min_price: urlParams.get("min_price") || "",
     max_price: urlParams.get("max_price") || "",
     sort: urlParams.get("sort") || "stock_desc",
   };
 
+  function initMultiSelect(root) {
+    if (!root) return null;
+    const btn = root.querySelector('.ms-btn');
+    const getChecks = () => Array.from(root.querySelectorAll('input[type="checkbox"]'));
+    const placeholder = root.getAttribute('data-placeholder') || 'Pilih';
+
+    const updateLabel = () => {
+      const checks = getChecks();
+      const selected = checks.filter(c => c.checked);
+      if (selected.length === 0) {
+        btn.textContent = placeholder;
+      } else if (selected.length <= 2) {
+        const names = selected.map(c => (c.parentElement?.querySelector('span')?.textContent || '').trim()).filter(Boolean);
+        btn.textContent = names.join(', ');
+      } else {
+        btn.textContent = `${selected.length} kategori`;
+      }
+    };
+
+    const get = () => getChecks().filter(c => c.checked).map(c => c.value);
+    const set = (csv) => {
+      const setVals = new Set((csv || '').split(',').map(v => v.trim()).filter(Boolean));
+      getChecks().forEach(c => c.checked = setVals.has(c.value));
+      updateLabel();
+    };
+
+    btn?.addEventListener('click', () => {
+      const isOpen = root.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(isOpen));
+    });
+    document.addEventListener('click', (e) => {
+      if (!root.contains(e.target)) {
+        root.classList.remove('open');
+        btn?.setAttribute('aria-expanded', 'false');
+      }
+    });
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        root.classList.remove('open');
+        btn?.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    updateLabel();
+    return { root, btn, get, set, updateLabel };
+  }
+
   searchInput.value = filters.search;
-  categorySelect.value = filters.category_id;
+  const categoryMs = initMultiSelect(categoryMsRoot);
+  if (categoryMs) categoryMs.set(filters.category_ids);
   minPrice.value = filters.min_price;
   maxPrice.value = filters.max_price;
   sortSelect.value = filters.sort;
@@ -100,7 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
       page,
       limit,
       search: params.search || filters.search || "",
-      category_id: params.category_id || filters.category_id || "",
+      category_ids: params.category_ids || filters.category_ids || "",
       min_price: params.min_price || filters.min_price || "",
       max_price: params.max_price || filters.max_price || "",
       sort: params.sort || filters.sort || "stock_desc",
@@ -135,9 +185,18 @@ document.addEventListener("DOMContentLoaded", () => {
               return;
             }
 
+            const seen = new Set();
+            const uniqueProducts = [];
+            for (const p of products) {
+              if (!seen.has(p.product_id)) {
+                seen.add(p.product_id);
+                uniqueProducts.push(p);
+              }
+            }
+
             const inStock = [];
             const outOfStock = [];
-            products.forEach((p) => {
+            uniqueProducts.forEach((p) => {
               if (p.stock > 0) inStock.push(p);
               else outOfStock.push(p);
             });
@@ -200,10 +259,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 500);
   });
 
-  categorySelect.addEventListener("change", () => {
-    filters.category_id = categorySelect.value;
-    fetchProducts(filters, true);
-  });
+  if (categoryMs) {
+    categoryMs.root.addEventListener('change', (e) => {
+      if (e.target && e.target.type === 'checkbox') {
+        filters.category_ids = categoryMs.get().join(',');
+        categoryMs.updateLabel();
+        fetchProducts(filters, true);
+      }
+    });
+  }
 
   minPrice.addEventListener("change", () => {
     filters.min_price = minPrice.value;
@@ -266,14 +330,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const filterResetBtn = document.getElementById('filter-reset-btn');
 
   const searchInputMobile = document.getElementById('search-input-mobile');
-  const categorySelectMobile = document.getElementById('category-select-mobile');
+  const categoryMsMobileRoot = document.getElementById('category-ms-mobile');
+  const categoryMsMobile = initMultiSelect(categoryMsMobileRoot);
   const minPriceMobile = document.getElementById('min-price-mobile');
   const maxPriceMobile = document.getElementById('max-price-mobile');
   const sortSelectMobile = document.getElementById('sort-select-mobile');
 
   if (filterToggleBtn && filterModal) {
     searchInputMobile.value = filters.search;
-    categorySelectMobile.value = filters.category_id;
+    categoryMsMobile && categoryMsMobile.set(filters.category_ids);
     minPriceMobile.value = filters.min_price;
     maxPriceMobile.value = filters.max_price;
     sortSelectMobile.value = filters.sort;
@@ -298,13 +363,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     filterApplyBtn.addEventListener('click', () => {
       filters.search = searchInputMobile.value;
-      filters.category_id = categorySelectMobile.value;
+      filters.category_ids = (categoryMsMobile ? categoryMsMobile.get() : []).join(',');
       filters.min_price = minPriceMobile.value;
       filters.max_price = maxPriceMobile.value;
       filters.sort = sortSelectMobile.value;
 
       searchInput.value = filters.search;
-      categorySelect.value = filters.category_id;
+      categoryMs && categoryMs.set(filters.category_ids);
       minPrice.value = filters.min_price;
       maxPrice.value = filters.max_price;
       sortSelect.value = filters.sort;
@@ -315,20 +380,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     filterResetBtn.addEventListener('click', () => {
       searchInputMobile.value = '';
-      categorySelectMobile.value = '';
+      categoryMsMobile && categoryMsMobile.set('');
       minPriceMobile.value = '';
       maxPriceMobile.value = '';
       sortSelectMobile.value = 'stock_desc';
 
       filters.search = '';
-      filters.category_id = '';
+      filters.category_ids = '';
       filters.min_price = '';
       filters.max_price = '';
       filters.sort = 'stock_desc';
 
-      // Sync with desktop inputs
       searchInput.value = '';
-      categorySelect.value = '';
+      categoryMs && categoryMs.set('');
       minPrice.value = '';
       maxPrice.value = '';
       sortSelect.value = 'stock_desc';

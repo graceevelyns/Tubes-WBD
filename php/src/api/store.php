@@ -204,7 +204,14 @@ if ($action === 'getSellerProducts' && $method === 'GET') {
             LIMIT ? OFFSET ?
         ");
         $productsStmt->execute($params);
-        $products = $productsStmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $productsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $products = array_map(function ($p) {
+            $p['product_name'] = htmlspecialchars((string)($p['product_name'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $p['category_name'] = htmlspecialchars((string)($p['category_name'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $p['main_image_path'] = htmlspecialchars((string)($p['main_image_path'] ?? ''), ENT_QUOTES, 'UTF-8');
+            return $p;
+        }, $rows ?: []);
         
         $total_pages = max(1, (int) ceil($total / $limit));
         

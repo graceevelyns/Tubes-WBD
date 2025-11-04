@@ -226,6 +226,8 @@
             const avatar = document.querySelector(".pf-avatar");
             const initial = (v || "").trim().charAt(0).toUpperCase() || "U";
             if (avatar) avatar.textContent = initial;
+            const nbName = document.getElementById("nb-user-name");
+            if (nbName) nbName.textContent = v;
           } catch (_) {}
         } else {
           const msg = (parsed && parsed.message) || "Gagal memperbarui profil";
