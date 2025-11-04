@@ -213,8 +213,8 @@ if ($action === 'updateProduct' && $method === 'POST') {
 
         $product_id = (int) ($_POST['product_id'] ?? 0);
         $store_id = (int) ($_POST['store_id'] ?? 0);
-        $product_name = trim($_POST['product_name'] ?? '');
-        $description = trim($_POST['description'] ?? '');
+        $product_name = trim(strip_tags($_POST['product_name'] ?? ''));
+        $description = trim(strip_tags($_POST['description'] ?? ''));
         $category_id = (int) ($_POST['category_id'] ?? 0);
 
         $MAX_PRICE = 2147483647;

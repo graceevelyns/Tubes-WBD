@@ -73,10 +73,10 @@ if ($action === 'updateStore' && $method === 'POST') {
             return Response::json(['error' => 'Store not found'], 404);
         }
 
-        $store_name = trim($_POST['store_name'] ?? '');
+        $store_name = trim(strip_tags($_POST['store_name'] ?? ''));
         $store_description = trim($_POST['store_description'] ?? '');
         $email = trim($_POST['email'] ?? '');
-        $address = trim($_POST['address'] ?? '');
+        $address = trim(strip_tags($_POST['address'] ?? ''));
 
         $logo_path = null;
         if (!empty($_FILES['store_logo']['name'])) {

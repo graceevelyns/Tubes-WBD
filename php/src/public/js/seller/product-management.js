@@ -1,3 +1,5 @@
+import { escapeHtml } from '../utils/sanitize.js';
+
 function editProduct(productId) {
   window.location.href = `/pages/seller/edit-product.php?id=${productId}`;
 }
@@ -216,21 +218,25 @@ document.addEventListener("DOMContentLoaded", () => {
             products.forEach(p => {
               const stockStatus = p.stock > 10 ? 'Tersedia' : (p.stock > 0 ? 'Menipis' : 'Habis');
               const statusClass = stockStatus.toLowerCase();
-              
+              const escapedProductName = escapeHtml(p.product_name);
+              const escapedCategoryName = escapeHtml(p.category_name || '-');
+              const truncatedProductName = p.product_name.length > 30 ? escapeHtml(p.product_name.substring(0, 30)) + '...' : escapedProductName;
+              const truncatedCategoryName = p.category_name && p.category_name.length > 20 ? escapeHtml(p.category_name.substring(0, 20)) + '...' : escapedCategoryName;
+
                 tableHTML += `
                 <tr>
                   <td>
-                  <img 
-                    src="${p.main_image_path}" 
-                    alt="${p.product_name}"
+                  <img
+                    src="${escapeHtml(p.main_image_path)}"
+                    alt="${escapedProductName}"
                     class="product-thumbnail"
                   />
                   </td>
-                  <td class="product-name" title="${p.product_name}">
-                  ${p.product_name.length > 30 ? p.product_name.substring(0, 30) + '...' : p.product_name}
+                  <td class="product-name" title="${escapedProductName}">
+                  ${truncatedProductName}
                   </td>
-                  <td title="${p.category_name || '-'}">
-                  ${p.category_name && p.category_name.length > 20 ? p.category_name.substring(0, 20) + '...' : (p.category_name || '-')}
+                  <td title="${escapedCategoryName}">
+                  ${truncatedCategoryName}
                   </td>
                   <td class="product-price">Rp${Number(p.price).toLocaleString('id-ID')}</td>
                   <td class="product-stock">${p.stock}</td>

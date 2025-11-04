@@ -75,18 +75,18 @@ function createOrderCard(order) {
         <div class="order-card">
             <div class="order-header">
                 <div class="order-info">
-                    <h3><a href="/pages/buyer/detailstore.php?id=${order.store_id}" class="store-link">${order.store_name}</a></h3>
+                    <h3><a href="/pages/buyer/detailstore.php?id=${order.store_id}" class="store-link">${esc(order.store_name)}</a></h3>
                     <div class="order-meta">${new Date(order.created_at).toLocaleDateString("id-ID")} | #${order.order_id}</div>
                 </div>
                 <span class="status-badge status-${order.status}">
                     ${statusLabels[order.status] || order.status}
                 </span>
             </div>
-            
+
             <div class="order-item">
-                <img src="${order.image || '/assets/placeholder.png'}" alt="${order.product_name}" class="item-image">
+                <img src="${esc(order.image || '/assets/placeholder.png')}" alt="${esc(order.product_name)}" class="item-image">
                 <div class="item-details">
-                    <div class="item-name">${order.product_name}</div>
+                    <div class="item-name">${esc(order.product_name)}</div>
                     <div class="item-quantity">${qty} barang</div>
                 </div>
             </div>

@@ -1,3 +1,5 @@
+import { escapeHtml } from '../utils/sanitize.js';
+
 const API_BASE = '/api/orders.php';
 let orders = [];
 let currentPage = 1;
@@ -62,8 +64,8 @@ function renderTable(orders) {
     <tr>
       <td>${order.order_id}</td>
       <td>${formatDate(order.created_at)}</td>
-      <td>${order.buyer_name}</td>
-      <td>${order.product_name}</td>
+      <td>${escapeHtml(order.buyer_name)}</td>
+      <td>${escapeHtml(order.product_name)}</td>
       <td>${formatCurrency(order.total_price)}</td>
       <td><span class="status-badge status-${order.status.toLowerCase().replace('_', '-')}">${order.status.replace(/_/g, " ").toUpperCase()}</span></td>
       <td>
@@ -240,22 +242,22 @@ function showDetail(orderId) {
       <h3 class="section-title">Informasi Buyer</h3>
       <div class="detail-row">
         <div class="detail-label">Nama:</div>
-        <div class="detail-value">${order.buyer_name}</div>
+        <div class="detail-value">${escapeHtml(order.buyer_name)}</div>
       </div>
       <div class="detail-row">
         <div class="detail-label">Alamat Pengiriman:</div>
-        <div class="detail-value">${order.shipping_address}</div>
+        <div class="detail-value">${escapeHtml(order.shipping_address)}</div>
       </div>
     </div>
 
     <div class="detail-section">
       <h3 class="section-title">Detail Produk</h3>
       <div class="product-detail">
-        ${order.image ? `<img src="${order.image}" alt="${order.product_name}" class="product-image">` : ''}
+        ${order.image ? `<img src="${escapeHtml(order.image)}" alt="${escapeHtml(order.product_name)}" class="product-image">` : ''}
         <div class="product-info">
           <div class="detail-row">
             <div class="detail-label">Nama Produk:</div>
-            <div class="detail-value">${order.product_name}</div>
+            <div class="detail-value">${escapeHtml(order.product_name)}</div>
           </div>
           <div class="detail-row">
             <div class="detail-label">Harga Satuan:</div>

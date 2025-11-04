@@ -101,7 +101,7 @@ if ($action === 'register' && $method === 'POST' && in_array($roleParam, ['buyer
         $newUserId = (int) $userIdStmt->fetchColumn();
 
         if ($dbRole === 'SELLER') {
-            $store_name = trim((string) ($input['store_name'] ?? ''));
+            $store_name = trim(strip_tags((string) ($input['store_name'] ?? '')));
             $store_description = (string) ($input['store_description'] ?? '');
 
             $stmtstore = $pdo->prepare("INSERT INTO store (user_id, store_name, store_description) VALUES (?, ?, ?)");
