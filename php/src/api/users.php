@@ -28,6 +28,20 @@ if ($action === 'topup' && $method === 'POST') {
         }
 
         $pdo = Database::pdo();
+
+        $INT_MAX_DB = 2147483647;
+
+        $curStmt = $pdo->prepare('SELECT balance FROM users WHERE user_id = :uid AND is_deleted = FALSE');
+        $curStmt->execute(['uid' => $uid]);
+        $currentBalance = (int) $curStmt->fetchColumn();
+
+        $maxTopUp = $INT_MAX_DB - $currentBalance;
+        if ($amount > $maxTopUp) {
+            $msg = 'Jumlah melebihi batas maksimum. Maksimum top up: Rp ' . number_format($maxTopUp, 0, ',', '.');
+            header("Location: $redirect?error=" . urlencode($msg));
+            exit;
+        }
+
         $stmt = $pdo->prepare('UPDATE users SET balance = balance + :amount, updated_at = CURRENT_TIMESTAMP WHERE user_id = :uid RETURNING balance');
         $stmt->execute(['amount' => $amount, 'uid' => $uid]);
         $newBalance = (int) $stmt->fetchColumn();
