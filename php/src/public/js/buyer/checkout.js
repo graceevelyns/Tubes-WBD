@@ -1,5 +1,3 @@
-import { escapeHtml } from '../utils/sanitize.js';
-
 let checkoutItems = [];
 let cartData = null;
 let totalAmountGlobal = 0;
@@ -57,10 +55,10 @@ function createStoreCard(store) {
         const totalPrice = item.price * item.quantity;
         return `
             <div class="order-item">
-                <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="item-image">
+                <img src="${item.image}" alt="${item.name}" class="item-image">
                 <div class="item-info">
                     <div>
-                        <p class="item-name">${escapeHtml(item.name)}</p>
+                        <p class="item-name">${item.name}</p>
                     </div>
                     <div class="item-quantity-price">
                         <span class="item-quantity">${item.quantity} x ${formatCurrency(item.price)}</span>
@@ -70,9 +68,9 @@ function createStoreCard(store) {
             </div>
         `;
     }).join('');
-
+    
     card.innerHTML = `
-        <p class="vendor-name">${escapeHtml(store.name)}</p>
+        <p class="vendor-name">${store.name}</p>
         ${itemsHTML}
     `;
     
@@ -261,6 +259,7 @@ function closeTopupModal() {
     topupModal.setAttribute('aria-hidden', 'true');
 }
 
+// Top-up now uses basic form submission, no AJAX needed
 
 document.addEventListener('DOMContentLoaded', async () => {
     try {

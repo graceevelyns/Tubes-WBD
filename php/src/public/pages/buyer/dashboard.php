@@ -33,7 +33,6 @@ $total_pages = max(1, (int) ceil($total / $per_page));
   <link rel="stylesheet" href="/css/buyer/dashboard.css" />
   <link rel="stylesheet" href="../../css/components/navbar.css">
   <link rel="stylesheet" href="../../css/components/pagination.css">
-  <link rel="stylesheet" href="/css/components/toaster.css">
 </head>
 
 <body>
@@ -137,7 +136,6 @@ $total_pages = max(1, (int) ceil($total / $per_page));
     </div>
   </div>
 
-  <script src="/js/components/toaster.js"></script>
   <script type="module" src="/js/buyer/dashboard.js"></script>
   <script src="../../js/components/navbar.js"></script>
 </body>

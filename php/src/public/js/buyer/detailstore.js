@@ -1,5 +1,3 @@
-import { escapeHtml } from '../utils/sanitize.js';
-
 document.addEventListener("DOMContentLoaded", () => {
   const productList = document.getElementById("product-list");
   const errorMsg = document.getElementById("error-msg");
@@ -163,17 +161,17 @@ document.addEventListener("DOMContentLoaded", () => {
               card.innerHTML = `
                 <div class="product-image-wrapper">
                   <img
-                    src="${escapeHtml(p.main_image_path)}"
-                    alt="${escapeHtml(p.product_name)}"
+                    src="${p.main_image_path}"
+                    alt="${p.product_name}"
                     class="product-image"
                     loading="lazy"
                   />
                   ${p.stock === 0 ? '<div class="stock-overlay">Stok Habis</div>' : ''}
                 </div>
                 <div class="product-content">
-                  <div class="product-name">${escapeHtml(p.product_name)}</div>
+                  <div class="product-name">${p.product_name}</div>
                   <div class="product-price">Rp${Number(p.price).toLocaleString("id-ID")}</div>
-                  <div class="product-store" data-store-id="${p.store_id}">${escapeHtml(p.store_name)}</div>
+                  <div class="product-store" data-store-id="${p.store_id}">${p.store_name}</div>
                   <button class="detail-button" data-product-id="${p.product_id}" ${p.stock === 0 ? "disabled" : ""}>
                     ${p.stock === 0 ? 'Stok Habis' : 'Lihat Detail'}
                   </button>

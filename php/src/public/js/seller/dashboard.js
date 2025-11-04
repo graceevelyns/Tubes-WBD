@@ -165,7 +165,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.body.removeChild(link);
               }
 
-              Toaster.success('CSV berhasil diunduh.');
+              alert("CSV berhasil didownload!");
             } else {
               alert(data.error || "Gagal mengekspor data.");
             }

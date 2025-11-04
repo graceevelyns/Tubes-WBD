@@ -17,7 +17,7 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
 
 function clean_text($s)
 {
-    return trim(strip_tags((string) $s));
+    return trim((string) $s);
 }
 
 try {

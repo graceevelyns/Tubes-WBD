@@ -1,5 +1,3 @@
-import { escapeHtml } from '../utils/sanitize.js';
-
 const API_BASE = '/api/orders.php';
 
 const urlParams = new URLSearchParams(window.location.search);
@@ -55,9 +53,9 @@ function renderOrderDetail(order) {
       : 1;
     productList.innerHTML = `
         <div class="product-item">
-            <img src="${escapeHtml(order.image || '/assets/placeholder.png')}" alt="${escapeHtml(order.product_name)}" class="product-image">
+            <img src="${order.image || '/assets/placeholder.png'}" alt="${order.product_name}" class="product-image">
             <div class="product-details">
-                <div class="product-name">${escapeHtml(order.product_name)}</div>
+                <div class="product-name">${order.product_name}</div>
                 <div class="product-meta">
                     <div class="product-price">${formatCurrency(order.unit_price)}</div>
                     <div class="product-quantity">${qty} barang</div>
