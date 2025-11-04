@@ -21,6 +21,8 @@ header('Content-Type: text/html; charset=utf-8');
     $default_address = $user['address'] ?? '';
     $user_name = $user['name'] ?? 'User';
     $balance = $user['balance'] ?? 0;
+    $INT_MAX_DB = 2147483647;
+    $maxTopUp = max(1, $INT_MAX_DB - (int)$balance);
 
 ?>
 
@@ -154,9 +156,8 @@ header('Content-Type: text/html; charset=utf-8');
             <h3 class="nb-modal-title">Top Up Balance</h3>
             <form id="topup-form" action="/api/users.php?action=topup" method="POST">
                 <label for="topup-amount" class="nb-modal-label">Jumlah (Rp)</label>
-                <input id="topup-amount" name="amount" type="number" min="1" step="1" placeholder="contoh: 50000" class="nb-modal-input" required>
+                <input id="topup-amount" name="amount" type="number" min="1" step="1" placeholder="contoh: 50000" class="nb-modal-input" required max="<?= htmlspecialchars($maxTopUp) ?>">
                 <input type="hidden" name="redirect" value="/pages/buyer/checkout.php">
-                <p class="nb-modal-hint">Masukkan jumlah yang diinginkan</p>
                 <p id="topup-error" class="nb-modal-error"></p>
                 <div class="nb-modal-actions">
                     <button type="button" class="nb-btn" id="cancel-topup">Batal</button>

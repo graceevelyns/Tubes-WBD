@@ -10,6 +10,8 @@ $pdo = Database::pdo();
 
 $buyer_name = $_SESSION['user_name'];
 $balance = (int) $_SESSION['balance'];
+$INT_MAX_DB = 2147483647;
+$maxTopUp = max(1, $INT_MAX_DB - $balance);
 
 $cart_sql = "SELECT COUNT(*) as cart_count FROM cart_item WHERE buyer_id = ? and is_deleted = FALSE;";
 $cart_stmt = $pdo->prepare($cart_sql);
@@ -58,8 +60,7 @@ $cart_count = (int) $cart_result['cart_count'];
         <form action="/api/users.php?action=topup" method="POST">
             <label for="nb-topup-amount" class="nb-modal-label">Jumlah (Rp)</label>
             <input id="nb-topup-amount" name="amount" type="number" min="1" step="1" placeholder="contoh: 50000"
-                class="nb-modal-input" required>
-            <p class="nb-modal-hint">Masukkan jumlah yang diinginkan</p>
+                class="nb-modal-input" required max="<?= htmlspecialchars($maxTopUp) ?>">
             <div class="nb-modal-actions">
                 <button type="button" class="nb-btn" id="nb-topup-cancel">Batal</button>
                 <button type="submit" class="nb-btn nb-primary" id="nb-topup-submit">Top Up</button>
