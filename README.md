@@ -183,3 +183,10 @@ docker-compose down -v
 - Manajemen produk : 13523115
 - Edit produk : 13523087
 - Tambah produk : 13523087
+
+## bonus
+- Responsive: 13523005, 13523087, 13523115
+- UI/UX seperti Tokopedia: 13523087
+- Data Export: 13523115
+- Advanced Search: 13523115
+- Google Lighthouse: 13523005, 13523087, 13523115
