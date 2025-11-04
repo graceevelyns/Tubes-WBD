@@ -100,6 +100,10 @@ body {
 .ep-editor .ql-editor {
   padding: 12px 14px;
   line-height: 1.6;
+  font-weight: 400;
+}
+.ep-editor .ql-editor p {
+  font-weight: 400;
 }
 
 .ep-editor .ql-editor.ql-blank::before {
