@@ -141,6 +141,31 @@ body {
   cursor: default;
 }
 
+.nb-desktop-dropdown {
+  position: relative;
+}
+
+.nb-desktop-dropdown .nb-link {
+  cursor: pointer;
+}
+
+.nb-desktop-dropdown .nb-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 180px;
+  background: #ffffff;
+  border: 1.5px solid #57a663;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  display: none;
+  z-index: 1001;
+}
+
+.nb-desktop-dropdown .nb-menu.nb-show {
+  display: block;
+}
+
 .nb-bottom-nav {
   display: none;
 }
@@ -164,6 +189,10 @@ body {
   }
 
   .nb-right .nb-dropdown {
+    display: none;
+  }
+
+  .nb-right .nb-desktop-dropdown {
     display: none;
   }
 

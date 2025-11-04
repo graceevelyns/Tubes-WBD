@@ -36,6 +36,17 @@ $cart_count = (int) $cart_result['cart_count'];
         <button class="nb-btn" id="nb-balance-btn" type="button" aria-haspopup="dialog" aria-controls="nb-topup-modal">
             Balance: Rp <span id="nb-balance-amount"><?= number_format($balance, 0, ',', '.') ?></span>
         </button>
+
+        <div class="nb-desktop-dropdown">
+            <button class="nb-link" id="nb-menu-btn-desktop" type="button" aria-expanded="false" aria-controls="nb-buyer-menu-desktop">
+                Profile
+            </button>
+            <div class="nb-menu" id="nb-buyer-menu-desktop" role="menu">
+                <a role="menuitem" href="/pages/buyer/profile.php">Profile</a>
+                <a role="menuitem" href="/pages/buyer/orderhistory.php">Order History</a>
+                <a role="menuitem" href="#" onclick="handleLogout(event)">Logout</a>
+            </div>
+        </div>
     </div>
 </nav>
 

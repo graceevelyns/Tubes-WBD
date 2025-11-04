@@ -114,6 +114,45 @@
         closeMenuBuyerMobile();
     });
   }
+
+  const btnBuyerDesktop = document.querySelector("#nb-menu-btn-desktop");
+  const menuBuyerDesktop = document.querySelector("#nb-buyer-menu-desktop");
+
+  if (btnBuyerDesktop && menuBuyerDesktop) {
+    const openMenuBuyerDesktop = () => {
+      btnBuyerDesktop.setAttribute("aria-expanded", "true");
+      menuBuyerDesktop.classList.add("nb-show");
+    };
+    const closeMenuBuyerDesktop = () => {
+      btnBuyerDesktop.setAttribute("aria-expanded", "false");
+      menuBuyerDesktop.classList.remove("nb-show");
+    };
+    const isOpenBuyerDesktop = () =>
+      btnBuyerDesktop.getAttribute("aria-expanded") === "true";
+
+    btnBuyerDesktop.addEventListener("click", (e) => {
+      e.stopPropagation();
+      isOpenBuyerDesktop() ? closeMenuBuyerDesktop() : openMenuBuyerDesktop();
+    });
+    btnBuyerDesktop.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        isOpenBuyerDesktop() ? closeMenuBuyerDesktop() : openMenuBuyerDesktop();
+      }
+      if (e.key === "Escape") closeMenuBuyerDesktop();
+    });
+    document.addEventListener("click", (e) => {
+      if (
+        !menuBuyerDesktop.contains(e.target) &&
+        !btnBuyerDesktop.contains(e.target)
+      )
+        closeMenuBuyerDesktop();
+    });
+    menuBuyerDesktop.addEventListener("click", (e) => {
+      if (e.target && e.target.matches('a[role="menuitem"]'))
+        closeMenuBuyerDesktop();
+    });
+  }
 })();
 
 window.handleLogout = async function (event) {
