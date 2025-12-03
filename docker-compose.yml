@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:16
+    container_name: nimonspedia_db
     restart: always
     environment:
       - POSTGRES_DB=nimonspedia
@@ -17,9 +18,12 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
+    networks:
+      - nimonspedia-network
 
   migrator:
     image: postgres:16
+    container_name: nimonspedia_migrator
     depends_on:
       db:
         condition: service_healthy
@@ -43,13 +47,15 @@ services:
         echo 'Migrations completed successfully!'
       "
     restart: "no"
+    networks:
+      - nimonspedia-network
 
-  web:
+  php:
     build: .
-    ports:
-      - "8080:80"
+    container_name: nimonspedia_php
+    restart: always
     volumes:
-      - ./php/src:/var/www/php/src:delegated
+      - ./php/src:/var/www/html/src:delegated
       - ./php/php.ini:/usr/local/etc/php/php.ini:ro
     depends_on:
       migrator:
@@ -59,6 +65,59 @@ services:
       - DB_NAME=nimonspedia
       - DB_USER=postgres
       - DB_PASS=postgres
+    networks:
+      - nimonspedia-network
+
+  node:
+    image: node:20-alpine
+    container_name: nimonspedia_node
+    restart: always
+    working_dir: /app
+    volumes:
+      - ./node:/app:delegated
+    command: sh -c "echo 'Node.js service ready. Add your code to ./node directory' && tail -f /dev/null"
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=db
+      - DB_NAME=nimonspedia
+      - DB_USER=postgres
+      - DB_PASS=postgres
+    depends_on:
+      - db
+    networks:
+      - nimonspedia-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: nimonspedia_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - nimonspedia-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: nimonspedia_nginx
+    restart: always
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./php/src/public:/var/www/html/public:ro
+    depends_on:
+      - php
+      - node
+    networks:
+      - nimonspedia-network
+
+networks:
+  nimonspedia-network:
+    driver: bridge
 
 volumes:
   db-data:
+  redis-data:

@@ -1,31 +1,37 @@
-FROM php:8.3-apache
+FROM php:8.3-fpm
 
 RUN apt-get update && apt-get install -y \
     libpq-dev \
+    libzip-dev \
+    zip \
+    unzip \
+    git \
+    curl \
     && docker-php-ext-install pdo pdo_pgsql \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-RUN a2enmod rewrite
+RUN mkdir -p /var/www/html/src/public \
+    /var/www/html/src/api \
+    /var/www/html/public/uploads \
+    && chown -R www-data:www-data /var/www/html
 
-ENV APACHE_DOCUMENT_ROOT=/var/www/php/src/public
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/000-default.conf
-RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf
+WORKDIR /var/www/html/src
 
-RUN echo '\
-Alias /api /var/www/php/src/api\n\
-<Directory /var/www/php/src/api>\n\
-    AllowOverride None\n\
-    Require all granted\n\
-</Directory>\n\
-<Directory /var/www/php/src/public>\n\
-    AllowOverride All\n\
-    Require all granted\n\
-</Directory>' \
-> /etc/apache2/conf-available/z-alias.conf \
- && a2enconf z-alias
+RUN echo '[global]' > /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo 'log_level = notice' >> /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo '' >> /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo '[www]' >> /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo 'user = www-data' >> /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo 'group = www-data' >> /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo 'listen = 9000' >> /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo 'pm = dynamic' >> /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo 'pm.max_children = 20' >> /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo 'pm.start_servers = 2' >> /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo 'pm.min_spare_servers = 1' >> /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo 'pm.max_spare_servers = 3' >> /usr/local/etc/php-fpm.d/zz-custom.conf && \
+    echo 'catch_workers_output = yes' >> /usr/local/etc/php-fpm.d/zz-custom.conf
 
-RUN mkdir -p /var/www/php/src/public /var/www/php/src/api \
-    && chown -R www-data:www-data /var/www/php
+EXPOSE 9000
 
-WORKDIR /var/www/php/src
+CMD ["php-fpm"]

@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
   user_id SERIAL PRIMARY KEY,
   email VARCHAR(255) UNIQUE NOT NULL,
   password VARCHAR(255) NOT NULL,
-  role VARCHAR(10) NOT NULL DEFAULT 'BUYER' CHECK (role IN ('BUYER', 'SELLER')),
+  role VARCHAR(10) NOT NULL DEFAULT 'BUYER' CHECK (role IN ('BUYER', 'SELLER', 'ADMIN')),
   name VARCHAR(255) NOT NULL,
   address VARCHAR(255) NOT NULL,
   balance INT DEFAULT 0,
@@ -88,6 +88,97 @@ CREATE TABLE IF NOT EXISTS "order" (
   CONSTRAINT fk_order_product FOREIGN KEY (product_id) REFERENCES product(product_id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS auctions (
+  auction_id SERIAL PRIMARY KEY,
+  product_id INT NOT NULL,
+  starting_price INT NOT NULL,
+  current_price INT NOT NULL DEFAULT 0,
+  min_increment INT NOT NULL,
+  quantity INT NOT NULL,
+  start_time TIMESTAMP NOT NULL,
+  end_time TIMESTAMP,
+  status VARCHAR(20) DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'active', 'ended', 'cancelled')),
+  winner_id INT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  is_deleted BOOLEAN DEFAULT FALSE,
+  FOREIGN KEY (product_id) REFERENCES product(product_id) ON DELETE CASCADE,
+  FOREIGN KEY (winner_id) REFERENCES users(user_id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS auction_bids (
+  bid_id SERIAL PRIMARY KEY,
+  auction_id INT NOT NULL,
+  bidder_id INT NOT NULL,
+  bid_amount INT NOT NULL,
+  bid_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  is_deleted BOOLEAN DEFAULT FALSE,
+  FOREIGN KEY (auction_id) REFERENCES auctions(auction_id) ON DELETE CASCADE,
+  FOREIGN KEY (bidder_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE IF NOT EXISTS chat_room (
+  store_id INT NOT NULL,
+  buyer_id INT NOT NULL,
+  last_message_at TIMESTAMP NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  is_deleted BOOLEAN DEFAULT FALSE,
+  PRIMARY KEY (store_id, buyer_id),
+  FOREIGN KEY (store_id) REFERENCES store(store_id) ON DELETE CASCADE,
+  FOREIGN KEY (buyer_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  message_id SERIAL PRIMARY KEY,
+  store_id INT NOT NULL,
+  buyer_id INT NOT NULL,
+  sender_id INT NOT NULL,
+  message_type VARCHAR(20) NOT NULL CHECK (message_type IN ('text', 'image', 'item_preview')),
+  content TEXT NOT NULL,
+  product_id INT,
+  is_read BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  is_deleted BOOLEAN DEFAULT FALSE,
+  FOREIGN KEY (store_id, buyer_id) REFERENCES chat_room(store_id, buyer_id) ON DELETE CASCADE,
+  FOREIGN KEY (sender_id) REFERENCES users(user_id) ON DELETE CASCADE,
+  FOREIGN KEY (product_id) REFERENCES product(product_id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  subscription_id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL,
+  endpoint TEXT NOT NULL,
+  p256dh_key VARCHAR(255) NOT NULL,
+  auth_key VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS push_preferences (
+  user_id INT PRIMARY KEY,
+  chat_enabled BOOLEAN DEFAULT TRUE,
+  auction_enabled BOOLEAN DEFAULT TRUE,
+  order_enabled BOOLEAN DEFAULT TRUE,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE IF NOT EXISTS user_feature_access (
+  access_id SERIAL PRIMARY KEY,
+  user_id INT,
+  feature_name VARCHAR(20) NOT NULL CHECK (feature_name IN ('checkout_enabled', 'chat_enabled', 'auction_enabled')),
+  is_enabled BOOLEAN DEFAULT TRUE,
+  reason TEXT,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TRIGGER trg_user_feature_access_updated_at
+BEFORE UPDATE ON user_feature_access
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER AS $$
 BEGIN
