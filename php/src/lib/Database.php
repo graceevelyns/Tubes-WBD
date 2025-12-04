@@ -10,7 +10,7 @@ final class Database {
         $port = $_ENV['DB_PORT'] ?? getenv('DB_PORT') ?: '5432';
         $db   = $_ENV['DB_NAME'] ?? getenv('DB_NAME') ?: 'nimonspedia';
         $user = $_ENV['DB_USER'] ?? getenv('DB_USER') ?: 'postgres';
-        $pass = $_ENV['DB_PASS'] ?? getenv('DB_PASS') ?: 'postgres';
+        $pass = $_ENV['DB_PASSWORD'] ?? getenv('DB_PASSWORD') ?: 'postgres';
 
         $dsn = "pgsql:host={$host};port={$port};dbname={$db}";
 
@@ -18,8 +18,6 @@ final class Database {
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
-        
-        $pdo->exec("SET client_encoding TO 'UTF8'");
 
         return $pdo;
     }

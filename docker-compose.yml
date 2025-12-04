@@ -58,8 +58,7 @@ services:
       - ./php/src:/var/www/html/src:delegated
       - ./php/php.ini:/usr/local/etc/php/php.ini:ro
     depends_on:
-      migrator:
-        condition: service_completed_successfully
+      - db
     environment:
       - DB_HOST=db
       - DB_NAME=nimonspedia
@@ -87,6 +86,31 @@ services:
     networks:
       - nimonspedia-network
 
+  backend:
+    image: oven/bun:1
+    container_name: nimonspedia_backend
+    restart: always
+    working_dir: /app
+    volumes:
+      - ./backend:/app:delegated
+    command: sh -c "bun install && bun run dev"
+    environment:
+      - NODE_ENV=development
+      - PORT=8000
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=nimonspedia
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - CORS_ORIGIN=http://localhost:5173,http://localhost:8080
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - nimonspedia-network
+
   redis:
     image: redis:7-alpine
     container_name: nimonspedia_redis
@@ -96,6 +120,23 @@ services:
     volumes:
       - redis-data:/data
     command: redis-server --appendonly yes
+    networks:
+      - nimonspedia-network
+
+  react:
+    image: node:20-alpine
+    container_name: nimonspedia_react
+    restart: always
+    working_dir: /app
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./react:/app:delegated
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      - NODE_ENV=development
+    depends_on:
+      - nginx
     networks:
       - nimonspedia-network
 

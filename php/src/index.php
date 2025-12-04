@@ -23,5 +23,21 @@ if (strpos($request_uri, 'api/') === 0) {
     exit;
 }
 
+if (strpos($request_uri, 'pages/') === 0) {
+    $safe_path = str_replace('..', '', $request_uri);
+    $page_path = __DIR__ . '/public/' . $safe_path;
+
+    if (file_exists($page_path) && is_file($page_path)) {
+        $extension = pathinfo($page_path, PATHINFO_EXTENSION);
+        if ($extension === 'php') {
+            require $page_path;
+        } else {
+            header('Content-Type: text/html; charset=UTF-8');
+            readfile($page_path);
+        }
+        exit;
+    }
+}
+
 header('Content-Type: text/html; charset=UTF-8');
 readfile(__DIR__ . '/public/index.html');

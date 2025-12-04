@@ -1,0 +1,152 @@
+import { nodeApiClient } from './apiClient'
+import { 
+  LoginCredentials, 
+  LoginResponse, 
+  AdminUser 
+} from '@/types/auth'
+import { 
+  User, 
+  UserFilters, 
+  UsersResponse 
+} from '@/types/user'
+import { 
+  Auction, 
+  AuctionDetail, 
+  AuctionFilters, 
+  AuctionsResponse, 
+  PlaceBidRequest 
+} from '@/types/auction'
+import { 
+  FeatureFlag, 
+  UserFeatureFlag, 
+  ToggleFeatureFlagRequest, 
+  FeatureFlagsResponse 
+} from '@/types/featureFlags'
+import { 
+  ChatRoom, 
+  ChatMessage 
+} from '@/types/chat'
+
+export class NodeApiService {
+  // Admin Authentication
+  async login(credentials: LoginCredentials): Promise<LoginResponse> {
+    const response = await nodeApiClient.post<LoginResponse>('/admin/login', credentials)
+    
+    // Set token for future requests
+    if (response.data.token) {
+      nodeApiClient.setToken(response.data.token)
+    }
+    
+    return response.data
+  }
+
+  async logout(): Promise<void> {
+    await nodeApiClient.post('/admin/logout')
+    nodeApiClient.clearToken()
+  }
+
+  async refreshToken(): Promise<LoginResponse> {
+    const response = await nodeApiClient.post<LoginResponse>('/admin/refresh')
+    
+    if (response.data.token) {
+      nodeApiClient.setToken(response.data.token)
+    }
+    
+    return response.data
+  }
+
+  async getAdminProfile(): Promise<AdminUser> {
+    const response = await nodeApiClient.get<AdminUser>('/admin/profile')
+    return response.data
+  }
+
+  // User Management
+  async getUsers(filters: UserFilters): Promise<UsersResponse> {
+    const response = await nodeApiClient.get<UsersResponse>('/admin/users', {
+      params: filters
+    })
+    return response.data
+  }
+
+  async getUser(userId: string): Promise<User> {
+    const response = await nodeApiClient.get<User>(`/admin/users/${userId}`)
+    return response.data
+  }
+
+  async updateUser(userId: string, updates: Partial<User>): Promise<User> {
+    const response = await nodeApiClient.patch<User>(`/admin/users/${userId}`, updates)
+    return response.data
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    await nodeApiClient.delete(`/admin/users/${userId}`)
+  }
+
+  // Feature Flags
+  async getFeatureFlags(): Promise<FeatureFlagsResponse> {
+    const response = await nodeApiClient.get<FeatureFlagsResponse>('/admin/feature-flags')
+    return response.data
+  }
+
+  async getUserFeatureFlags(userId: string): Promise<UserFeatureFlag[]> {
+    const response = await nodeApiClient.get<UserFeatureFlag[]>(`/admin/users/${userId}/flags`)
+    return response.data
+  }
+
+  async toggleFeatureFlag(request: ToggleFeatureFlagRequest): Promise<void> {
+    const url = request.userId 
+      ? `/admin/users/${request.userId}/flags/${request.flagId}`
+      : `/admin/feature-flags/${request.flagId}`
+    
+    await nodeApiClient.patch(url, {
+      isEnabled: request.isEnabled,
+      reason: request.reason
+    })
+  }
+
+  // Auction Management
+  async getAuctions(filters?: AuctionFilters): Promise<AuctionsResponse> {
+    const response = await nodeApiClient.get<AuctionsResponse>('/auction', {
+      params: filters
+    })
+    return response.data
+  }
+
+  async getAuction(auctionId: string): Promise<AuctionDetail> {
+    const response = await nodeApiClient.get<AuctionDetail>(`/auction/${auctionId}`)
+    return response.data
+  }
+
+  async placeBid(request: PlaceBidRequest): Promise<void> {
+    await nodeApiClient.post(`/auction/${request.auctionId}/bid`, {
+      amount: request.amount
+    })
+  }
+
+  // Chat Management
+  async getChatRooms(): Promise<ChatRoom[]> {
+    const response = await nodeApiClient.get<ChatRoom[]>('/chat/rooms')
+    return response.data
+  }
+
+  async getChatMessages(roomId: string, page = 1, limit = 50): Promise<ChatMessage[]> {
+    const response = await nodeApiClient.get<ChatMessage[]>(`/chat/rooms/${roomId}/messages`, {
+      params: { page, limit }
+    })
+    return response.data
+  }
+
+  async sendMessage(roomId: string, content: string, type: 'text' | 'image' = 'text'): Promise<ChatMessage> {
+    const response = await nodeApiClient.post<ChatMessage>(`/chat/rooms/${roomId}/messages`, {
+      content,
+      type
+    })
+    return response.data
+  }
+
+  async markMessageAsRead(roomId: string, messageId: string): Promise<void> {
+    await nodeApiClient.patch(`/chat/rooms/${roomId}/messages/${messageId}/read`)
+  }
+}
+
+export const nodeApi = new NodeApiService()

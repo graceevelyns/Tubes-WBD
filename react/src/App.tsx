@@ -1,0 +1,70 @@
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
+import { AuctionProvider } from './contexts/AuctionContext';
+import { ChatProvider } from './contexts/ChatContext';
+import MainLayout from './components/layout/MainLayout';
+import { AuctionListPage } from './pages/auction/AuctionListPage';
+import { AuctionDetailPage } from './pages/auction/AuctionDetailPage';
+import { ChatPage } from './pages/chat/ChatPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminUsersPage } from './pages/admin/AdminUsersPage';
+import { AdminFeatureFlagsPage } from './pages/admin/AdminFeatureFlagsPage';
+import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+
+const HomePage: React.FC = () => {
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="text-center">
+        <h1 className="text-5xl font-bold text-gray-900 mb-6">NIMONSPEDIA</h1>
+        <p className="text-xl text-gray-600 mb-8">Platform Auction &amp; Chat - Milestone 2</p>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
+          <div className="p-8 bg-blue-50 rounded-lg">
+            <h2 className="text-2xl font-bold text-blue-900 mb-4">Auction</h2>
+            <p className="text-blue-700">Fitur untuk auction/lelang barang</p>
+          </div>
+
+          <div className="p-8 bg-green-50 rounded-lg">
+            <h2 className="text-2xl font-bold text-green-900 mb-4">Chat</h2>
+            <p className="text-green-700">Fitur chat real-time antar pengguna</p>
+          </div>
+
+          <div className="p-8 bg-purple-50 rounded-lg">
+            <h2 className="text-2xl font-bold text-purple-900 mb-4">Admin</h2>
+            <p className="text-purple-700">Panel admin untuk mengelola sistem</p>
+          </div>
+        </div>
+
+        <div className="mt-8 text-sm text-gray-500">
+          <p>Semua implementasi fitur akan ditambahkan</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+function App() {
+  return (
+    <AuthProvider>
+      <AuctionProvider>
+        <ChatProvider>
+          <MainLayout>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/auction" element={<AuctionListPage />} />
+              <Route path="/auction/:id" element={<AuctionDetailPage />} />
+              <Route path="/chat" element={<ChatPage />} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/feature-flags" element={<AdminFeatureFlagsPage />} />
+            </Routes>
+          </MainLayout>
+        </ChatProvider>
+      </AuctionProvider>
+    </AuthProvider>
+  );
+}
+
+export default App;

@@ -1,0 +1,11 @@
+[build]
+entryPoints = ["src/index.ts"]
+outdir = "dist"
+target = "bun"
+
+[install]
+cache = true
+exact = true
+
+[test]
+preload = ["./src/config/env.ts"]
