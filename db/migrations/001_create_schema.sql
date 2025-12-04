@@ -175,10 +175,6 @@ CREATE TABLE IF NOT EXISTS user_feature_access (
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
-CREATE TRIGGER trg_user_feature_access_updated_at
-BEFORE UPDATE ON user_feature_access
-FOR EACH ROW
-EXECUTE FUNCTION set_updated_at();
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -186,6 +182,11 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_user_feature_access_updated_at
+BEFORE UPDATE ON user_feature_access
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
 
 CREATE TRIGGER trg_store_updated_at
 BEFORE UPDATE ON store

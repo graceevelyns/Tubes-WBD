@@ -118,8 +118,8 @@ if ($action === 'getAllProducts' && $method === 'GET') {
             FROM product a
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
+            WHERE a.is_deleted = FALSE
             $whereSQL
-            AND a.is_deleted = FALSE
             ORDER BY $orderBy
             LIMIT ? OFFSET ?
         ");

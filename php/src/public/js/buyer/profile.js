@@ -102,7 +102,7 @@
     const btn = w.querySelector(".pf-toggle");
     if (!btn) return;
     btn.innerHTML = eyeOpen;
-    btn.addEventListener("click", () => {
+    btn.addEventListener("load", () => {
       if (!input) return;
       const show = input.type === "password";
       input.type = show ? "text" : "password";

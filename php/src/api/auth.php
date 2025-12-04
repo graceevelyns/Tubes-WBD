@@ -133,7 +133,7 @@ if ($action === 'register' && $method === 'POST' && in_array($roleParam, ['buyer
                 $targetPath = $uploadDir . '/' . $filename;
 
                 if (move_uploaded_file($file['tmp_name'], $targetPath)) {
-                    $logoPath = '/assets/profile/' . $storeId . '/' . $filename;
+                    $logoPath = '/uploads/logos/' . $storeId . '/' . $filename;
                     $updateLogoStmt = $pdo->prepare("UPDATE store SET store_logo_path = ? WHERE store_id = ?");
                     $updateLogoStmt->execute([$logoPath, $storeId]);
                 }

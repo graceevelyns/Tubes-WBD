@@ -23,7 +23,7 @@ function autoCompleteOrders($pdo) {
             FROM \"order\" o
             WHERE o.status = 'on_delivery'
             AND o.delivery_time IS NOT NULL
-            AND o.delivery_time >= NOW()
+            AND o.delivery_time <= NOW()
         ");
         $stmt->execute();
         $expiredOrders = $stmt->fetchAll(PDO::FETCH_ASSOC);
