@@ -3,10 +3,12 @@
 
   const pfForm = document.getElementById("pf-form");
   const pwForm = document.getElementById("pw-form");
+  const settingsForm = document.getElementById("settings-form");
   const tabs = document.querySelectorAll(".pf-tab");
   const panes = {
     personal: document.getElementById("pane-personal"),
     password: document.getElementById("pane-password"),
+    settings: document.getElementById("pane-settings"),
   };
   const modal = document.getElementById("pf-modal");
   const modalTitle = document.getElementById("pf-modal-title");
@@ -66,7 +68,7 @@
   }
 
   function activate(tab) {
-    const key = tab === "password" ? "password" : "personal";
+    const key = tab === "password" ? "password" : tab === "settings" ? "settings" : "personal";
     tabs.forEach((t) => {
       const active = t.dataset.tab === key;
       t.classList.toggle("pf-tab-active", active);
@@ -102,7 +104,7 @@
     const btn = w.querySelector(".pf-toggle");
     if (!btn) return;
     btn.innerHTML = eyeOpen;
-    btn.addEventListener("load", () => {
+    btn.addEventListener("click", () => {
       if (!input) return;
       const show = input.type === "password";
       input.type = show ? "text" : "password";
@@ -297,4 +299,42 @@
       xhr.send(fd);
     });
   });
+
+  // Settings Form
+  if (settingsForm) {
+    settingsForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      clearErrors(settingsForm);
+
+      const btn = document.getElementById("settings-save");
+      const restore = disableButton(btn, "Menyimpan...");
+
+      const fd = new FormData(settingsForm);
+      fd.append("action", "updatePreferences");
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "", true);
+      xhr.onload = function () {
+        try {
+          const parsed = JSON.parse(xhr.responseText);
+          if (parsed.success) {
+            window.Toaster?.success(
+              parsed.message || "Pengaturan berhasil disimpan"
+            );
+          } else {
+            const msg = parsed.message || "Gagal menyimpan pengaturan";
+            window.Toaster?.error(msg);
+          }
+        } catch {
+          window.Toaster?.error("Respons server tidak valid");
+        }
+        restore();
+      };
+      xhr.onerror = function () {
+        window.Toaster?.error("Jaringan bermasalah");
+        restore();
+      };
+      xhr.send(fd);
+    });
+  }
 })();

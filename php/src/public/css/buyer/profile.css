@@ -172,7 +172,20 @@ body {
 }
 
 .pf-toggle {
-  display: none;
+  appearance: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  color: #2b7b2e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.pf-toggle:hover {
+  background: #f6fbf7;
 }
 
 .pf-actions {
@@ -407,4 +420,94 @@ body {
   .pf-modal-title {
     font-size: 16px;
   }
+}
+
+/* Settings Tab Styles */
+.pf-settings-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 8px 0;
+  color: #1a1a1a;
+}
+
+.pf-settings-desc {
+  font-size: 14px;
+  color: #666;
+  margin: 0 0 24px 0;
+}
+
+.pf-setting-item {
+  padding: 16px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.pf-setting-item:last-of-type {
+  border-bottom: none;
+}
+
+.pf-switch-label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pf-switch-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.pf-switch-slider {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  background-color: #ccc;
+  border-radius: 26px;
+  transition: background-color 0.3s;
+  flex-shrink: 0;
+}
+
+.pf-switch-slider::before {
+  content: "";
+  position: absolute;
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  border-radius: 50%;
+  transition: transform 0.3s;
+}
+
+.pf-switch-input:checked + .pf-switch-slider {
+  background-color: #52b788;
+}
+
+.pf-switch-input:checked + .pf-switch-slider::before {
+  transform: translateX(22px);
+}
+
+.pf-switch-input:focus + .pf-switch-slider {
+  box-shadow: 0 0 0 3px rgba(82, 183, 136, 0.2);
+}
+
+.pf-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pf-switch-text strong {
+  font-size: 15px;
+  color: #1a1a1a;
+  font-weight: 600;
+}
+
+.pf-switch-text small {
+  font-size: 13px;
+  color: #666;
+  font-weight: 400;
 }

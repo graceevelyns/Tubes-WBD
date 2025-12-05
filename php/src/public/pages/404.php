@@ -52,7 +52,7 @@
         line-height: 1.6;
     }
 
-    /* ✅ Gambar diperkecil agar seukuran teks */
+    /* Gambar diperkecil agar seukuran teks */
     .error-image {
         width: 120px; /* ukuran kecil proporsional */
         margin: 0 auto 24px;

@@ -8,7 +8,7 @@ use Lib\Database;
 use Lib\Response;
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-$action = $_GET['action'] ?? '';
+$action = $_GET['action'] ?? $_POST['action'] ?? '';
 
 if ($method === 'POST' && $action === 'updateProfile') {
   try {
@@ -85,11 +85,47 @@ if ($method === 'POST' && $action === 'changePassword') {
   }
 }
 
+if ($method === 'POST' && $action === 'updatePreferences') {
+  try {
+    $user_id = (int) ($_SESSION['user_id'] ?? 0);
+    $chat_enabled = isset($_POST['chat_enabled']) && $_POST['chat_enabled'] === '1' ? 1 : 0;
+    $auction_enabled = isset($_POST['auction_enabled']) && $_POST['auction_enabled'] === '1' ? 1 : 0;
+    $order_enabled = isset($_POST['order_enabled']) && $_POST['order_enabled'] === '1' ? 1 : 0;
+
+    $pdo = Database::pdo();
+    
+    $checkStmt = $pdo->prepare('SELECT user_id FROM push_preferences WHERE user_id = ?');
+    $checkStmt->execute([$user_id]);
+    $exists = $checkStmt->fetch();
+
+    if ($exists) {
+      $stmt = $pdo->prepare('UPDATE push_preferences SET chat_enabled = ?, auction_enabled = ?, order_enabled = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?');
+      $stmt->execute([$chat_enabled, $auction_enabled, $order_enabled, $user_id]);
+    } else {
+      $stmt = $pdo->prepare('INSERT INTO push_preferences (user_id, chat_enabled, auction_enabled, order_enabled) VALUES (?, ?, ?, ?)');
+      $stmt->execute([$user_id, $chat_enabled, $auction_enabled, $order_enabled]);
+    }
+
+    return Response::json(['success' => true, 'message' => 'Preferensi berhasil disimpan']);
+  } catch (Throwable $e) {
+    return Response::json(['message' => 'Server error: ' . $e->getMessage()], 500);
+  }
+}
+
 $pdo = Database::pdo();
 $user_id = (int) ($_SESSION['user_id'] ?? 0);
 $uStmt = $pdo->prepare('SELECT email, name, address FROM users WHERE user_id = ? and is_deleted = FALSE');
 $uStmt->execute([$user_id]);
 $user = $uStmt->fetch(PDO::FETCH_ASSOC) ?: ['email' => '', 'name' => '', 'address' => ''];
+
+// Get user preferences
+$prefStmt = $pdo->prepare('SELECT chat_enabled, auction_enabled, order_enabled FROM push_preferences WHERE user_id = ?');
+$prefStmt->execute([$user_id]);
+$preferences = $prefStmt->fetch(PDO::FETCH_ASSOC) ?: [
+  'chat_enabled' => true,
+  'auction_enabled' => true,
+  'order_enabled' => true
+];
 ?>
 
 <!DOCTYPE html>
@@ -145,6 +181,7 @@ $user = $uStmt->fetch(PDO::FETCH_ASSOC) ?: ['email' => '', 'name' => '', 'addres
         <div class="pf-tabs" role="tablist">
           <button class="pf-tab pf-tab-active" role="tab" aria-selected="true" data-tab="personal">Biodata Diri</button>
           <button class="pf-tab" role="tab" aria-selected="false" data-tab="password">Ganti Password</button>
+          <button class="pf-tab" role="tab" aria-selected="false" data-tab="settings">Pengaturan</button>
         </div>
 
         <div class="pf-pane pf-pane-active" id="pane-personal" role="tabpanel">
@@ -209,6 +246,53 @@ $user = $uStmt->fetch(PDO::FETCH_ASSOC) ?: ['email' => '', 'name' => '', 'addres
 
             <div class="pf-actions">
               <button type="submit" class="pf-btn pf-btn-danger" id="pw-save">Ganti Password</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="pf-pane" id="pane-settings" role="tabpanel">
+          <form id="settings-form" class="pf-form" method="post" novalidate>
+            <h3 class="pf-settings-title">Notifikasi & Preferensi</h3>
+            <p class="pf-settings-desc">Atur preferensi notifikasi untuk berbagai aktivitas</p>
+
+            <div class="pf-setting-item">
+              <label class="pf-switch-label">
+                <input type="checkbox" name="chat_enabled" value="1" class="pf-switch-input" 
+                  <?= $preferences['chat_enabled'] ? 'checked' : '' ?>>
+                <span class="pf-switch-slider"></span>
+                <span class="pf-switch-text">
+                  <strong>Notifikasi Chat</strong>
+                  <small>Terima notifikasi untuk pesan chat baru</small>
+                </span>
+              </label>
+            </div>
+
+            <div class="pf-setting-item">
+              <label class="pf-switch-label">
+                <input type="checkbox" name="auction_enabled" value="1" class="pf-switch-input"
+                  <?= $preferences['auction_enabled'] ? 'checked' : '' ?>>
+                <span class="pf-switch-slider"></span>
+                <span class="pf-switch-text">
+                  <strong>Notifikasi Auction</strong>
+                  <small>Terima notifikasi untuk update lelang dan bid</small>
+                </span>
+              </label>
+            </div>
+
+            <div class="pf-setting-item">
+              <label class="pf-switch-label">
+                <input type="checkbox" name="order_enabled" value="1" class="pf-switch-input"
+                  <?= $preferences['order_enabled'] ? 'checked' : '' ?>>
+                <span class="pf-switch-slider"></span>
+                <span class="pf-switch-text">
+                  <strong>Notifikasi Pesanan</strong>
+                  <small>Terima notifikasi untuk status pesanan</small>
+                </span>
+              </label>
+            </div>
+
+            <div class="pf-actions">
+              <button type="submit" class="pf-btn pf-btn-primary" id="settings-save">Simpan Pengaturan</button>
             </div>
           </form>
         </div>
