@@ -1,5 +1,21 @@
 SET TIMEZONE = 'Asia/Jakarta';
 
+DROP TABLE IF EXISTS push_preferences CASCADE;
+DROP TABLE IF EXISTS push_subscriptions CASCADE;
+DROP TABLE IF EXISTS chat_messages CASCADE;
+DROP TABLE IF EXISTS chat_room CASCADE;
+DROP TABLE IF EXISTS auction_bids CASCADE;
+DROP TABLE IF EXISTS auctions CASCADE;
+DROP TABLE IF EXISTS "order" CASCADE;
+DROP TABLE IF EXISTS category_item CASCADE;
+DROP TABLE IF EXISTS category CASCADE;
+DROP TABLE IF EXISTS cart_item CASCADE;
+DROP TABLE IF EXISTS product CASCADE;
+DROP TABLE IF EXISTS store CASCADE;
+DROP TABLE IF EXISTS user_feature_access CASCADE;
+DROP TABLE IF EXISTS users CASCADE;
+
+
 CREATE TABLE IF NOT EXISTS users (
   user_id SERIAL PRIMARY KEY,
   email VARCHAR(255) UNIQUE NOT NULL,
@@ -164,7 +180,6 @@ CREATE TABLE IF NOT EXISTS push_preferences (
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
-
 CREATE TABLE IF NOT EXISTS user_feature_access (
   access_id SERIAL PRIMARY KEY,
   user_id INT,
@@ -183,8 +198,53 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trg_user_feature_access_updated_at
-BEFORE UPDATE ON user_feature_access
+CREATE OR REPLACE FUNCTION check_user_role_before_insert_store_fn()
+RETURNS TRIGGER AS $$
+DECLARE user_role VARCHAR(10);
+BEGIN
+  SELECT role INTO user_role FROM users WHERE user_id = NEW.user_id;
+  IF user_role <> 'SELLER' THEN
+    RAISE EXCEPTION 'Hanya user dengan role SELLER yang dapat membuat toko.';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION check_user_role_before_insert_to_cart_fn()
+RETURNS TRIGGER AS $$
+DECLARE user_role VARCHAR(10);
+BEGIN
+  SELECT role INTO user_role FROM users WHERE user_id = NEW.buyer_id;
+  IF user_role <> 'BUYER' THEN
+    RAISE EXCEPTION 'Hanya user dengan role BUYER yang dapat tambah cart.';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION create_push_preferences_for_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO push_preferences (user_id, chat_enabled, auction_enabled, order_enabled)
+  VALUES (NEW.user_id, TRUE, TRUE, TRUE);
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION create_feature_access_for_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO user_feature_access (user_id, feature_name, is_enabled, reason)
+  VALUES 
+    (NEW.user_id, 'checkout_enabled', TRUE, 'Default access'),
+    (NEW.user_id, 'chat_enabled', TRUE, 'Default access'),
+    (NEW.user_id, 'auction_enabled', TRUE, 'Default access');
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_users_updated_at
+BEFORE UPDATE ON users
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
@@ -203,36 +263,80 @@ BEFORE UPDATE ON cart_item
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
-CREATE OR REPLACE FUNCTION check_user_role_before_insert_store_fn()
-RETURNS TRIGGER AS $$
-DECLARE user_role VARCHAR(10);
-BEGIN
-  SELECT role INTO user_role FROM users WHERE user_id = NEW.user_id;
-  IF user_role <> 'SELLER' THEN
-    RAISE EXCEPTION 'Hanya user dengan role SELLER yang dapat membuat toko.';
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
+CREATE TRIGGER trg_chat_room_updated_at
+BEFORE UPDATE ON chat_room
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
+
+CREATE TRIGGER trg_push_preferences_updated_at
+BEFORE UPDATE ON push_preferences
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
+
+CREATE TRIGGER trg_user_feature_access_updated_at
+BEFORE UPDATE ON user_feature_access
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
 
 CREATE TRIGGER check_user_role_before_insert_store
 BEFORE INSERT ON store
 FOR EACH ROW
 EXECUTE FUNCTION check_user_role_before_insert_store_fn();
 
-CREATE OR REPLACE FUNCTION check_user_role_before_insert_to_cart_fn()
-RETURNS TRIGGER AS $$
-DECLARE user_role VARCHAR(10);
-BEGIN
-  SELECT role INTO user_role FROM users WHERE user_id = NEW.buyer_id;
-  IF user_role <> 'BUYER' THEN
-    RAISE EXCEPTION 'Hanya user dengan role BUYER yang dapat tambah cart.';
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
 CREATE TRIGGER check_user_role_before_insert_to_cart
 BEFORE INSERT ON cart_item
 FOR EACH ROW
 EXECUTE FUNCTION check_user_role_before_insert_to_cart_fn();
+
+CREATE TRIGGER trg_create_push_preferences
+AFTER INSERT ON users
+FOR EACH ROW
+EXECUTE FUNCTION create_push_preferences_for_new_user();
+
+CREATE TRIGGER trg_create_feature_access
+AFTER INSERT ON users
+FOR EACH ROW
+EXECUTE FUNCTION create_feature_access_for_new_user();
+
+CREATE INDEX idx_users_email ON users(email) WHERE is_deleted = FALSE;
+CREATE INDEX idx_users_role ON users(role) WHERE is_deleted = FALSE;
+
+CREATE INDEX idx_store_user_id ON store(user_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_store_name ON store(store_name) WHERE is_deleted = FALSE;
+
+CREATE INDEX idx_product_store_id ON product(store_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_product_name ON product(product_name) WHERE is_deleted = FALSE;
+CREATE INDEX idx_product_price ON product(price) WHERE is_deleted = FALSE;
+
+CREATE INDEX idx_cart_buyer_id ON cart_item(buyer_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_cart_product_id ON cart_item(product_id) WHERE is_deleted = FALSE;
+
+CREATE INDEX idx_category_name ON category(name) WHERE is_deleted = FALSE;
+CREATE INDEX idx_category_item_product ON category_item(product_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_category_item_category ON category_item(category_id) WHERE is_deleted = FALSE;
+
+CREATE INDEX idx_order_buyer_id ON "order"(buyer_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_order_store_id ON "order"(store_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_order_status ON "order"(status) WHERE is_deleted = FALSE;
+CREATE INDEX idx_order_created_at ON "order"(created_at DESC) WHERE is_deleted = FALSE;
+
+CREATE INDEX idx_auction_product_id ON auctions(product_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_auction_status ON auctions(status) WHERE is_deleted = FALSE;
+CREATE INDEX idx_auction_end_time ON auctions(end_time) WHERE is_deleted = FALSE;
+
+CREATE INDEX idx_auction_bids_auction_id ON auction_bids(auction_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_auction_bids_bidder_id ON auction_bids(bidder_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_auction_bids_bid_time ON auction_bids(bid_time DESC) WHERE is_deleted = FALSE;
+
+CREATE INDEX idx_chat_room_buyer_id ON chat_room(buyer_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_chat_room_store_id ON chat_room(store_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_chat_messages_chat_room ON chat_messages(store_id, buyer_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_chat_messages_sender ON chat_messages(sender_id) WHERE is_deleted = FALSE;
+CREATE INDEX idx_chat_messages_created_at ON chat_messages(created_at DESC) WHERE is_deleted = FALSE;
+
+CREATE INDEX idx_push_subscriptions_user_id ON push_subscriptions(user_id);
+
+CREATE INDEX idx_user_feature_access_user_id ON user_feature_access(user_id);
+CREATE INDEX idx_user_feature_access_feature ON user_feature_access(feature_name);
+
+SELECT 'Schema created successfully!' AS status;
