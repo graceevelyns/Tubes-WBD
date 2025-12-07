@@ -373,24 +373,130 @@ function updatePagination(currentPage, totalPages) {
   const paginationContainer = document.querySelector('.pg-wrap');
   if (!paginationContainer) return;
 
-  const pgBtns = paginationContainer.querySelectorAll('.pg-btn');
-  pgBtns.forEach(btn => {
-    if (btn.classList.contains('pg-prev')) {
-      btn.classList.toggle('disabled', currentPage <= 1);
-      btn.onclick = () => {
-        if (currentPage > 1) refreshOrders(currentPage - 1);
+  const selectElement = paginationContainer.querySelector('.pg-select');
+  const selectValue = selectElement ? selectElement.value : limit;
+
+  const selectWrapper = paginationContainer.querySelector('.pg-select-wrap');
+  paginationContainer.innerHTML = '';
+
+  const prevBtn = document.createElement('a');
+  prevBtn.className = 'pg-btn pg-prev' + (currentPage === 1 ? ' disabled' : '');
+  prevBtn.href = '#';
+  prevBtn.innerHTML = '<img src="/assets/dropdown.svg" alt="prev">';
+  prevBtn.onclick = (e) => {
+    e.preventDefault();
+    if (currentPage > 1) refreshOrders(currentPage - 1);
+  };
+  paginationContainer.appendChild(prevBtn);
+
+  if (totalPages <= 5) {
+    for (let i = 1; i <= totalPages; i++) {
+      const pageBtn = document.createElement('a');
+      pageBtn.className = 'pg-btn' + (i === currentPage ? ' active' : '');
+      pageBtn.href = '#';
+      pageBtn.textContent = i;
+      pageBtn.onclick = (e) => {
+        e.preventDefault();
+        refreshOrders(i);
       };
-    } else if (btn.classList.contains('pg-next')) {
-      btn.classList.toggle('disabled', currentPage >= totalPages);
-      btn.onclick = () => {
-        if (currentPage < totalPages) refreshOrders(currentPage + 1);
-      };
-    } else if (!isNaN(parseInt(btn.textContent))) {
-      const pageNum = parseInt(btn.textContent);
-      btn.classList.toggle('active', pageNum === currentPage);
-      btn.onclick = () => refreshOrders(pageNum);
+      paginationContainer.appendChild(pageBtn);
     }
-  });
+  } else {
+    const firstBtn = document.createElement('a');
+    firstBtn.className = 'pg-btn' + (currentPage === 1 ? ' active' : '');
+    firstBtn.href = '#';
+    firstBtn.textContent = '1';
+    firstBtn.onclick = (e) => {
+      e.preventDefault();
+      refreshOrders(1);
+    };
+    paginationContainer.appendChild(firstBtn);
+
+    if (currentPage > 3) {
+      const dots = document.createElement('span');
+      dots.className = 'pg-dots';
+      dots.textContent = '...';
+      paginationContainer.appendChild(dots);
+    }
+
+    let start, end;
+    if (currentPage <= 2) {
+      start = 2;
+      end = 3;
+    } else if (currentPage >= totalPages - 1) {
+      start = totalPages - 2;
+      end = totalPages - 1;
+    } else {
+      start = currentPage - 1;
+      end = currentPage + 1;
+    }
+
+    for (let i = start; i <= end; i++) {
+      if (i > 1 && i < totalPages) {
+        const pageBtn = document.createElement('a');
+        pageBtn.className = 'pg-btn' + (i === currentPage ? ' active' : '');
+        pageBtn.href = '#';
+        pageBtn.textContent = i;
+        pageBtn.onclick = (e) => {
+          e.preventDefault();
+          refreshOrders(i);
+        };
+        paginationContainer.appendChild(pageBtn);
+      }
+    }
+
+    if (currentPage < totalPages - 2) {
+      const dots = document.createElement('span');
+      dots.className = 'pg-dots';
+      dots.textContent = '...';
+      paginationContainer.appendChild(dots);
+    }
+
+    const lastBtn = document.createElement('a');
+    lastBtn.className = 'pg-btn' + (currentPage === totalPages ? ' active' : '');
+    lastBtn.href = '#';
+    lastBtn.textContent = totalPages;
+    lastBtn.onclick = (e) => {
+      e.preventDefault();
+      refreshOrders(totalPages);
+    };
+    paginationContainer.appendChild(lastBtn);
+  }
+
+  const nextBtn = document.createElement('a');
+  nextBtn.className = 'pg-btn pg-next' + (currentPage === totalPages ? ' disabled' : '');
+  nextBtn.href = '#';
+  nextBtn.innerHTML = '<img src="/assets/dropdown.svg" alt="next">';
+  nextBtn.onclick = (e) => {
+    e.preventDefault();
+    if (currentPage < totalPages) refreshOrders(currentPage + 1);
+  };
+  paginationContainer.appendChild(nextBtn);
+
+  if (selectWrapper) {
+    paginationContainer.appendChild(selectWrapper);
+  } else {
+    const newSelectWrapper = document.createElement('div');
+    newSelectWrapper.className = 'pg-select-wrap';
+    const newSelect = document.createElement('select');
+    newSelect.className = 'pg-select';
+    const choices = [4, 7, 10, 15];
+    choices.forEach(opt => {
+      const option = document.createElement('option');
+      option.value = opt;
+      option.textContent = opt;
+      if (opt === parseInt(selectValue)) {
+        option.selected = true;
+      }
+      newSelect.appendChild(option);
+    });
+    newSelect.addEventListener('change', (e) => {
+      limit = parseInt(e.target.value);
+      refreshOrders(1);
+    });
+    newSelectWrapper.appendChild(newSelect);
+    paginationContainer.appendChild(newSelectWrapper);
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {

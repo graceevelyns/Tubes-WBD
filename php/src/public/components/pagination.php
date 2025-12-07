@@ -35,12 +35,22 @@ if (!function_exists('render_pagination')) {
             if ($page > 3)
                 echo '<span class="pg-dots">...</span>';
 
-            $start = max(2, $page - 1);
-            $end = min($total_pages - 1, $page + 1);
+            if ($page <= 2) {
+                $start = 2;
+                $end = 3;
+            } elseif ($page >= $total_pages - 1) {
+                $start = $total_pages - 2;
+                $end = $total_pages - 1;
+            } else {
+                $start = $page - 1;
+                $end = $page + 1;
+            }
 
             for ($i = $start; $i <= $end; $i++) {
-                $active_class = $i == $page ? ' active' : '';
-                echo '<a class="pg-btn' . $active_class . '" href="' . $build_url($i) . '">' . $i . '</a>';
+                if ($i > 1 && $i < $total_pages) {
+                    $active_class = $i == $page ? ' active' : '';
+                    echo '<a class="pg-btn' . $active_class . '" href="' . $build_url($i) . '">' . $i . '</a>';
+                }
             }
 
             if ($page < $total_pages - 2)

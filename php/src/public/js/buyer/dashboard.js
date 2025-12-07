@@ -102,44 +102,117 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updatePagination(currentPage, totalPages) {
     if (!paginationContainer) return;
-    
-    const pgBtns = paginationContainer.querySelectorAll('.pg-btn');
-    pgBtns.forEach(btn => {
-      if (btn.classList.contains('pg-prev')) {
-        if (currentPage > 1) {
-          const params = new URLSearchParams(filters);
-          params.set('page', currentPage - 1);
-          params.set('limit', limit);
-          btn.href = `?${params.toString()}`;
-          btn.classList.remove('disabled');
-        } else {
-          btn.href = '#';
-          btn.classList.add('disabled');
-        }
-      } else if (btn.classList.contains('pg-next')) {
-        if (currentPage < totalPages) {
-          const params = new URLSearchParams(filters);
-          params.set('page', currentPage + 1);
-          params.set('limit', limit);
-          btn.href = `?${params.toString()}`;
-          btn.classList.remove('disabled');
-        } else {
-          btn.href = '#';
-          btn.classList.add('disabled');
-        }
-      } else if (!isNaN(parseInt(btn.textContent))) {
-        const pageNum = parseInt(btn.textContent);
-        const params = new URLSearchParams(filters);
-        params.set('page', pageNum);
-        params.set('limit', limit);
-        btn.href = `?${params.toString()}`;
-        if (pageNum === currentPage) {
-          btn.classList.add('active');
-        } else {
-          btn.classList.remove('active');
+
+    const selectElement = paginationContainer.querySelector('.pg-select');
+    const selectValue = selectElement ? selectElement.value : limit;
+
+    const selectWrapper = paginationContainer.querySelector('.pg-select-wrap');
+    paginationContainer.innerHTML = '';
+
+    const buildUrl = (newPage) => {
+      const params = new URLSearchParams(filters);
+      params.set('page', newPage);
+      params.set('limit', limit);
+      return `?${params.toString()}`;
+    };
+
+    const prevBtn = document.createElement('a');
+    prevBtn.className = 'pg-btn pg-prev' + (currentPage === 1 ? ' disabled' : '');
+    prevBtn.href = buildUrl(Math.max(1, currentPage - 1));
+    prevBtn.innerHTML = '<img src="/assets/dropdown.svg" alt="prev">';
+    paginationContainer.appendChild(prevBtn);
+
+    if (totalPages <= 5) {
+      for (let i = 1; i <= totalPages; i++) {
+        const pageBtn = document.createElement('a');
+        pageBtn.className = 'pg-btn' + (i === currentPage ? ' active' : '');
+        pageBtn.href = buildUrl(i);
+        pageBtn.textContent = i;
+        paginationContainer.appendChild(pageBtn);
+      }
+    } else {
+      const firstBtn = document.createElement('a');
+      firstBtn.className = 'pg-btn' + (currentPage === 1 ? ' active' : '');
+      firstBtn.href = buildUrl(1);
+      firstBtn.textContent = '1';
+      paginationContainer.appendChild(firstBtn);
+
+      if (currentPage > 3) {
+        const dots = document.createElement('span');
+        dots.className = 'pg-dots';
+        dots.textContent = '...';
+        paginationContainer.appendChild(dots);
+      }
+
+      let start, end;
+      if (currentPage <= 2) {
+        start = 2;
+        end = 3;
+      } else if (currentPage >= totalPages - 1) {
+        start = totalPages - 2;
+        end = totalPages - 1;
+      } else {
+        start = currentPage - 1;
+        end = currentPage + 1;
+      }
+
+      for (let i = start; i <= end; i++) {
+        if (i > 1 && i < totalPages) {
+          const pageBtn = document.createElement('a');
+          pageBtn.className = 'pg-btn' + (i === currentPage ? ' active' : '');
+          pageBtn.href = buildUrl(i);
+          pageBtn.textContent = i;
+          paginationContainer.appendChild(pageBtn);
         }
       }
-    });
+
+      if (currentPage < totalPages - 2) {
+        const dots = document.createElement('span');
+        dots.className = 'pg-dots';
+        dots.textContent = '...';
+        paginationContainer.appendChild(dots);
+      }
+
+      const lastBtn = document.createElement('a');
+      lastBtn.className = 'pg-btn' + (currentPage === totalPages ? ' active' : '');
+      lastBtn.href = buildUrl(totalPages);
+      lastBtn.textContent = totalPages;
+      paginationContainer.appendChild(lastBtn);
+    }
+
+    const nextBtn = document.createElement('a');
+    nextBtn.className = 'pg-btn pg-next' + (currentPage === totalPages ? ' disabled' : '');
+    nextBtn.href = buildUrl(Math.min(totalPages, currentPage + 1));
+    nextBtn.innerHTML = '<img src="/assets/dropdown.svg" alt="next">';
+    paginationContainer.appendChild(nextBtn);
+
+    if (selectWrapper) {
+      paginationContainer.appendChild(selectWrapper);
+    } else {
+      const newSelectWrapper = document.createElement('div');
+      newSelectWrapper.className = 'pg-select-wrap';
+      const newSelect = document.createElement('select');
+      newSelect.className = 'pg-select';
+      const choices = [4, 8, 12, 16];
+      choices.forEach(opt => {
+        const option = document.createElement('option');
+        option.value = opt;
+        option.textContent = opt;
+        if (opt === parseInt(selectValue)) {
+          option.selected = true;
+        }
+        newSelect.appendChild(option);
+      });
+      newSelect.addEventListener('change', (e) => {
+        const newLimit = e.target.value;
+        const params = new URLSearchParams(filters);
+        params.set('limit', newLimit);
+        params.set('page', 1);
+        window.location.href = `${window.location.pathname}?${params.toString()}`;
+      });
+      newSelectWrapper.appendChild(newSelect);
+      paginationContainer.appendChild(newSelectWrapper);
+    }
   }
 
   function fetchProducts(params = {}, resetPage = false) {

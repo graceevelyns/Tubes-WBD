@@ -3,6 +3,9 @@ const API_BASE = '/api/orders.php';
 let orders = [];
 let searchQuery = "";
 let statusFilter = "all";
+let nextCursor = null;
+let hasMore = true;
+let isLoading = false;
 
 const statusLabels = {
     "waiting_approval": "waiting approval",
@@ -18,25 +21,91 @@ function esc(s) {
     })[c]);
 }
 
-async function loadOrders() {
+async function loadOrders(reset = false) {
+    if (isLoading) {
+        console.log('Already loading, skipping...');
+        return;
+    }
+    if (!reset && !hasMore) {
+        console.log('No more data, skipping...');
+        return;
+    }
+
+    console.log('Loading orders, reset:', reset, 'cursor:', nextCursor);
+    isLoading = true;
+    updateLoadMoreButton();
+
     try {
-        const xhr = new XMLHttpRequest();
-        xhr.open('GET', `${API_BASE}?action=list`, false);
-        xhr.send();
-        const res = {
-            json: () => JSON.parse(xhr.responseText)
-        };
-        const data = await res.json();
+        if (reset) {
+            orders = [];
+            nextCursor = null;
+            hasMore = true;
+        }
+
+        const cursor = reset ? '' : (nextCursor || '');
+        const url = `${API_BASE}?action=list&cursor_limit=2${cursor ? '&cursor=' + encodeURIComponent(cursor) : ''}`;
+
+        console.log('Fetching:', url);
+
+        const response = await fetch(url, {
+            method: 'GET',
+            credentials: 'include'
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log('Response data:', data);
 
         if (data.success) {
-            orders = data.data;
+            orders = reset ? data.data : [...orders, ...data.data];
+
+            if (data.pagination) {
+                nextCursor = data.pagination.next_cursor;
+                hasMore = data.pagination.has_more;
+                console.log('Pagination:', data.pagination);
+            } else {
+                hasMore = false;
+            }
+
+            console.log('Total orders now:', orders.length);
             renderOrders();
         } else {
             showToast(data.error || "Gagal memuat daftar pesanan", "error");
         }
     } catch (err) {
-        console.error(err);
-        showToast("Gagal memuat daftar pesanan", "error");
+        console.error('Error loading orders:', err);
+        showToast("Gagal memuat daftar pesanan: " + err.message, "error");
+    } finally {
+        isLoading = false;
+        updateLoadMoreButton();
+    }
+}
+
+function updateLoadMoreButton() {
+    let loadingIndicator = document.getElementById('loadingIndicator');
+
+    if (!loadingIndicator) {
+        loadingIndicator = document.createElement('div');
+        loadingIndicator.id = 'loadingIndicator';
+        loadingIndicator.className = 'loading-indicator';
+        loadingIndicator.innerHTML = `
+            <div class="spinner"></div>
+            <div class="loading-text">Memuat pesanan...</div>
+        `;
+
+        const container = document.getElementById('ordersContainer');
+        if (container && container.parentNode) {
+            container.parentNode.insertBefore(loadingIndicator, container.nextSibling);
+        }
+    }
+
+    if (isLoading && hasMore) {
+        loadingIndicator.style.display = 'flex';
+    } else {
+        loadingIndicator.style.display = 'none';
     }
 }
 
@@ -124,11 +193,36 @@ function handleViewDetail(orderId) {
 document.getElementById("searchInput").addEventListener("input", e => {
     searchQuery = e.target.value;
     renderOrders();
+    updateLoadMoreButton();
 });
 
 document.getElementById("statusFilter").addEventListener("change", e => {
     statusFilter = e.target.value;
     renderOrders();
+    updateLoadMoreButton();
 });
 
-loadOrders();
+// Infinite scroll
+function handleScroll() {
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+    const scrollHeight = document.documentElement.scrollHeight;
+    const clientHeight = document.documentElement.clientHeight;
+
+    // Load more when user scrolls to bottom (with 200px threshold)
+    if (scrollTop + clientHeight >= scrollHeight - 200) {
+        if (!isLoading && hasMore) {
+            console.log('Scroll trigger: loading more orders');
+            loadOrders(false);
+        }
+    }
+}
+
+// Throttle scroll event
+let scrollTimeout;
+window.addEventListener('scroll', () => {
+    if (scrollTimeout) clearTimeout(scrollTimeout);
+    scrollTimeout = setTimeout(handleScroll, 100);
+});
+
+// Initial load with cursor-based pagination
+loadOrders(true);

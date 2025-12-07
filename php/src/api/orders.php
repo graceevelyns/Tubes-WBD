@@ -183,34 +183,104 @@ try {
         } else {
             error_log("Fetching orders for buyer_id: " . $user_id);
 
-            $query = "
-                SELECT 
-                    o.order_id,
-                    o.product_id,
-                    o.total_price,
-                    o.shipping_address,
-                    o.status,
-                    o.created_at,
-                    o.reject_reason,
-                    p.product_name,
-                    p.price as unit_price,
-                    p.main_image_path AS image,
-                    s.store_id,
-                    s.store_name
-                FROM \"order\" o
-                JOIN product p ON o.product_id = p.product_id
-                JOIN store s ON o.store_id = s.store_id
-                WHERE o.buyer_id = ?
-                ORDER BY o.created_at DESC
-            ";
-            
-            $stmt = $pdo->prepare($query);
-            $stmt->execute([$user_id]);
+            $cursor = $_GET['cursor'] ?? null;
+            $cursorLimit = isset($_GET['cursor_limit']) ? max(1, intval($_GET['cursor_limit'])) : null;
 
-            $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            error_log("Found " . count($result) . " orders for buyer " . $user_id);
-            
-            return Response::json(['success' => true, 'data' => $result]);
+            if ($cursorLimit !== null) {
+                $params = [$user_id];
+                $cursorCondition = '';
+
+                if ($cursor) {
+                    $cursorParts = explode('_', $cursor);
+                    if (count($cursorParts) === 2) {
+                        $cursorTimestamp = $cursorParts[0];
+                        $cursorOrderId = (int)$cursorParts[1];
+                        $cursorCondition = " AND (o.created_at < ? OR (o.created_at = ? AND o.order_id < ?))";
+                        $params[] = $cursorTimestamp;
+                        $params[] = $cursorTimestamp;
+                        $params[] = $cursorOrderId;
+                    }
+                }
+
+                $query = "
+                    SELECT
+                        o.order_id,
+                        o.product_id,
+                        o.total_price,
+                        o.shipping_address,
+                        o.status,
+                        o.created_at,
+                        o.reject_reason,
+                        p.product_name,
+                        p.price as unit_price,
+                        p.main_image_path AS image,
+                        s.store_id,
+                        s.store_name
+                    FROM \"order\" o
+                    JOIN product p ON o.product_id = p.product_id
+                    JOIN store s ON o.store_id = s.store_id
+                    WHERE o.buyer_id = ?
+                    $cursorCondition
+                    ORDER BY o.created_at DESC, o.order_id DESC
+                    LIMIT ?
+                ";
+
+                $params[] = $cursorLimit + 1;
+                $stmt = $pdo->prepare($query);
+                $stmt->execute($params);
+                $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                $hasMore = count($result) > $cursorLimit;
+                if ($hasMore) {
+                    array_pop($result);
+                }
+
+                $nextCursor = null;
+                if ($hasMore && count($result) > 0) {
+                    $lastItem = $result[count($result) - 1];
+                    $nextCursor = $lastItem['created_at'] . '_' . $lastItem['order_id'];
+                }
+
+                error_log("Found " . count($result) . " orders for buyer " . $user_id . " (cursor-based)");
+
+                return Response::json([
+                    'success' => true,
+                    'data' => $result,
+                    'pagination' => [
+                        'next_cursor' => $nextCursor,
+                        'has_more' => $hasMore
+                    ]
+                ]);
+            } else {
+                $query = "
+                    SELECT
+                        o.order_id,
+                        o.product_id,
+                        o.total_price,
+                        o.shipping_address,
+                        o.status,
+                        o.created_at,
+                        o.reject_reason,
+                        p.product_name,
+                        p.price as unit_price,
+                        p.main_image_path AS image,
+                        s.store_id,
+                        s.store_name
+                    FROM \"order\" o
+                    JOIN product p ON o.product_id = p.product_id
+                    JOIN store s ON o.store_id = s.store_id
+                    WHERE o.buyer_id = ?
+                    ORDER BY o.created_at DESC
+                ";
+
+                $stmt = $pdo->prepare($query);
+                $stmt->execute([$user_id]);
+
+                $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                error_log("Found " . count($result) . " orders for buyer " . $user_id);
+
+                return Response::json(['success' => true, 'data' => $result]);
+            }
         }
     }
     if ($action === 'detail' && $method === 'GET') {
