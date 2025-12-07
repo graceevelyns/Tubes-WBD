@@ -22,7 +22,6 @@ export function useChat() {
     disconnect
   } = context
 
-  // Helper functions
   const getRoomMessages = (roomId: string): ChatMessage[] => {
     return state.messages[roomId] || []
   }
@@ -45,14 +44,12 @@ export function useChat() {
   }
 
   return {
-    // State
     rooms: state.rooms,
     activeRoom: state.activeRoom,
     isLoading: state.isLoading,
     error: state.error,
     isConnected: state.isConnected,
     
-    // Actions
     loadRooms,
     loadMessages,
     sendMessage,
@@ -62,8 +59,6 @@ export function useChat() {
     stopTyping,
     connect,
     disconnect,
-    
-    // Helpers
     getRoomMessages,
     getUnreadCount,
     getTotalUnreadCount,

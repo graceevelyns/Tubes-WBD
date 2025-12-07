@@ -1,0 +1,106 @@
+import { nodeApiClient } from './apiClient';
+export interface SubscriptionKeys {
+  p256dh: string;
+  auth: string;
+}
+
+export interface SubscribeRequest {
+  endpoint: string;
+  keys: SubscriptionKeys;
+}
+
+export interface UnsubscribeRequest {
+  endpoint: string;
+}
+
+export interface NotificationPreferences {
+  chatEnabled: boolean;
+  auctionEnabled: boolean;
+  orderEnabled: boolean;
+}
+
+export interface UpdatePreferencesRequest {
+  chatEnabled?: boolean;
+  auctionEnabled?: boolean;
+  orderEnabled?: boolean;
+}
+
+export interface VapidKeyResponse {
+  publicKey: string;
+}
+
+export interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  requestId: string;
+}
+
+export interface ApiErrorResponse {
+  success: boolean;
+  error: string;
+  requestId: string;
+}
+
+export class NotificationService {
+
+  async getVapidPublicKey(): Promise<string> {
+    const response = await nodeApiClient.get<ApiResponse<VapidKeyResponse>>(
+      '/notifications/vapid-public-key'
+    );
+    return response.data.data.publicKey;
+  }
+
+  async subscribe(subscription: SubscribeRequest): Promise<void> {
+    await nodeApiClient.post<ApiResponse<{ message: string }>>(
+      '/notifications/subscribe',
+      subscription
+    );
+  }
+
+  async unsubscribe(request: UnsubscribeRequest): Promise<void> {
+    await nodeApiClient.post<ApiResponse<{ message: string }>>(
+      '/notifications/unsubscribe',
+      request
+    );
+  }
+
+  async getPreferences(): Promise<NotificationPreferences> {
+    const response = await nodeApiClient.get<ApiResponse<NotificationPreferences>>(
+      '/notifications/preferences'
+    );
+    return response.data.data;
+  }
+
+  async updatePreferences(preferences: UpdatePreferencesRequest): Promise<NotificationPreferences> {
+    const response = await nodeApiClient.put<ApiResponse<{
+      message: string;
+      preferences: NotificationPreferences;
+    }>>(
+      '/notifications/preferences',
+      preferences
+    );
+    return response.data.data.preferences;
+  }
+
+  static isSupported(): boolean {
+    return (
+      'serviceWorker' in navigator &&
+      'PushManager' in window &&
+      'Notification' in window
+    );
+  }
+
+  static getPermission(): NotificationPermission {
+    return Notification.permission;
+  }
+
+  static async requestPermission(): Promise<NotificationPermission> {
+    if (!this.isSupported()) {
+      throw new Error('Push notifications not supported in this browser');
+    }
+    return await Notification.requestPermission();
+  }
+}
+
+export const notificationService = new NotificationService();
+export default NotificationService;
