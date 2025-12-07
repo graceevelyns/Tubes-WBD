@@ -9,17 +9,20 @@
     "start": "bun run dist/index.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/**/*.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "generate-vapid": "node -e \"const webpush = require('web-push'); const vapid = webpush.generateVAPIDKeys(); console.log('\\n=== VAPID Keys Generated ===\\n'); console.log('VAPID_PUBLIC_KEY=' + vapid.publicKey); console.log('VAPID_PRIVATE_KEY=' + vapid.privateKey); console.log('VAPID_SUBJECT=mailto:your-email@example.com\\n'); console.log('Copy the above to your .env file')\""
   },
   "dependencies": {
     "@hono/swagger-ui": "0.5.2",
     "@hono/zod-openapi": "1.1.5",
     "@scalar/hono-api-reference": "^0.5.0",
+    "@types/web-push": "^3.6.4",
     "bcrypt": "6.0.0",
     "hono": "4.10.7",
     "jsonwebtoken": "9.0.2",
-    "pg": "8.12.0",
     "nanoid": "^5.0.4",
+    "pg": "8.12.0",
+    "web-push": "^3.6.7",
     "zod": "4.1.13"
   },
   "devDependencies": {

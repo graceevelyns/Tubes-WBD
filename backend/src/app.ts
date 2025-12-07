@@ -12,6 +12,7 @@ import { createHealthRouter } from '@/domains/health/health.routes';
 // import { createAuthRouter } from '@/domains/auth/auth.routes';
 import { createAuctionRouter } from '@/domains/auction/auction.routes';
 import { createChatRouter } from '@/domains/chat/chat.routes';
+import { createNotificationRouter } from '@/domains/notification/notification.routes'
 
 const app = new OpenAPIHono();
 
@@ -25,13 +26,12 @@ app.use(cors({
 }));
 app.use(requestIdMiddleware);
 
-// OpenAPI documentation
-app.doc('/openapi.json', {
+const openApiSpec: any = {
   openapi: '3.0.0',
   info: {
     version: '1.0.0',
     title: 'Nimonspedia Backend API',
-    description: 'Backend API for Nimonspedia',
+    description: 'Backend API for Nimonspedia with JWT authentication',
   },
   servers: [
     {
@@ -39,7 +39,19 @@ app.doc('/openapi.json', {
       description: 'Development server',
     },
   ],
-});
+  components: {
+    securitySchemes: {
+      Bearer: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'JWT Authorization header using the Bearer scheme. Example: "Authorization: Bearer {token}"',
+      },
+    },
+  },
+};
+
+app.doc('/openapi.json', openApiSpec);
 
 app.get('/docs', swaggerUI({ url: '/openapi.json' }));
 
@@ -48,6 +60,7 @@ app.route('/api', createHealthRouter());
 // app.route('/api/auth', createAuthRouter());
 app.route('/api/auction', createAuctionRouter());
 app.route('/api/chat', createChatRouter());
+app.route('/api/notifications', createNotificationRouter());
 
 // Root route
 app.get('/', (c: any) => {
@@ -59,10 +72,8 @@ app.get('/', (c: any) => {
   });
 });
 
-// Global error handler
 app.onError(errorHandler);
 
-// 404 handler
 app.notFound((c: any) => {
   return c.json({
     success: false,

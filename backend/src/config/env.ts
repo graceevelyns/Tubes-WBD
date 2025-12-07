@@ -24,6 +24,10 @@ const envSchema = z.object({
   // Rate Limiting
   RATE_LIMIT_MAX: z.string().transform(Number).default(100),
   RATE_LIMIT_WINDOW_MS: z.string().transform(Number).default(60000),
+
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
