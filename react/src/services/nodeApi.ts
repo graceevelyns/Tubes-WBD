@@ -10,14 +10,12 @@ import {
   UsersResponse 
 } from '@/types/user'
 import { 
-  Auction, 
   AuctionDetail, 
   AuctionFilters, 
   AuctionsResponse, 
   PlaceBidRequest 
 } from '@/types/auction'
 import { 
-  FeatureFlag, 
   UserFeatureFlag, 
   ToggleFeatureFlagRequest, 
   FeatureFlagsResponse 
@@ -118,8 +116,8 @@ export class NodeApiService {
   }
 
   async placeBid(request: PlaceBidRequest): Promise<void> {
-    await nodeApiClient.post(`/auction/${request.auctionId}/bid`, {
-      amount: request.amount
+    await nodeApiClient.post(`/auction/${request.auction_id}/bid`, {
+      amount: request.bid_amount
     })
   }
 

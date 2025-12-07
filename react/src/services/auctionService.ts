@@ -1,136 +1,268 @@
-import { io, Socket } from 'socket.io-client'
-import { 
-  AuctionWebSocketEvents, 
-  Bid 
-} from '@/types/auction'
+import { nodeApiClient } from './apiClient';
 
+/**
+ * Auction Service
+ * Handles all auction-related API calls and WebSocket connections
+ */
+
+// WebSocket message types
+interface WebSocketMessage {
+  type: string;
+  [key: string]: unknown;
+}
+
+type EventHandler = (data: unknown) => void;
+
+
+// API Calls
+export const auctionService = {
+  /**
+   * Get list of auctions
+   */
+  getAuctions: async (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: 'active' | 'scheduled';
+  }) => {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.status) queryParams.append('status', params.status);
+
+    const response = await nodeApiClient.get(`/auction?${queryParams.toString()}`);
+    return response.data;
+  },
+
+  /**
+   * Get auction detail by ID
+   */
+  getAuctionDetail: async (auctionId: number) => {
+    const response = await nodeApiClient.get(`/auction/${auctionId}`);
+    return response.data;
+  },
+
+  /**
+   * Get bid history for an auction
+   */
+  getBidHistory: async (auctionId: number, params?: { limit?: number; offset?: number }) => {
+    const queryParams = new URLSearchParams();
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.offset) queryParams.append('offset', params.offset.toString());
+
+    const response = await nodeApiClient.get(`/auction/${auctionId}/bids?${queryParams.toString()}`);
+    return response.data;
+  },
+
+  /**
+   * Create a new auction (seller only)
+   */
+  createAuction: async (data: {
+    product_id: number;
+    starting_price: number;
+    min_increment: number;
+    quantity: number;
+    start_time: string;
+  }) => {
+    const response = await nodeApiClient.post('/auction', data);
+    return response.data;
+  },
+
+  /**
+   * Place a bid on an auction (buyer only)
+   */
+  placeBid: async (auctionId: number, bidAmount: number) => {
+    const response = await nodeApiClient.post(`/auction/${auctionId}/bids`, {
+      bid_amount: bidAmount,
+    });
+    return response.data;
+  },
+
+  /**
+   * Cancel an auction (seller only, no bids)
+   */
+  cancelAuction: async (auctionId: number, reason?: string) => {
+    const response = await nodeApiClient.post(`/auction/${auctionId}/cancel`, { reason });
+    return response.data;
+  },
+
+  /**
+   * Stop an auction manually (seller only)
+   */
+  stopAuction: async (auctionId: number) => {
+    const response = await nodeApiClient.post(`/auction/${auctionId}/stop`, {});
+    return response.data;
+  },
+};
+
+/**
+ * WebSocket Service for Real-time Auction Updates
+ * Uses native WebSocket API
+ */
 export class AuctionWebSocketService {
-  private socket: Socket | null = null
-  private isConnected = false
+  private ws: WebSocket | null = null;
+  private isConnected = false;
+  private reconnectTimeout: number | null = null;
+  private reconnectAttempts = 0;
+  private maxReconnectAttempts = 5;
+  private eventHandlers = new Map<string, Set<EventHandler>>();
 
+  /**
+   * Connect to auction WebSocket server
+   */
   connect(): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
-        this.socket = io('/ws/auction', {
-          transports: ['websocket'],
-          withCredentials: true, // For PHP session cookies
-          timeout: 10000
-        })
+        const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8000/ws/auction';
+        this.ws = new WebSocket(wsUrl);
 
-        this.socket.on('connect', () => {
-          console.log('Connected to auction WebSocket')
-          this.isConnected = true
-          resolve()
-        })
+        this.ws.onopen = () => {
+          this.isConnected = true;
+          this.reconnectAttempts = 0;
+          resolve();
+        };
 
-        this.socket.on('connect_error', (error) => {
-          console.error('Auction WebSocket connection error:', error)
-          this.isConnected = false
-          reject(error)
-        })
+        this.ws.onmessage = (event) => {
+          try {
+            const message = JSON.parse(event.data) as WebSocketMessage;
+            this.handleMessage(message);
+          } catch {
+            // Silently handle parse errors
+          }
+        };
 
-        this.socket.on('disconnect', () => {
-          console.log('Disconnected from auction WebSocket')
-          this.isConnected = false
-        })
+        this.ws.onerror = () => {
+          this.isConnected = false;
+          reject(new Error('WebSocket connection failed'));
+        };
 
+        this.ws.onclose = () => {
+          this.isConnected = false;
+          this.attemptReconnect();
+        };
       } catch (error) {
-        reject(error)
+        reject(error);
       }
-    })
+    });
   }
 
+  /**
+   * Attempt to reconnect with exponential backoff
+   */
+  private attemptReconnect() {
+    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+      return;
+    }
+
+    const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000);
+    this.reconnectAttempts++;
+
+    this.reconnectTimeout = window.setTimeout(() => {
+      this.connect().catch(() => {
+        // Silently handle reconnection failures
+      });
+    }, delay);
+  }
+
+  /**
+   * Disconnect from WebSocket
+   */
   disconnect() {
-    if (this.socket) {
-      this.socket.disconnect()
-      this.socket = null
-      this.isConnected = false
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+      this.reconnectTimeout = null;
     }
+
+    if (this.ws) {
+      this.ws.close();
+      this.ws = null;
+      this.isConnected = false;
+    }
+
+    this.eventHandlers.clear();
   }
 
+  /**
+   * Check if connected
+   */
   isSocketConnected(): boolean {
-    return this.isConnected && this.socket?.connected === true
+    return this.isConnected && this.ws?.readyState === WebSocket.OPEN;
   }
 
-  // Auction room management
-  joinAuction(auctionId: string) {
-    if (this.socket) {
-      this.socket.emit('joinAuction', auctionId)
-    }
-  }
-
-  leaveAuction(auctionId: string) {
-    if (this.socket) {
-      this.socket.emit('leaveAuction', auctionId)
-    }
-  }
-
-  // Bid handling
-  placeBid(auctionId: string, amount: number) {
-    if (this.socket) {
-      this.socket.emit('placeBid', {
+  /**
+   * Subscribe to an auction room
+   */
+  subscribeToAuction(auctionId: number) {
+    if (this.ws && this.isConnected) {
+      this.ws.send(JSON.stringify({
+        type: 'subscribe',
         auctionId,
-        amount,
-        timestamp: new Date().toISOString()
-      })
+      }));
     }
   }
 
-  // Event listeners
-  onBidPlaced(callback: (data: AuctionWebSocketEvents['bidPlaced']) => void) {
-    if (this.socket) {
-      this.socket.on('bidPlaced', callback)
+  /**
+   * Unsubscribe from an auction room
+   */
+  unsubscribeFromAuction(auctionId: number) {
+    if (this.ws && this.isConnected) {
+      this.ws.send(JSON.stringify({
+        type: 'unsubscribe',
+        auctionId,
+      }));
     }
   }
 
-  onAuctionUpdated(callback: (data: AuctionWebSocketEvents['auctionUpdated']) => void) {
-    if (this.socket) {
-      this.socket.on('auctionUpdated', callback)
+  /**
+   * Send ping to keep connection alive
+   */
+  ping() {
+    if (this.ws && this.isConnected) {
+      this.ws.send(JSON.stringify({ type: 'ping' }));
     }
   }
 
-  onAuctionEnded(callback: (data: AuctionWebSocketEvents['auctionEnded']) => void) {
-    if (this.socket) {
-      this.socket.on('auctionEnded', callback)
+  /**
+   * Handle incoming WebSocket messages
+   */
+  private handleMessage(message: WebSocketMessage) {
+    const { type, ...data } = message;
+
+    // Emit event to all registered handlers
+    const handlers = this.eventHandlers.get(type);
+    if (handlers) {
+      handlers.forEach((handler) => handler(data));
     }
   }
 
-  onCountdownTick(callback: (data: AuctionWebSocketEvents['countdownTick']) => void) {
-    if (this.socket) {
-      this.socket.on('countdownTick', callback)
+  /**
+   * Register event handler
+   */
+  on(event: string, handler: EventHandler) {
+    if (!this.eventHandlers.has(event)) {
+      this.eventHandlers.set(event, new Set());
+    }
+    this.eventHandlers.get(event)!.add(handler);
+  }
+
+  /**
+   * Unregister event handler
+   */
+  off(event: string, handler: EventHandler) {
+    const handlers = this.eventHandlers.get(event);
+    if (handlers) {
+      handlers.delete(handler);
     }
   }
 
-  // Remove event listeners
-  offBidPlaced(callback?: (data: AuctionWebSocketEvents['bidPlaced']) => void) {
-    if (this.socket) {
-      this.socket.off('bidPlaced', callback)
-    }
-  }
-
-  offAuctionUpdated(callback?: (data: AuctionWebSocketEvents['auctionUpdated']) => void) {
-    if (this.socket) {
-      this.socket.off('auctionUpdated', callback)
-    }
-  }
-
-  offAuctionEnded(callback?: (data: AuctionWebSocketEvents['auctionEnded']) => void) {
-    if (this.socket) {
-      this.socket.off('auctionEnded', callback)
-    }
-  }
-
-  offCountdownTick(callback?: (data: AuctionWebSocketEvents['countdownTick']) => void) {
-    if (this.socket) {
-      this.socket.off('countdownTick', callback)
-    }
-  }
-
-  offAllListeners() {
-    if (this.socket) {
-      this.socket.removeAllListeners()
-    }
+  /**
+   * Unregister all handlers for an event
+   */
+  offAll(event: string) {
+    this.eventHandlers.delete(event);
   }
 }
 
-export const auctionWebSocket = new AuctionWebSocketService()
+// Singleton instance
+export const auctionWebSocket = new AuctionWebSocketService();

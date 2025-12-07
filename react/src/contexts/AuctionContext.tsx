@@ -1,9 +1,8 @@
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react'
-import { AuctionState, Auction, AuctionDetail, Bid, AuctionFilters } from '@/types/auction'
+import { AuctionState, Auction, AuctionDetail, Bid, AuctionFilters, BidWithBidder } from '@/types/auction'
 import { auctionWebSocket } from '@/services/auctionService'
 import { nodeApi } from '@/services/nodeApi'
 
-// Auction reducer
 type AuctionAction =
   | { type: 'SET_LOADING'; payload: boolean }
   | { type: 'SET_ERROR'; payload: string | null }
@@ -35,12 +34,12 @@ function auctionReducer(state: AuctionState, action: AuctionAction): AuctionStat
       return {
         ...state,
         auctions: state.auctions.map(auction =>
-          auction.id === action.payload.auctionId
+          auction.auction_id.toString() === action.payload.auctionId
             ? { ...auction, ...action.payload.updates }
             : auction
         ),
-        currentAuction: state.currentAuction?.id === action.payload.auctionId
-          ? { ...state.currentAuction, ...action.payload.updates }
+        currentAuction: state.currentAuction?.auction.auction_id.toString() === action.payload.auctionId
+          ? { ...state.currentAuction, auction: { ...state.currentAuction.auction, ...action.payload.updates } }
           : state.currentAuction
       }
     case 'ADD_BID':
@@ -48,17 +47,15 @@ function auctionReducer(state: AuctionState, action: AuctionAction): AuctionStat
       return {
         ...state,
         auctions: state.auctions.map(auction =>
-          auction.id === auctionId
-            ? { ...auction, currentPrice: newCurrentPrice, totalBids: auction.totalBids + 1 }
+          auction.auction_id.toString() === auctionId
+            ? { ...auction, current_price: newCurrentPrice }
             : auction
         ),
-        currentAuction: state.currentAuction?.id === auctionId
+        currentAuction: state.currentAuction?.auction.auction_id.toString() === auctionId
           ? {
               ...state.currentAuction,
-              currentPrice: newCurrentPrice,
-              totalBids: state.currentAuction.totalBids + 1,
-              bids: [...state.currentAuction.bids, bid],
-              highestBid: bid
+              auction: { ...state.currentAuction.auction, current_price: newCurrentPrice },
+              bidHistory: [...state.currentAuction.bidHistory, bid as BidWithBidder]
             }
           : state.currentAuction
       }
@@ -66,21 +63,16 @@ function auctionReducer(state: AuctionState, action: AuctionAction): AuctionStat
       return {
         ...state,
         auctions: state.auctions.map(auction =>
-          auction.id === action.payload.auctionId
+          auction.auction_id.toString() === action.payload.auctionId
             ? { ...auction, status: 'ended' }
             : auction
         ),
-        currentAuction: state.currentAuction?.id === action.payload.auctionId
-          ? { ...state.currentAuction, status: 'ended' }
+        currentAuction: state.currentAuction?.auction.auction_id.toString() === action.payload.auctionId
+          ? { ...state.currentAuction, auction: { ...state.currentAuction.auction, status: 'ended' } }
           : state.currentAuction
       }
     case 'UPDATE_COUNTDOWN':
-      return {
-        ...state,
-        currentAuction: state.currentAuction?.id === action.payload.auctionId
-          ? { ...state.currentAuction, timeRemaining: action.payload.timeRemaining }
-          : state.currentAuction
-      }
+      return state
     default:
       return state
   }
@@ -113,39 +105,58 @@ export function AuctionProvider({ children }: AuctionProviderProps) {
 
   // WebSocket event handlers
   useEffect(() => {
-    const handleBidPlaced = (data: { auctionId: string; bid: Bid; newCurrentPrice: number }) => {
-      dispatch({ type: 'ADD_BID', payload: data })
+    const handleBidPlaced = (data: unknown) => {
+      const typedData = data as { auctionId: string; data: { current_price: number } & Bid }
+      dispatch({
+        type: 'ADD_BID',
+        payload: {
+          auctionId: typedData.auctionId,
+          bid: typedData.data,
+          newCurrentPrice: typedData.data.current_price
+        }
+      })
     }
 
-    const handleAuctionUpdated = (data: { auctionId: string; updates: Partial<Auction> }) => {
-      dispatch({ type: 'UPDATE_AUCTION', payload: data })
+    const handleAuctionUpdated = (data: unknown) => {
+      const typedData = data as { auctionId: string; data: Partial<Auction> }
+      dispatch({
+        type: 'UPDATE_AUCTION',
+        payload: {
+          auctionId: typedData.auctionId,
+          updates: typedData.data
+        }
+      })
     }
 
-    const handleAuctionEnded = (data: { auctionId: string; winningBid?: Bid }) => {
-      dispatch({ type: 'END_AUCTION', payload: data })
+    const handleAuctionEnded = (data: unknown) => {
+      const typedData = data as { auctionId: string; data?: { winningBid?: Bid } }
+      dispatch({
+        type: 'END_AUCTION',
+        payload: {
+          auctionId: typedData.auctionId,
+          winningBid: typedData.data?.winningBid
+        }
+      })
     }
 
-    const handleCountdownTick = (data: { auctionId: string; timeRemaining: number }) => {
-      dispatch({ type: 'UPDATE_COUNTDOWN', payload: data })
-    }
-
-    auctionWebSocket.onBidPlaced(handleBidPlaced)
-    auctionWebSocket.onAuctionUpdated(handleAuctionUpdated)
-    auctionWebSocket.onAuctionEnded(handleAuctionEnded)
-    auctionWebSocket.onCountdownTick(handleCountdownTick)
+    // Use the generic 'on' method from WebSocket service
+    auctionWebSocket.on('new_bid', handleBidPlaced)
+    auctionWebSocket.on('auction_updated', handleAuctionUpdated)
+    auctionWebSocket.on('auction_ended', handleAuctionEnded)
+    auctionWebSocket.on('auction_activated', handleAuctionUpdated)
 
     return () => {
-      auctionWebSocket.offBidPlaced(handleBidPlaced)
-      auctionWebSocket.offAuctionUpdated(handleAuctionUpdated)
-      auctionWebSocket.offAuctionEnded(handleAuctionEnded)
-      auctionWebSocket.offCountdownTick(handleCountdownTick)
+      auctionWebSocket.off('new_bid', handleBidPlaced)
+      auctionWebSocket.off('auction_updated', handleAuctionUpdated)
+      auctionWebSocket.off('auction_ended', handleAuctionEnded)
+      auctionWebSocket.off('auction_activated', handleAuctionUpdated)
     }
   }, [])
 
   const connect = async () => {
     try {
       await auctionWebSocket.connect()
-    } catch (error) {
+    } catch {
       dispatch({ type: 'SET_ERROR', payload: 'Failed to connect to auction service' })
     }
   }
@@ -160,7 +171,7 @@ export function AuctionProvider({ children }: AuctionProviderProps) {
       const response = await nodeApi.getAuctions(filters)
       dispatch({ type: 'SET_AUCTIONS', payload: response.auctions })
       dispatch({ type: 'SET_ERROR', payload: null })
-    } catch (error) {
+    } catch {
       dispatch({ type: 'SET_ERROR', payload: 'Failed to load auctions' })
     } finally {
       dispatch({ type: 'SET_LOADING', payload: false })
@@ -173,7 +184,7 @@ export function AuctionProvider({ children }: AuctionProviderProps) {
       const auction = await nodeApi.getAuction(auctionId)
       dispatch({ type: 'SET_CURRENT_AUCTION', payload: auction })
       dispatch({ type: 'SET_ERROR', payload: null })
-    } catch (error) {
+    } catch {
       dispatch({ type: 'SET_ERROR', payload: 'Failed to load auction details' })
     } finally {
       dispatch({ type: 'SET_LOADING', payload: false })
@@ -182,8 +193,7 @@ export function AuctionProvider({ children }: AuctionProviderProps) {
 
   const placeBid = async (auctionId: string, amount: number) => {
     try {
-      await nodeApi.placeBid({ auctionId, amount })
-      // The WebSocket will handle the real-time update
+      await nodeApi.placeBid({ auction_id: parseInt(auctionId), bid_amount: amount })
     } catch (error) {
       dispatch({ type: 'SET_ERROR', payload: 'Failed to place bid' })
       throw error
@@ -191,11 +201,11 @@ export function AuctionProvider({ children }: AuctionProviderProps) {
   }
 
   const joinAuction = (auctionId: string) => {
-    auctionWebSocket.joinAuction(auctionId)
+    auctionWebSocket.subscribeToAuction(parseInt(auctionId))
   }
 
   const leaveAuction = (auctionId: string) => {
-    auctionWebSocket.leaveAuction(auctionId)
+    auctionWebSocket.unsubscribeFromAuction(parseInt(auctionId))
   }
 
   const value: AuctionContextValue = {
