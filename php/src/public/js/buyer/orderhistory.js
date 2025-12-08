@@ -133,6 +133,12 @@ function createOrderCard(order) {
          </div>`
       : '';
 
+    const reviewButton = (order.status === 'received' && !order.has_review)
+      ? `<button class="btn btn-secondary" onclick="handleReviewProduct(${order.order_id})" style="margin-left: 8px;">
+            Beri Review
+         </button>`
+      : '';
+
     return `
         <div class="order-card">
             <div class="order-header">
@@ -144,7 +150,7 @@ function createOrderCard(order) {
                     ${statusLabels[order.status] || order.status}
                 </span>
             </div>
-            
+
             <div class="order-item">
                 <img src="${order.image || '/assets/placeholder.png'}" alt="${order.product_name}" class="item-image">
                 <div class="item-details">
@@ -162,6 +168,7 @@ function createOrderCard(order) {
                     <button class="btn btn-primary" onclick="handleViewDetail(${order.order_id})">
                         Lihat Detail
                     </button>
+                    ${reviewButton}
                 </div>
             </div>
         </div>
@@ -188,6 +195,10 @@ function renderOrders() {
 
 function handleViewDetail(orderId) {
     window.location.href = `../../pages/buyer/orderdetail.php?id=${orderId}`;
+}
+
+function handleReviewProduct(orderId) {
+    window.location.href = `../../pages/buyer/reviewproduct.php?order_id=${orderId}`;
 }
 
 document.getElementById("searchInput").addEventListener("input", e => {
