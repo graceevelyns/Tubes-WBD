@@ -279,7 +279,11 @@ document.addEventListener("DOMContentLoaded", () => {
             sortedProducts.forEach((p) => {
               const card = document.createElement("div");
               card.className = "product-card";
-              if (p.stock === 0) card.classList.add("out-of-stock");
+              const isInAuction = p.in_auction === true || p.in_auction === 't';
+              const isOutOfStock = p.stock === 0;
+              
+              if (isOutOfStock) card.classList.add("out-of-stock");
+              if (isInAuction) card.classList.add("in-auction");
 
               card.innerHTML = `
                 <div class="product-image-wrapper">
@@ -289,14 +293,15 @@ document.addEventListener("DOMContentLoaded", () => {
                     class="product-image" 
                     loading="lazy"
                   />
-                  ${p.stock === 0 ? '<div class="stock-overlay">Stok Habis</div>' : ''}
+                  ${isOutOfStock ? '<div class="stock-overlay">Stok Habis</div>' : ''}
+                  ${isInAuction ? '<div class="auction-overlay">Sedang Dilelang</div>' : ''}
                 </div>
                 <div class="product-content">
                   <div class="product-name">${p.product_name}</div>
                   <div class="product-price">Rp${Number(p.price).toLocaleString("id-ID")}</div>
                   <div class="product-store" data-store-id="${p.store_id}">${p.store_name}</div>
-                  <button class="detail-button" data-product-id="${p.product_id}" ${p.stock === 0 ? "disabled" : ""}>
-                    ${p.stock === 0 ? 'Stok Habis' : 'Lihat Detail'}
+                  <button class="detail-button" data-product-id="${p.product_id}" ${(isOutOfStock || isInAuction) ? "disabled" : ""}>
+                    ${isInAuction ? 'Sedang Dilelang' : isOutOfStock ? 'Stok Habis' : 'Lihat Detail'}
                   </button>
                 </div>
               `;
