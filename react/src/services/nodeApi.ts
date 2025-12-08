@@ -58,6 +58,11 @@ export class NodeApiService {
     return response.data
   }
 
+  async exchangePhpSession(phpUserData: { user_id: number; email: string; role: string; name: string }): Promise<{ token: string; user: AdminUser }> {
+    const response = await nodeApiClient.post<{ token: string; user: AdminUser }>('/auth/exchange-php-session', phpUserData)
+    return response.data
+  }
+
   // User Management
   async getUsers(filters: UserFilters): Promise<UsersResponse> {
     const response = await nodeApiClient.get<UsersResponse>('/admin/users', {

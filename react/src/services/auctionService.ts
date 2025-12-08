@@ -108,9 +108,6 @@ export class AuctionWebSocketService {
   private maxReconnectAttempts = 5;
   private eventHandlers = new Map<string, Set<EventHandler>>();
 
-  /**
-   * Connect to auction WebSocket server
-   */
   connect(): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
@@ -147,9 +144,6 @@ export class AuctionWebSocketService {
     });
   }
 
-  /**
-   * Attempt to reconnect with exponential backoff
-   */
   private attemptReconnect() {
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
       return;
@@ -165,9 +159,6 @@ export class AuctionWebSocketService {
     }, delay);
   }
 
-  /**
-   * Disconnect from WebSocket
-   */
   disconnect() {
     if (this.reconnectTimeout) {
       clearTimeout(this.reconnectTimeout);
@@ -183,62 +174,52 @@ export class AuctionWebSocketService {
     this.eventHandlers.clear();
   }
 
-  /**
-   * Check if connected
-   */
   isSocketConnected(): boolean {
     return this.isConnected && this.ws?.readyState === WebSocket.OPEN;
   }
 
-  /**
-   * Subscribe to an auction room
-   */
   subscribeToAuction(auctionId: number) {
-    if (this.ws && this.isConnected) {
-      this.ws.send(JSON.stringify({
-        type: 'subscribe',
-        auctionId,
-      }));
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      try {
+        this.ws.send(JSON.stringify({
+          type: 'subscribe',
+          auctionId,
+        }));
+      } catch (error) {
+        console.error('Failed to subscribe to auction:', error);
+      }
     }
   }
 
-  /**
-   * Unsubscribe from an auction room
-   */
+
   unsubscribeFromAuction(auctionId: number) {
-    if (this.ws && this.isConnected) {
-      this.ws.send(JSON.stringify({
-        type: 'unsubscribe',
-        auctionId,
-      }));
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      try {
+        this.ws.send(JSON.stringify({
+          type: 'unsubscribe',
+          auctionId,
+        }));
+      } catch (error) {
+        console.error('Failed to unsubscribe from auction:', error);
+      }
     }
   }
 
-  /**
-   * Send ping to keep connection alive
-   */
   ping() {
     if (this.ws && this.isConnected) {
       this.ws.send(JSON.stringify({ type: 'ping' }));
     }
   }
 
-  /**
-   * Handle incoming WebSocket messages
-   */
   private handleMessage(message: WebSocketMessage) {
     const { type, ...data } = message;
 
-    // Emit event to all registered handlers
     const handlers = this.eventHandlers.get(type);
     if (handlers) {
       handlers.forEach((handler) => handler(data));
     }
   }
 
-  /**
-   * Register event handler
-   */
   on(event: string, handler: EventHandler) {
     if (!this.eventHandlers.has(event)) {
       this.eventHandlers.set(event, new Set());
@@ -246,9 +227,6 @@ export class AuctionWebSocketService {
     this.eventHandlers.get(event)!.add(handler);
   }
 
-  /**
-   * Unregister event handler
-   */
   off(event: string, handler: EventHandler) {
     const handlers = this.eventHandlers.get(event);
     if (handlers) {
@@ -256,13 +234,9 @@ export class AuctionWebSocketService {
     }
   }
 
-  /**
-   * Unregister all handlers for an event
-   */
   offAll(event: string) {
     this.eventHandlers.delete(event);
   }
 }
 
-// Singleton instance
 export const auctionWebSocket = new AuctionWebSocketService();
