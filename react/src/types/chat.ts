@@ -39,6 +39,7 @@ export interface ChatState {
   isLoading: boolean
   error: string | null
   isConnected: boolean
+  typingUsers: { [roomId: string]: string }
 }
 
 export interface TypingIndicator {

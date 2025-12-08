@@ -14,6 +14,8 @@ type ChatAction =
   | { type: 'UPDATE_ROOM'; payload: { roomId: string; updates: Partial<ChatRoom> } }
   | { type: 'MARK_MESSAGE_READ'; payload: { roomId: string; messageId: string } }
   | { type: 'SET_CONNECTED'; payload: boolean }
+  | { type: 'SET_TYPING'; payload: { roomId: string; isTyping: boolean; name?: string } }
+  | { type: 'PREPEND_MESSAGES'; payload: { roomId: string; messages: ChatMessage[] } }
 
 const initialState: ChatState = {
   rooms: [],
@@ -21,7 +23,8 @@ const initialState: ChatState = {
   messages: {},
   isLoading: false,
   error: null,
-  isConnected: false
+  isConnected: false,
+  typingUsers: {},
 }
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
@@ -43,18 +46,17 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
         }
       }
     case 'ADD_MESSAGE':
-      const { roomId } = action.payload
       return {
         ...state,
         messages: {
           ...state.messages,
-          [roomId]: [...(state.messages[roomId] || []), action.payload]
+          [action.payload.roomId]: [...(state.messages[action.payload.roomId] || []), action.payload]
         }
       }
     case 'UPDATE_ROOM':
       return {
         ...state,
-        rooms: state.rooms.map(room => 
+        rooms: state.rooms.map(room =>
           room.id === action.payload.roomId
             ? { ...room, ...action.payload.updates }
             : room
@@ -64,13 +66,12 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
           : state.activeRoom
       }
     case 'MARK_MESSAGE_READ':
-      const messages = state.messages[action.payload.roomId]
-      if (messages) {
+      if (state.messages[action.payload.roomId]) {
         return {
           ...state,
           messages: {
             ...state.messages,
-            [action.payload.roomId]: messages.map(msg =>
+            [action.payload.roomId]: state.messages[action.payload.roomId].map(msg =>
               msg.id === action.payload.messageId
                 ? { ...msg, isRead: true }
                 : msg
@@ -81,6 +82,24 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return state
     case 'SET_CONNECTED':
       return { ...state, isConnected: action.payload }
+    case 'SET_TYPING':
+      const newTyping = { ...state.typingUsers };
+      if (action.payload.isTyping) {
+        newTyping[action.payload.roomId] = action.payload.name || 'Seseorang';
+      } else {
+        delete newTyping[action.payload.roomId];
+      }
+      return { ...state, typingUsers: newTyping };
+    case 'PREPEND_MESSAGES':
+      const { roomId, messages } = action.payload;
+      return {
+        ...state,
+        messages: {
+          ...state.messages,
+          [roomId]: [...state.messages[action.payload.roomId], ...(state.messages[roomId] || [])]
+        }
+      };
+
     default:
       return state
   }
@@ -98,6 +117,9 @@ interface ChatContextValue {
   stopTyping: (roomId: string) => void
   connect: () => Promise<void>
   disconnect: () => void
+  typingUsers: { [roomId: string]: string };
+  sendTyping: (roomId: string) => void;
+  loadMoreMessages: (roomId: string, currentOffset: number) => Promise<void>;
 }
 
 const ChatContext = createContext<ChatContextValue | undefined>(undefined)
@@ -127,14 +149,28 @@ export function ChatProvider({ children }: ChatProviderProps) {
       dispatch({ type: 'UPDATE_ROOM', payload: data })
     }
 
+
+    const handleTyping = (payload: any) => {
+      dispatch({ type: 'SET_TYPING', payload });
+
+      if (payload.isTyping) {
+        setTimeout(() => {
+          dispatch({ type: 'SET_TYPING', payload: { ...payload, isTyping: false } });
+        }, 3000);
+      }
+    };
+
     chatWebSocket.onMessage(handleMessage)
     chatWebSocket.onMessageRead(handleMessageRead)
     chatWebSocket.onRoomUpdated(handleRoomUpdated)
+    chatWebSocket.onTyping(handleTyping)
+
 
     return () => {
       chatWebSocket.offMessage(handleMessage)
       chatWebSocket.offMessageRead(handleMessageRead)
       chatWebSocket.offRoomUpdated(handleRoomUpdated)
+      chatWebSocket.offTyping(handleTyping)
     }
   }, [])
 
@@ -184,13 +220,13 @@ export function ChatProvider({ children }: ChatProviderProps) {
     if (state.activeRoom) {
       chatWebSocket.leaveRoom(state.activeRoom.id)
     }
-    
+
     // Join new room
     if (room) {
       chatWebSocket.joinRoom(room.id)
       loadMessages(room.id)
     }
-    
+
     dispatch({ type: 'SET_ACTIVE_ROOM', payload: room })
   }
 
@@ -206,6 +242,12 @@ export function ChatProvider({ children }: ChatProviderProps) {
     chatWebSocket.stopTyping(roomId)
   }
 
+  const sendTyping = (roomId: string) => {
+    
+  };
+
+  const loadMoreMessages = async (roomId: string, offset: number) => {
+  };
   const value: ChatContextValue = {
     state,
     loadRooms,
@@ -216,7 +258,10 @@ export function ChatProvider({ children }: ChatProviderProps) {
     startTyping,
     stopTyping,
     connect,
-    disconnect
+    disconnect,
+    typingUsers: state.typingUsers,
+    sendTyping,
+    loadMoreMessages
   }
 
   return (

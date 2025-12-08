@@ -4,7 +4,7 @@ import { ChatRoom, ChatMessage } from '@/types/chat'
 
 export function useChat() {
   const context = useContext(ChatContext)
-  
+
   if (!context) {
     throw new Error('useChat must be used within a ChatProvider')
   }
@@ -49,7 +49,7 @@ export function useChat() {
     isLoading: state.isLoading,
     error: state.error,
     isConnected: state.isConnected,
-    
+
     loadRooms,
     loadMessages,
     sendMessage,
