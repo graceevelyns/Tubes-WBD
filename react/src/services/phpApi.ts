@@ -1,9 +1,25 @@
 import { phpApiClient } from './apiClient'
 import { User } from '@/types/user'
+import { PhpUser } from '@/types/auth'
 import { ApiResponse } from '@/types/api'
+import axios from 'axios'
 
 export class PhpApiService {
-  // Auth & User Info
+  async getPhpSession(): Promise<{ authenticated: boolean; user?: PhpUser }> {
+    try {
+      const response = await axios.get('http://localhost:8080/api/auth.php?action=session', {
+        withCredentials: true,
+        headers: {
+          'Accept': 'application/json',
+        }
+      })
+      return response.data
+    } catch (error) {
+      console.error('Failed to get PHP session:', error)
+      return { authenticated: false }
+    }
+  }
+
   async getCurrentUser(): Promise<User> {
     const response = await phpApiClient.get<User>('/me')
     return response.data
@@ -18,7 +34,6 @@ export class PhpApiService {
     }
   }
 
-  // Auction-related (if PHP provides some auction data)
   async getBuyerAuctions(page = 1, limit = 10) {
     const response = await phpApiClient.get('/auctions', {
       params: { page, limit, role: 'buyer' }
@@ -33,7 +48,6 @@ export class PhpApiService {
     return response.data
   }
 
-  // Chat-related (if PHP provides some chat data)
   async getChatRooms(userId: string) {
     const response = await phpApiClient.get(`/chat/rooms`, {
       params: { userId }
@@ -41,7 +55,6 @@ export class PhpApiService {
     return response.data
   }
 
-  // Product-related
   async getProducts(filters?: any) {
     const response = await phpApiClient.get('/products', {
       params: filters
@@ -54,7 +67,20 @@ export class PhpApiService {
     return response.data
   }
 
-  // Store-related
+  async getProductsByStore(storeId: number, search?: string, page = 1, limit = 100) {
+    const response = await axios.get(`http://localhost:8080/api/products.php`, {
+      params: {
+        action: 'getProductsByStore',
+        store_id: storeId,
+        search: search || '',
+        page,
+        limit
+      },
+      withCredentials: true,
+    })
+    return response.data
+  }
+
   async getStores(page = 1, limit = 10) {
     const response = await phpApiClient.get('/stores', {
       params: { page, limit }
