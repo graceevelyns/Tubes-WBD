@@ -35,11 +35,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>((
 
   const variantClasses: Record<'primary' | 'secondary' | 'danger' | 'success' | 'outline' | 'ghost', string[]> = {
     primary: [
-      'bg-primary-600 text-white hover:bg-primary-700',
+      'bg-primary-400 text-white hover:bg-primary-400',
       'focus:ring-primary-500 border border-transparent'
     ],
     secondary: [
-      'bg-gray-600 text-white hover:bg-gray-700',
+      'bg-gray-600 text-white hover:bg-gray-500',
       'focus:ring-gray-500 border border-transparent'
     ],
     danger: [

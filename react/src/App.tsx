@@ -7,9 +7,9 @@ import MainLayout from './components/layout/MainLayout';
 import { AuctionListPage } from './pages/auction/AuctionListPage';
 import { AuctionDetailPage } from './pages/auction/AuctionDetailPage';
 import { ChatPage } from './pages/chat/ChatPage';
-import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
-import { AdminUsersPage } from './pages/admin/AdminUsersPage';
-import { AdminFeatureFlagsPage } from './pages/admin/AdminFeatureFlagsPage';
+// import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+// import { AdminUsersPage } from './pages/admin/AdminUsersPage';
+// import { AdminFeatureFlagsPage } from './pages/admin/AdminFeatureFlagsPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 
 const HomePage: React.FC = () => {
@@ -56,9 +56,9 @@ function App() {
               <Route path="/auction/:id" element={<AuctionDetailPage />} />
               <Route path="/chat" element={<ChatPage />} />
               <Route path="/admin/login" element={<AdminLoginPage />} />
-              <Route path="/admin" element={<AdminDashboardPage />} />
-              <Route path="/admin/users" element={<AdminUsersPage />} />
-              <Route path="/admin/feature-flags" element={<AdminFeatureFlagsPage />} />
+              {/* <Route path="/admin" element={<AdminDashboardPage />} /> */}
+              {/* <Route path="/admin/users" element={<AdminUsersPage />} /> */}
+              {/* <Route path="/admin/feature-flags" element={<AdminFeatureFlagsPage />} /> */}
             </Routes>
           </MainLayout>
         </ChatProvider>
