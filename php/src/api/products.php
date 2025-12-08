@@ -7,6 +7,17 @@ require_once __DIR__ . '/../lib/Session.php';
 use Lib\Database;
 use Lib\Response;
 
+// CORS headers
+header('Access-Control-Allow-Origin: http://localhost:5173');
+header('Access-Control-Allow-Credentials: true');
+header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Accept');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit;
+}
+
 $action = $_GET['action'];
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -114,12 +125,21 @@ if ($action === 'getAllProducts' && $method === 'GET') {
             default => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.stock DESC',
         };
 
-        $stmt = $pdo->prepare("SELECT  a.*, b.store_name
+        $stmt = $pdo->prepare("SELECT  a.*, b.store_name,
+            CASE 
+                WHEN EXISTS (
+                    SELECT 1 FROM auctions au 
+                    WHERE au.product_id = a.product_id 
+                    AND au.status IN ('active', 'scheduled') 
+                    AND au.is_deleted = FALSE
+                ) THEN TRUE 
+                ELSE FALSE 
+            END as in_auction
             FROM product a
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             WHERE a.is_deleted = FALSE
-            $whereSQL
+            " . (!empty($conditions) ? 'AND ' . implode(' AND ', $conditions) : '') . "
             ORDER BY $orderBy
             LIMIT ? OFFSET ?
         ");

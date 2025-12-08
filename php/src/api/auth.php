@@ -52,9 +52,10 @@ if ($action === 'login' && $method === 'POST') {
                     header('Location: /pages/buyer/dashboard.php');
                     exit;
                 } else if ($user['role'] === 'SELLER') {
-                    $storeStmt = $pdo->prepare("SELECT store_name, balance FROM store WHERE user_id = ? and is_deleted = FALSE");
+                    $storeStmt = $pdo->prepare("SELECT store_id, store_name, balance FROM store WHERE user_id = ? and is_deleted = FALSE");
                     $storeStmt->execute([$user['user_id']]);
                     if ($storeInfo = $storeStmt->fetch(PDO::FETCH_ASSOC)) {
+                        $_SESSION['store_id'] = (int) $storeInfo['store_id'];
                         $_SESSION['store_name'] = (string) $storeInfo['store_name'];
                         $_SESSION['balance'] = (int) $storeInfo['balance'];
                     }
@@ -159,9 +160,10 @@ if ($action === 'register' && $method === 'POST' && in_array($roleParam, ['buyer
             $cartStmt->execute([$user['user_id']]);
             $_SESSION['cart_count'] = (int) $cartStmt->fetchColumn();
         } else if ($user['role'] === 'SELLER') {
-            $storeStmt = $pdo->prepare("SELECT store_name, balance FROM store WHERE user_id = ? and is_deleted = FALSE");
+            $storeStmt = $pdo->prepare("SELECT store_id, store_name, balance FROM store WHERE user_id = ? and is_deleted = FALSE");
             $storeStmt->execute([$user['user_id']]);
             if ($storeInfo = $storeStmt->fetch(PDO::FETCH_ASSOC)) {
+                $_SESSION['store_id'] = (int) $storeInfo['store_id'];
                 $_SESSION['store_name'] = (string) $storeInfo['store_name'];
                 $_SESSION['balance'] = (int) $storeInfo['balance'];
             }
@@ -203,6 +205,48 @@ if ($action === 'logout' && $method === 'POST') {
     } catch (Throwable $e) {
         error_log('Auth logout error: ' . $e->getMessage());
         return Response::json(['error' => 'Terjadi kesalahan pada server. Silakan coba lagi.'], 500);
+    }
+}
+
+if ($action === 'session' && $method === 'GET') {
+    header('Access-Control-Allow-Origin: http://localhost:5173');
+    header('Access-Control-Allow-Credentials: true');
+    header('Access-Control-Allow-Methods: GET, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type');
+
+    if ($method === 'OPTIONS') {
+        http_response_code(200);
+        exit;
+    }
+
+    try {
+        if (!is_logged_in()) {
+            return Response::json(['authenticated' => false], 200);
+        }
+
+        $userData = [
+            'authenticated' => true,
+            'user' => [
+                'id' => $_SESSION['user_id'],
+                'email' => $_SESSION['email'],
+                'name' => $_SESSION['user_name'],
+                'role' => strtolower($_SESSION['role']),
+                'balance' => $_SESSION['balance'] ?? 0
+            ]
+        ];
+
+        if (isset($_SESSION['store_name'])) {
+            $userData['user']['storeName'] = $_SESSION['store_name'];
+        }
+
+        if (isset($_SESSION['store_id'])) {
+            $userData['user']['storeId'] = $_SESSION['store_id'];
+        }
+
+        return Response::json($userData);
+    } catch (Throwable $e) {
+        error_log('Auth session error: ' . $e->getMessage());
+        return Response::json(['error' => 'Terjadi kesalahan pada server'], 500);
     }
 }
 
