@@ -10,13 +10,14 @@ interface MainLayoutProps {
 const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const location = useLocation()
   const isAdminLoginPage = location.pathname === '/admin/login'
+  const isAdminPage = location.pathname.startsWith('/admin')
 
   const navigation = [
     { name: 'Auction', href: '/auction', current: location.pathname.startsWith('/auction') },
     { name: 'Chat', href: '/chat', current: location.pathname.startsWith('/chat') }
   ]
 
-  if (isAdminLoginPage) {
+  if (isAdminPage) {
     return <div className="min-h-screen">{children || <Outlet />}</div>
   }
 
