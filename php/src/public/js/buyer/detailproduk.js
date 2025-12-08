@@ -108,4 +108,118 @@
       }
     }
   });
+
+  // Load reviews
+  let currentReviewPage = 1;
+  const reviewsPerPage = 5;
+
+  async function loadReviews(page = 1) {
+    const reviewsContainer = document.getElementById('reviewsContainer');
+    const reviewsPagination = document.getElementById('reviewsPagination');
+
+    try {
+      reviewsContainer.innerHTML = '<div class="loading-reviews">Loading reviews...</div>';
+
+      const response = await fetch(`/api/reviews.php?action=list&product_id=${productId}&page=${page}&limit=${reviewsPerPage}`);
+      const data = await response.json();
+
+      if (!data.success) {
+        reviewsContainer.innerHTML = '<div class="loading-reviews">Failed to load reviews</div>';
+        return;
+      }
+
+      if (data.data.length === 0) {
+        reviewsContainer.innerHTML = `
+          <div class="no-reviews">
+            <div class="no-reviews-text">Belum ada review untuk produk ini</div>
+          </div>
+        `;
+        reviewsPagination.innerHTML = '';
+        return;
+      }
+
+      reviewsContainer.innerHTML = data.data.map(review => {
+        const stars = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
+        const reviewDate = new Date(review.created_at).toLocaleDateString('id-ID', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+
+        let imagesHtml = '';
+        if (review.images && review.images.length > 0) {
+          imagesHtml = `
+            <div class="review-images">
+              ${review.images.map(img => `<img src="${img}" alt="Review image" class="review-image">`).join('')}
+            </div>
+          `;
+        }
+
+        let replyHtml = '';
+        if (review.reply) {
+          const replyDate = new Date(review.reply.created_at).toLocaleDateString('id-ID', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+          });
+          replyHtml = `
+            <div class="review-reply">
+              <div class="review-reply-header">
+                <span class="review-reply-seller">${review.reply.seller_name} (Seller)</span>
+                <span class="review-reply-date">${replyDate}</span>
+              </div>
+              <div class="review-reply-text">${review.reply.reply_text}</div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="review-card">
+            <div class="review-header">
+              <div class="review-user">
+                <div>
+                  <div class="review-user-name">${review.buyer_name}</div>
+                  <div class="review-rating">
+                    ${Array.from({length: review.rating}, () => '<span class="star">★</span>').join('')}
+                  </div>
+                </div>
+              </div>
+              <div class="review-date">${reviewDate}</div>
+            </div>
+            ${review.review_text ? `<div class="review-text">${review.review_text}</div>` : ''}
+            ${imagesHtml}
+            ${replyHtml}
+          </div>
+        `;
+      }).join('');
+
+      // Pagination
+      const { total_pages, page: currentPage } = data.pagination;
+      if (total_pages > 1) {
+        reviewsPagination.innerHTML = `
+          <button class="pagination-btn" ${currentPage <= 1 ? 'disabled' : ''} onclick="loadReviewsPage(${currentPage - 1})">
+            Previous
+          </button>
+          <span class="pagination-info">Page ${currentPage} of ${total_pages}</span>
+          <button class="pagination-btn" ${currentPage >= total_pages ? 'disabled' : ''} onclick="loadReviewsPage(${currentPage + 1})">
+            Next
+          </button>
+        `;
+      } else {
+        reviewsPagination.innerHTML = '';
+      }
+
+      currentReviewPage = currentPage;
+    } catch (error) {
+      console.error('Error loading reviews:', error);
+      reviewsContainer.innerHTML = '<div class="loading-reviews">Error loading reviews</div>';
+    }
+  }
+
+  window.loadReviewsPage = function(page) {
+    loadReviews(page);
+  };
+
+  // Load reviews on page load
+  loadReviews(1);
 })();

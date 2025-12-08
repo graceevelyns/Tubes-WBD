@@ -22,7 +22,7 @@ export function authMiddleware(): MiddlewareHandler {
   return async (c, next) => {
     try {
       const authHeader = c.req.header('Authorization');
-      
+
       if (!authHeader) {
         return c.json(
           createErrorResponse('Authorization header required', 'AUTH_HEADER_MISSING'),
@@ -31,7 +31,7 @@ export function authMiddleware(): MiddlewareHandler {
       }
 
       const token = authHeader.replace('Bearer ', '');
-      
+
       if (!token) {
         return c.json(
           createErrorResponse('Token required', 'TOKEN_MISSING'),
@@ -41,8 +41,7 @@ export function authMiddleware(): MiddlewareHandler {
 
       try {
         const decoded = jwt.verify(token, env.JWT_SECRET) as any;
-        
-        // Validate token payload
+
         if (!decoded.id || !decoded.email || !decoded.role) {
           throw new AuthenticationError('Invalid token payload');
         }

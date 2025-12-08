@@ -7,6 +7,17 @@ require_once __DIR__ . '/../lib/Session.php';
 use Lib\Database;
 use Lib\Response;
 
+// CORS headers
+header('Access-Control-Allow-Origin: http://localhost:5173');
+header('Access-Control-Allow-Credentials: true');
+header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Accept');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit;
+}
+
 $action = $_GET['action'];
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -84,7 +95,9 @@ if ($action === 'getAllProducts' && $method === 'GET') {
 
         $whereSQL = '';
         if (!empty($conditions)) {
-            $whereSQL = 'WHERE ' . implode(' AND ', $conditions);
+            $whereSQL = 'WHERE ' . implode(' AND ', $conditions) . ' AND a.is_deleted = FALSE';
+        } else {
+            $whereSQL = 'WHERE a.is_deleted = FALSE';
         }
 
         $countSQL = "SELECT COUNT(DISTINCT a.product_id) AS total
@@ -92,7 +105,6 @@ if ($action === 'getAllProducts' && $method === 'GET') {
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             $whereSQL
-            AND a.is_deleted = FALSE
         ";
         $countStmt = $pdo->prepare($countSQL);
         foreach ($params as $i => $param) {
@@ -114,12 +126,21 @@ if ($action === 'getAllProducts' && $method === 'GET') {
             default => 'CASE WHEN a.stock = 0 THEN 1 ELSE 0 END, a.stock DESC',
         };
 
-        $stmt = $pdo->prepare("SELECT  a.*, b.store_name
+        $stmt = $pdo->prepare("SELECT  a.*, b.store_name,
+            CASE 
+                WHEN EXISTS (
+                    SELECT 1 FROM auctions au 
+                    WHERE au.product_id = a.product_id 
+                    AND au.status IN ('active', 'scheduled') 
+                    AND au.is_deleted = FALSE
+                ) THEN TRUE 
+                ELSE FALSE 
+            END as in_auction
             FROM product a
             JOIN store b ON b.store_id = a.store_id
             LEFT JOIN category_item c ON c.product_id = a.product_id
             WHERE a.is_deleted = FALSE
-            $whereSQL
+            " . (!empty($conditions) ? 'AND ' . implode(' AND ', $conditions) : '') . "
             ORDER BY $orderBy
             LIMIT ? OFFSET ?
         ");
@@ -251,6 +272,57 @@ if ($action === 'getProductsByStore' && $method === 'GET') {
             'page' => $page,
             'total_pages' => $total_pages,
             'total_products' => $total_filtered
+        ]);
+    } catch (Throwable $e) {
+        return Response::json(['error' => $e->getMessage()], 500);
+    }
+}
+
+if ($action === 'getProductDetail' && $method === 'GET') {
+    try {
+        $pdo = Database::pdo();
+
+        $product_id = (int) ($_GET['product_id'] ?? 0);
+
+        if (!$product_id) {
+            return Response::json(['error' => 'product_id tidak disertakan'], 400);
+        }
+
+        $stmt = $pdo->prepare("
+            SELECT
+                p.*,
+                s.store_name,
+                s.store_id,
+                COALESCE(AVG(pr.rating), 0) as average_rating,
+                COUNT(pr.review_id) as review_count
+            FROM product p
+            JOIN store s ON s.store_id = p.store_id
+            LEFT JOIN product_review pr ON pr.product_id = p.product_id AND pr.is_deleted = FALSE AND pr.is_hidden = FALSE
+            WHERE p.product_id = ? AND p.is_deleted = FALSE
+            GROUP BY p.product_id, s.store_name, s.store_id
+        ");
+        $stmt->execute([$product_id]);
+        $product = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$product) {
+            return Response::json(['error' => 'Produk tidak ditemukan'], 404);
+        }
+
+        $product['average_rating'] = round($product['average_rating'], 1);
+        $product['review_count'] = (int) $product['review_count'];
+
+        $categoryStmt = $pdo->prepare("
+            SELECT c.category_id, c.name
+            FROM category_item ci
+            JOIN category c ON c.category_id = ci.category_id
+            WHERE ci.product_id = ? AND ci.is_deleted = FALSE
+        ");
+        $categoryStmt->execute([$product_id]);
+        $product['categories'] = $categoryStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return Response::json([
+            'success' => true,
+            'product' => $product
         ]);
     } catch (Throwable $e) {
         return Response::json(['error' => $e->getMessage()], 500);

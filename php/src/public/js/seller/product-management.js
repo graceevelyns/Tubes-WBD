@@ -240,6 +240,7 @@ document.addEventListener("DOMContentLoaded", () => {
                   </span>
                   </td>
                   <td class="action-buttons">
+                  <button class="btn-reviews" onclick="window.location.href='/pages/seller/product-reviews.php?product_id=${p.product_id}'">Reviews</button>
                   <button class="btn-edit" onclick="editProduct(${p.product_id})">Ubah</button>
                   <button class="btn-delete" onclick="deleteProduct(${p.product_id})">Hapus</button>
                   </td>

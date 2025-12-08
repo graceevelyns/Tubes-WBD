@@ -215,10 +215,12 @@ try {
                         p.price as unit_price,
                         p.main_image_path AS image,
                         s.store_id,
-                        s.store_name
+                        s.store_name,
+                        CASE WHEN pr.review_id IS NOT NULL THEN true ELSE false END as has_review
                     FROM \"order\" o
                     JOIN product p ON o.product_id = p.product_id
                     JOIN store s ON o.store_id = s.store_id
+                    LEFT JOIN product_review pr ON o.order_id = pr.order_id AND pr.is_deleted = FALSE
                     WHERE o.buyer_id = ?
                     $cursorCondition
                     ORDER BY o.created_at DESC, o.order_id DESC
