@@ -25,6 +25,10 @@ const envSchema = z.object({
   RATE_LIMIT_MAX: z.string().transform(Number).default(100),
   RATE_LIMIT_WINDOW_MS: z.string().transform(Number).default(60000),
 
+  // Redis
+  REDIS_HOST: z.string().default('redis'),
+  REDIS_PORT: z.string().transform(Number).default(6379),
+
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().optional(),

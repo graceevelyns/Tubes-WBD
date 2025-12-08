@@ -7,13 +7,14 @@ import {
   handleAuctionWebSocketMessage,
   handleAuctionWebSocketClose,
 } from '@/domains/auction/auction.websocket';
+import { verifyPhpSession, extractSessionIdFromCookies } from '@/utils/session';
 
 console.log(`Starting Nimonspedia Backend API...`);
 console.log(`Environment: ${env.NODE_ENV}`);
 console.log(`Port: ${env.PORT}`);
 
 const server = serve({
-  fetch(req, server) {
+  async fetch(req, server) {
     const url = new URL(req.url);
     if (url.pathname === '/ws/auction') {
       console.log('[Server] WebSocket upgrade attempt:', {
@@ -21,13 +22,37 @@ const server = serve({
         upgrade: req.headers.get('upgrade'),
         connection: req.headers.get('connection'),
       });
+
+      const cookieHeader = req.headers.get('cookie');
+      console.log('[Server] Cookie header:', cookieHeader);
+
+      const sessionId = extractSessionIdFromCookies(cookieHeader);
+      
+      if (!sessionId) {
+        console.log('[Server] No session ID found in cookies');
+        return new Response('Unauthorized - No session', { status: 401 });
+      }
+
+      console.log('[Server] Found PHP session ID:', sessionId);
+
+      const sessionData = await verifyPhpSession(sessionId);
+      
+      if (!sessionData || !sessionData.user_id) {
+        console.log('[Server] Invalid or expired session');
+        return new Response('Unauthorized - Invalid session', { status: 401 });
+      }
+
+      console.log('[Server] Session verified for user:', sessionData.user_id);
+
       const upgraded = server.upgrade(req, {
         data: {
           auctionRooms: new Set<number>(),
+          userId: sessionData.user_id,
+          role: sessionData.role,
         },
       });
       if (upgraded) {
-        console.log('[Server] WebSocket upgrade successful');
+        console.log('[Server] WebSocket upgrade successful for user:', sessionData.user_id);
         return undefined;
       }
       console.log('[Server] WebSocket upgrade failed');

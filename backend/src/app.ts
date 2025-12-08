@@ -12,7 +12,8 @@ import { createHealthRouter } from '@/domains/health/health.routes';
 import { createAdminRouter } from '@/domains/admin/admin.routes';
 import { createAuctionRouter } from '@/domains/auction/auction.routes';
 import { createChatRouter } from '@/domains/chat/chat.routes';
-import { createNotificationRouter } from '@/domains/notification/notification.routes'
+import { createNotificationRouter } from '@/domains/notification/notification.routes';
+import { authRoutes } from '@/domains/auth';
 
 const app = new OpenAPIHono();
 
@@ -57,6 +58,7 @@ app.get('/docs', swaggerUI({ url: '/openapi.json' }));
 
 // Domain routes
 app.route('/api', createHealthRouter());
+app.route('/api/auth', authRoutes);
 app.route('/api/admin', createAdminRouter());
 app.route('/api/auction', createAuctionRouter());
 app.route('/api/chat', createChatRouter());
