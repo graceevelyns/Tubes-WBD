@@ -143,6 +143,42 @@ class AuthController {
       return c.json(createErrorResponse('Internal server error', c.get('requestId')), 500);
     }
   }
+
+  async exchangePhpSession(c: any) {
+    try {
+      const { user_id, email, role, name } = await c.req.json();
+
+      if (!user_id || !email || !role) {
+        return c.json(createErrorResponse('Missing required fields', c.get('requestId')), 400);
+      }
+
+      const normalizedRole = role.toLowerCase();
+      if (!['buyer', 'seller', 'admin'].includes(normalizedRole)) {
+        return c.json(createErrorResponse('Invalid role', c.get('requestId')), 400);
+      }
+
+      const token = generateJWT({
+        id: user_id,
+        email: email,
+        role: normalizedRole as 'buyer' | 'seller' | 'admin',
+        username: name,
+      });
+
+      return c.json(createSuccessResponse({
+        token,
+        user: {
+          id: user_id,
+          email,
+          role: normalizedRole,
+          username: name,
+        }
+      }, c.get('requestId')));
+
+    } catch (error) {
+      console.error('Exchange PHP session error:', error);
+      return c.json(createErrorResponse('Internal server error', c.get('requestId')), 500);
+    }
+  }
 }
 
 export const authController = new AuthController();
