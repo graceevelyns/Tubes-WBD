@@ -1,15 +1,17 @@
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react'
-import { AuthState, AuthContextValue, LoginCredentials, AdminUser } from '@/types/auth'
+import { AuthState, AuthContextValue, LoginCredentials, AdminUser, User, PhpUser } from '@/types/auth'
 import { nodeApi } from '@/services/nodeApi'
+import { phpApi } from '@/services/phpApi'
 import { nodeApiClient } from '@/services/apiClient'
 
 // Auth reducer
-type AuthAction = 
+type AuthAction =
   | { type: 'LOGIN_START' }
   | { type: 'LOGIN_SUCCESS'; payload: { user: AdminUser; token: string } }
   | { type: 'LOGIN_ERROR' }
   | { type: 'LOGOUT' }
   | { type: 'REFRESH_SUCCESS'; payload: { user: AdminUser; token: string } }
+  | { type: 'PHP_SESSION_SUCCESS'; payload: { user: PhpUser } }
 
 const initialState: AuthState = {
   user: null,
@@ -31,6 +33,14 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
         ...state,
         user: action.payload.user,
         token: action.payload.token,
+        isAuthenticated: true,
+        isLoading: false
+      }
+    case 'PHP_SESSION_SUCCESS':
+      return {
+        ...state,
+        user: action.payload.user,
+        token: null,
         isAuthenticated: true,
         isLoading: false
       }
@@ -72,20 +82,67 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Initialize auth on app start
   useEffect(() => {
     const initAuth = async () => {
-      const token = localStorage.getItem('admin_token')
-      
+      // First, try to get PHP session (for buyer/seller from PHP app)
+      try {
+        const phpSession = await phpApi.getPhpSession()
+
+        if (phpSession.authenticated && phpSession.user) {
+          console.log('[AuthContext] PHP session found:', phpSession.user);
+          // Exchange PHP session for JWT token
+          try {
+            console.log('[AuthContext] Exchanging PHP session for JWT token...');
+            const response = await nodeApi.exchangePhpSession({
+              user_id: phpSession.user.id,
+              email: phpSession.user.email,
+              role: phpSession.user.role,
+              name: phpSession.user.name,
+            })
+
+            console.log('[AuthContext] Token exchange successful!');
+            // Store the token
+            const token = response.token
+            localStorage.setItem('php_user_token', token)
+            nodeApiClient.setToken(token)
+            console.log('[AuthContext] Token stored and set in apiClient');
+
+            dispatch({
+              type: 'PHP_SESSION_SUCCESS',
+              payload: { user: phpSession.user }
+            })
+            return
+          } catch (tokenError) {
+            console.error('[AuthContext] Failed to exchange PHP session for token:', tokenError)
+            console.error('[AuthContext] Continuing with PHP session only - API calls may fail');
+            // Continue with PHP session only
+            dispatch({
+              type: 'PHP_SESSION_SUCCESS',
+              payload: { user: phpSession.user }
+            })
+            return
+          }
+        }
+      } catch (error) {
+        console.error('Failed to check PHP session:', error)
+      }
+
+      // If no PHP session, check for admin token or php_user_token
+      const adminToken = localStorage.getItem('admin_token')
+      const phpUserToken = localStorage.getItem('php_user_token')
+      const token = adminToken || phpUserToken
+
       if (token) {
         nodeApiClient.setToken(token)
-        
+
         try {
           const user = await nodeApi.getAdminProfile()
-          dispatch({ 
-            type: 'REFRESH_SUCCESS', 
-            payload: { user, token } 
+          dispatch({
+            type: 'REFRESH_SUCCESS',
+            payload: { user, token }
           })
         } catch (error) {
           console.error('Failed to refresh auth:', error)
           localStorage.removeItem('admin_token')
+          localStorage.removeItem('php_user_token')
           nodeApiClient.clearToken()
           dispatch({ type: 'LOGIN_ERROR' })
         }

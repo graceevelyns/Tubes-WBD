@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { auctionService, auctionWebSocket } from '@/services/auctionService';
 import { AuctionDetail, BidWithBidder } from '@/types/auction';
+import { useAuth } from '@/contexts/AuthContext';
+import { PhpUser, isPhpUser } from '@/types/auth';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
+import { usePushNotification } from '@/hooks/usePushNotification';
 
 /**
  * Auction Detail Page
@@ -17,8 +20,9 @@ import Input from '@/components/common/Input';
  * - Different views based on auction status
  */
 export const AuctionDetailPage: React.FC = () => {
-  const { auctionId } = useParams<{ auctionId: string }>();
+  const { id: auctionId } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { authState } = useAuth();
 
   // State
   const [auctionDetail, setAuctionDetail] = useState<AuctionDetail | null>(null);
@@ -26,48 +30,76 @@ export const AuctionDetailPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [bidAmount, setBidAmount] = useState('');
-  const [bidError, setBidError] = useState<string | null>(null);
+  const [bidError, setBidError] = useState<string | null>(null);  
   const [placingBid, setPlacingBid] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [displayedBids, setDisplayedBids] = useState(10);
+  const [userBalance, setUserBalance] = useState<number>(0);
+  const [notificationSent30s, setNotificationSent30s] = useState(false);
+  const [notificationSent10s, setNotificationSent10s] = useState(false);
+  const previousHighestBidderRef = useRef<number | null>(null);
 
-  // User data from localStorage (PHP session)
-  const getUserData = () => {
-    const userDataStr = localStorage.getItem('userData');
-    if (userDataStr) {
-      try {
-        return JSON.parse(userDataStr);
-      } catch (e) {
-        return null;
-      }
+  // Push notification hook
+  const { permission, subscribe, isSupported } = usePushNotification();
+  const [requestingPermission, setRequestingPermission] = useState(false);
+
+  // Request notification permission
+  const requestPermission = async () => {
+    setRequestingPermission(true);
+    try {
+      await subscribe();
+    } catch (err) {
+      console.error('Failed to subscribe to notifications:', err);
+    } finally {
+      setRequestingPermission(false);
     }
-    return null;
   };
 
-  const userData = getUserData();
-  const userId = userData?.user_id;
-  const userRole = userData?.role;
-  const isBuyer = userRole === 'buyer';
-  const isSeller = userRole === 'seller';
+  // Get user data from AuthContext
+  const user = isPhpUser(authState.user) ? authState.user : null;
+  const userId = user?.id;
+  const userRole = user?.role;
+  const isBuyer = user?.role === 'buyer';
+  const isSeller = user?.role === 'seller';
+
+  // Debug logging
+  // console.log('AuctionDetailPage - User:', user);
+  // console.log('AuctionDetailPage - User role:', userRole);
+  // console.log('AuctionDetailPage - isBuyer:', isBuyer, 'isSeller:', isSeller);
 
   // Fetch auction detail
   const fetchAuctionDetail = useCallback(async () => {
+    console.log('Fetching auction detail for ID:', auctionId);
     if (!auctionId) return;
 
     try {
       setLoading(true);
       setError(null);
 
+      console.log('Fetching auction detail for ID:', auctionId);
       const response = await auctionService.getAuctionDetail(parseInt(auctionId));
-      setAuctionDetail(response);
+      console.log('Auction detail response:', response);
+
+      // Backend returns {success, data, requestId}
+      // where data = {auction, bidHistory, userBid}
+      const detailData = response;
+      console.log('Extracted detail data:', detailData);
+
+      setAuctionDetail(detailData);
+
+      // Initialize previous highest bidder for outbid detection
+      if (detailData?.bidHistory && detailData.bidHistory.length > 0) {
+        previousHighestBidderRef.current = detailData.bidHistory[0].bidder_id;
+      }
 
       // Set suggested bid amount
-      if (response.auction.status === 'active') {
-        const suggestedBid = response.auction.current_price + response.auction.min_increment;
+      if (detailData?.auction?.status === 'active') {
+        const suggestedBid = detailData.auction.current_price + detailData.auction.min_increment;
         setBidAmount(suggestedBid.toString());
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to load auction details');
       console.error('Error fetching auction details:', err);
+      setError(err.message || 'Failed to load auction details');
     } finally {
       setLoading(false);
     }
@@ -75,7 +107,12 @@ export const AuctionDetailPage: React.FC = () => {
 
   useEffect(() => {
     fetchAuctionDetail();
-  }, [fetchAuctionDetail]);
+    
+    // Fetch user balance if buyer
+    if (isBuyer && user) {
+      setUserBalance(user.balance || 0);
+    }
+  }, [fetchAuctionDetail, isBuyer, user]);
 
   // Update current time every second for countdown
   useEffect(() => {
@@ -90,19 +127,42 @@ export const AuctionDetailPage: React.FC = () => {
   useEffect(() => {
     if (!auctionId) return;
 
-    // Connect to WebSocket
-    auctionWebSocket.connect().catch((err) => {
-      console.error('WebSocket connection failed:', err);
-    });
+    // Connect to WebSocket and subscribe
+    const connectAndSubscribe = async () => {
+      try {
+        await auctionWebSocket.connect();
+        auctionWebSocket.subscribeToAuction(parseInt(auctionId));
+      } catch (err) {
+        console.log('WebSocket connection failed, real-time updates disabled');
+      }
+    };
 
-    // Subscribe to this auction
-    auctionWebSocket.subscribeToAuction(parseInt(auctionId));
+    connectAndSubscribe();
 
     // Handle new bid
     const handleNewBid = (data: any) => {
       if (data.auctionId === parseInt(auctionId!)) {
         setAuctionDetail((prev) => {
           if (!prev) return prev;
+
+          // Check if current user was outbid
+          const wasHighestBidder = prev.bidHistory.length > 0 && prev.bidHistory[0].bidder_id === userId;
+          const newBidderIsNotUser = data.data.bidder_id !== userId;
+          
+          if (wasHighestBidder && newBidderIsNotUser && isBuyer && permission === 'granted') {
+            // User was outbid - send notification
+            if ('Notification' in window) {
+              new Notification('Anda Telah Tertandingi!', {
+                body: `Penawaran Anda di lelang "${prev.auction.product_name}" telah dikalahkan dengan bid Rp ${data.data.bid_amount.toLocaleString('id-ID')}`,
+                icon: prev.auction.main_image_path ? `http://localhost:8080${prev.auction.main_image_path}` : undefined,
+                tag: `outbid-${auctionId}`,
+              });
+            }
+          }
+
+          // Reset ending notification flags when new bid comes in
+          setNotificationSent30s(false);
+          setNotificationSent10s(false);
 
           // Update auction current price and countdown
           const updatedAuction = {
@@ -145,6 +205,22 @@ export const AuctionDetailPage: React.FC = () => {
     // Handle auction ended
     const handleAuctionEnded = (data: any) => {
       if (data.auctionId === parseInt(auctionId!)) {
+        // Send notification if user won
+        if (data.winner_id === userId && isBuyer && permission === 'granted') {
+          if ('Notification' in window) {
+            // Use data from WebSocket event for immediate notification
+            const productName = auctionDetail?.auction.product_name || 'produk';
+            const mainImage = auctionDetail?.auction.main_image_path;
+            
+            new Notification('Selamat! Anda Memenangkan Lelang!', {
+              body: `Anda memenangkan lelang "${productName}" dengan harga final Rp ${data.final_price.toLocaleString('id-ID')}. Order telah dibuat secara otomatis.`,
+              icon: mainImage ? `http://localhost:8080${mainImage}` : undefined,
+              tag: `winner-${auctionId}`,
+              requireInteraction: true,
+            });
+          }
+        }
+        
         // Refresh auction detail to get final status
         fetchAuctionDetail();
       }
@@ -168,12 +244,70 @@ export const AuctionDetailPage: React.FC = () => {
       auctionWebSocket.off('auction_ended', handleAuctionEnded);
       auctionWebSocket.off('auction_activated', handleAuctionActivated);
     };
-  }, [auctionId, userId, fetchAuctionDetail]);
+  }, [auctionId, userId, fetchAuctionDetail, isBuyer, permission, auctionDetail]);
+
+  // Send notification when auction is about to end and handle auto-refresh
+  useEffect(() => {
+    if (!auctionDetail) return;
+    
+    const { auction, userBid } = auctionDetail;
+    
+    // Auto-refresh when countdown reaches 0
+    if (auction.status === 'active' && auction.end_time) {
+      const endTime = new Date(auction.end_time);
+      const timeLeft = endTime.getTime() - currentTime.getTime();
+      const secondsLeft = Math.floor(timeLeft / 1000);
+
+      // Refresh when auction should have ended
+      if (secondsLeft <= 0) {
+        // Wait 1 second then refresh to ensure backend has processed
+        setTimeout(() => {
+          fetchAuctionDetail();
+        }, 1000);
+      }
+
+      // Send notifications only if buyer with permission and has bid
+      if (isBuyer && permission === 'granted' && userBid) {
+        // Check if user is currently winning
+        const isWinning = auction.current_price === userBid.bid_amount;
+
+        // 30 second warning
+        if (secondsLeft <= 30 && secondsLeft > 25 && !notificationSent30s && isWinning) {
+          if ('Notification' in window) {
+            new Notification('Lelang Akan Berakhir!', {
+              body: `Lelang "${auction.product_name}" akan berakhir dalam 30 detik. Anda sedang memimpin!`,
+              icon: auction.main_image_path ? `http://localhost:8080${auction.main_image_path}` : undefined,
+              tag: `ending-30s-${auctionId}`,
+            });
+          }
+          setNotificationSent30s(true);
+        }
+
+        // 10 second warning
+        if (secondsLeft <= 10 && secondsLeft > 5 && !notificationSent10s && isWinning) {
+          if ('Notification' in window) {
+            new Notification('Lelang Hampir Selesai!', {
+              body: `Lelang "${auction.product_name}" akan berakhir dalam 10 detik! Pastikan Anda tetap memimpin!`,
+              icon: auction.main_image_path ? `http://localhost:8080${auction.main_image_path}` : undefined,
+              tag: `ending-10s-${auctionId}`,
+              requireInteraction: true,
+            });
+          }
+          setNotificationSent10s(true);
+        }
+      }
+    }
+  }, [auctionDetail, currentTime, isBuyer, permission, notificationSent30s, notificationSent10s, auctionId, fetchAuctionDetail]);
 
   // Calculate countdown for active auctions
   const getCountdown = (): string => {
-    if (!auctionDetail || auctionDetail.auction.status !== 'active' || !auctionDetail.auction.end_time) {
+    if (!auctionDetail || auctionDetail.auction.status !== 'active') {
       return '';
+    }
+
+    // If end_time is not set yet (no bids), show "Menunggu bid pertama..."
+    if (!auctionDetail.auction.end_time) {
+      return 'Menunggu bid pertama...';
     }
 
     const endTime = new Date(auctionDetail.auction.end_time);
@@ -271,7 +405,17 @@ export const AuctionDetailPage: React.FC = () => {
       // Success - bid will be updated via WebSocket
       setBidError(null);
     } catch (err: any) {
-      setBidError(err.message || 'Gagal menempatkan bid');
+      // Handle different error types
+      const errorMessage = err.response?.data?.error || err.message || 'Gagal menempatkan bid';
+      
+      // Check for insufficient balance error
+      if (errorMessage.toLowerCase().includes('insufficient balance') || 
+          errorMessage.toLowerCase().includes('saldo tidak cukup')) {
+        setBidError('Saldo tidak mencukupi. Silakan isi saldo terlebih dahulu.');
+      } else {
+        setBidError(errorMessage);
+      }
+      
       console.error('Error placing bid:', err);
     } finally {
       setPlacingBid(false);
@@ -323,7 +467,7 @@ export const AuctionDetailPage: React.FC = () => {
   };
 
   // Check if user is the seller of this auction
-  const isAuctionSeller = isSeller && auctionDetail && auctionDetail.auction.store_id === userData?.store_id;
+  const isAuctionSeller = isSeller && auctionDetail && user?.storeId && auctionDetail.auction.store_id === user.storeId;
 
   // Loading state
   if (loading) {
@@ -342,7 +486,7 @@ export const AuctionDetailPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-red-600 text-lg mb-4">{error || 'Lelang tidak ditemukan'}</p>
+          <p className="text-gray-600 text-lg mb-4">{error || 'Lelang tidak ditemukan'}</p>
           <Button onClick={() => navigate('/auction')} variant="secondary">
             Kembali ke Daftar Lelang
           </Button>
@@ -369,27 +513,81 @@ export const AuctionDetailPage: React.FC = () => {
           Kembali ke Daftar Lelang
         </button>
 
+        {/* Push Notification Permission Banner */}
+        {isBuyer && isSupported && permission !== 'granted' && auction.status === 'active' && (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <svg className="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+              </div>
+              <div className="ml-3 flex-1">
+                <h3 className="text-sm font-medium text-green-800">
+                  Aktifkan Notifikasi Push
+                </h3>
+                <p className="mt-1 text-sm text-green-700">
+                  Dapatkan notifikasi real-time saat di-outbid, menang lelang, atau lelang akan berakhir.
+                </p>
+                <button
+                  onClick={requestPermission}
+                  disabled={requestingPermission}
+                  className="mt-3 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {requestingPermission ? (
+                    <>
+                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Mengaktifkan...
+                    </>
+                  ) : (
+                    <>
+                      <svg className="-ml-1 mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                      </svg>
+                      Aktifkan Notifikasi
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column - Product Info */}
           <div className="lg:col-span-2 space-y-6">
             {/* Product Image */}
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
               <div className="relative h-96 bg-gray-200">
-                <img
-                  src={auction.main_image_path || '/placeholder.png'}
-                  alt={auction.product_name}
-                  className="w-full h-full object-cover"
-                />
+                {auction.main_image_path ? (
+                  <img
+                    src={`http://localhost:8080${auction.main_image_path}`}
+                    alt={auction.product_name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.src = '/placeholder.png';
+                    }}
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-gray-400">
+                    <svg className="w-24 h-24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                )}
                 <div className="absolute top-4 right-4">
                   <span
                     className={`px-4 py-2 rounded-full text-sm font-semibold ${
                       auction.status === 'active'
                         ? 'bg-green-100 text-green-800'
                         : auction.status === 'scheduled'
-                        ? 'bg-blue-100 text-blue-800'
+                        ? 'bg-green-50 text-green-700 border border-green-200'
                         : auction.status === 'ended'
                         ? 'bg-gray-100 text-gray-800'
-                        : 'bg-red-100 text-red-800'
+                        : 'bg-yellow-100 text-yellow-800'
                     }`}
                   >
                     {auction.status === 'active' && 'SEDANG BERLANGSUNG'}
@@ -407,7 +605,12 @@ export const AuctionDetailPage: React.FC = () => {
 
               <div className="mb-4">
                 <p className="text-sm text-gray-500">Toko</p>
-                <p className="text-lg font-medium text-gray-900">{auction.store_name}</p>
+                <button
+                  onClick={() => navigate(`/store/${auction.store_id}`)}
+                  className="text-lg font-medium text-green-600 hover:text-green-700 hover:underline transition-colors"
+                >
+                  {auction.store_name}
+                </button>
               </div>
 
               <div className="mb-4">
@@ -429,28 +632,34 @@ export const AuctionDetailPage: React.FC = () => {
 
             {/* Bid History */}
             <div className="bg-white rounded-lg shadow-sm p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-4">Riwayat Penawaran</h2>
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold text-gray-900">Riwayat Penawaran</h2>
+                <span className="text-sm text-gray-500">
+                  {auction.unique_bidders} peserta • {auction.total_bids} bid
+                </span>
+              </div>
 
               {bidHistory.length === 0 ? (
                 <p className="text-gray-500 text-center py-8">Belum ada penawaran</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Penawar
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Jumlah
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Waktu
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                      {bidHistory.map((bid, index) => (
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Penawar
+                          </th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Jumlah
+                          </th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Waktu
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {bidHistory.slice(0, displayedBids).map((bid, index) => (
                         <tr
                           key={bid.bid_id}
                           className={index === 0 ? 'bg-green-50' : ''}
@@ -477,10 +686,23 @@ export const AuctionDetailPage: React.FC = () => {
                             {formatDate(bid.bid_time)}
                           </td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  
+                  {bidHistory.length > displayedBids && (
+                    <div className="mt-4 text-center">
+                      <Button
+                        onClick={() => setDisplayedBids(prev => prev + 10)}
+                        variant="secondary"
+                        size="sm"
+                      >
+                        Muat Lebih Banyak ({bidHistory.length - displayedBids} lainnya)
+                      </Button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -520,17 +742,26 @@ export const AuctionDetailPage: React.FC = () => {
                   </p>
                 </div>
 
-                {auction.status === 'active' && countdown && (
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                    <p className="text-sm text-red-600 font-medium mb-1">Berakhir dalam:</p>
-                    <p className="text-3xl font-bold text-red-700">{countdown}</p>
+                {auction.status === 'active' && (
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <p className="text-sm text-green-600 font-medium mb-1">
+                      {countdown === 'Menunggu bid pertama...' ? 'Status:' : 'Berakhir dalam:'}
+                    </p>
+                    <p className={`font-bold ${countdown === 'Menunggu bid pertama...' ? 'text-xl text-green-600' : 'text-3xl text-green-700'}`}>
+                      {countdown}
+                    </p>
+                    {countdown === 'Menunggu bid pertama...' && (
+                      <p className="text-xs text-green-500 mt-2">
+                        Timer 15 detik akan dimulai setelah bid pertama masuk
+                      </p>
+                    )}
                   </div>
                 )}
 
                 {auction.status === 'scheduled' && timeUntilStart && (
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                    <p className="text-sm text-blue-600 font-medium mb-1">Dimulai dalam:</p>
-                    <p className="text-2xl font-bold text-blue-700">{timeUntilStart}</p>
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <p className="text-sm text-green-600 font-medium mb-1">Dimulai dalam:</p>
+                    <p className="text-2xl font-bold text-green-700">{timeUntilStart}</p>
                   </div>
                 )}
 
@@ -560,6 +791,14 @@ export const AuctionDetailPage: React.FC = () => {
                 <h3 className="text-lg font-bold text-gray-900 mb-4">Tempatkan Penawaran</h3>
 
                 <div className="space-y-4">
+                  {/* User Balance Display */}
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                    <p className="text-sm text-green-600 mb-1">Saldo Anda:</p>
+                    <p className="text-xl font-bold text-green-700">
+                      {formatCurrency(userBalance)}
+                    </p>
+                  </div>
+
                   <Input
                     type="number"
                     label="Jumlah Penawaran"
@@ -578,9 +817,9 @@ export const AuctionDetailPage: React.FC = () => {
                   </p>
 
                   {userBid && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                      <p className="text-sm text-blue-600">Penawaran Anda saat ini:</p>
-                      <p className="text-lg font-bold text-blue-700">
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                      <p className="text-sm text-green-600">Penawaran Anda saat ini:</p>
+                      <p className="text-lg font-bold text-green-700">
                         {formatCurrency(userBid.bid_amount)}
                       </p>
                     </div>
