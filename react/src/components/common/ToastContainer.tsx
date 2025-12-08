@@ -1,27 +1,20 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react'
+import React, { createContext, useContext, useState, useCallback, ReactNode, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '@/utils/cn'
 
 export interface Toast {
   id: string
-  type: 'success' | 'error' | 'warning' | 'info'
-  title: string
-  message?: string
+  type: 'success' | 'error' | 'warn'
+  message: string
   duration?: number
-  action?: {
-    label: string
-    onClick: () => void
-  }
 }
 
 interface ToastContextValue {
   toasts: Toast[]
   addToast: (toast: Omit<Toast, 'id'>) => void
   removeToast: (id: string) => void
-  success: (title: string, message?: string) => void
-  error: (title: string, message?: string) => void
-  warning: (title: string, message?: string) => void
-  info: (title: string, message?: string) => void
+  success: (message: string, duration?: number) => void
+  error: (message: string, duration?: number) => void
+  warn: (message: string, duration?: number) => void
 }
 
 const ToastContext = createContext<ToastContextValue | undefined>(undefined)
@@ -46,37 +39,26 @@ export function ToastProvider({ children }: ToastProviderProps) {
     const newToast: Toast = {
       ...toast,
       id,
-      duration: toast.duration ?? 5000
+      duration: toast.duration ?? 2400
     }
 
     setToasts(prev => [...prev, newToast])
-
-    // Auto remove toast after duration
-    if (newToast.duration && newToast.duration > 0) {
-      setTimeout(() => {
-        removeToast(id)
-      }, newToast.duration)
-    }
   }, [])
 
   const removeToast = useCallback((id: string) => {
     setToasts(prev => prev.filter(toast => toast.id !== id))
   }, [])
 
-  const success = useCallback((title: string, message?: string) => {
-    addToast({ type: 'success', title, message })
+  const success = useCallback((message: string, duration?: number) => {
+    addToast({ type: 'success', message, duration })
   }, [addToast])
 
-  const error = useCallback((title: string, message?: string) => {
-    addToast({ type: 'error', title, message })
+  const error = useCallback((message: string, duration?: number) => {
+    addToast({ type: 'error', message, duration })
   }, [addToast])
 
-  const warning = useCallback((title: string, message?: string) => {
-    addToast({ type: 'warning', title, message })
-  }, [addToast])
-
-  const info = useCallback((title: string, message?: string) => {
-    addToast({ type: 'info', title, message })
+  const warn = useCallback((message: string, duration?: number) => {
+    addToast({ type: 'warn', message, duration })
   }, [addToast])
 
   return (
@@ -86,8 +68,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
       removeToast,
       success,
       error,
-      warning,
-      info
+      warn
     }}>
       {children}
       <ToastContainer toasts={toasts} removeToast={removeToast} />
@@ -104,7 +85,12 @@ function ToastContainer({ toasts, removeToast }: ToastContainerProps) {
   if (toasts.length === 0) return null
 
   return createPortal(
-    <div className="fixed top-4 right-4 z-50 space-y-3">
+    <div
+      className="fixed right-4 bottom-4 z-[2000] flex flex-col items-end gap-2.5 pointer-events-none"
+      style={{ maxWidth: 'calc(100vw - 2rem)' }}
+      aria-live="polite"
+      aria-atomic="true"
+    >
       {toasts.map(toast => (
         <ToastItem
           key={toast.id}
@@ -123,88 +109,99 @@ interface ToastItemProps {
 }
 
 function ToastItem({ toast, onRemove }: ToastItemProps) {
-  const typeStyles = {
-    success: 'bg-green-50 border-green-200 text-green-800',
-    error: 'bg-red-50 border-red-200 text-red-800',
-    warning: 'bg-yellow-50 border-yellow-200 text-yellow-800',
-    info: 'bg-blue-50 border-blue-200 text-blue-800'
+  const [isClosing, setIsClosing] = useState(false)
+  const timeoutRef = useRef<NodeJS.Timeout>()
+  const [isPaused, setIsPaused] = useState(false)
+
+  useEffect(() => {
+    if (toast.duration && toast.duration > 0 && !isPaused) {
+      timeoutRef.current = setTimeout(() => {
+        handleClose()
+      }, Math.max(1200, toast.duration))
+    }
+
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+    }
+  }, [toast.duration, isPaused])
+
+  const handleClose = () => {
+    if (isClosing) return
+    setIsClosing(true)
+    setTimeout(() => {
+      onRemove()
+    }, 170)
   }
 
-  const iconStyles = {
-    success: 'text-green-400',
-    error: 'text-red-400',
-    warning: 'text-yellow-400',
-    info: 'text-blue-400'
+  const handleMouseEnter = () => {
+    setIsPaused(true)
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current)
+    }
+  }
+
+  const handleMouseLeave = () => {
+    setIsPaused(false)
+  }
+
+  const typeStyles = {
+    success: 'border-[#57a663] bg-[#eafaea] text-[#175c24]',
+    warn: 'border-[#d6a03a] bg-[#fff7e6] text-[#6b4a08]',
+    error: 'border-[#d86161] bg-[#ffecec] text-[#6b1010]'
   }
 
   const icons = {
     success: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+      <svg className="w-[18px] h-[18px] flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16.667 5.833L8.333 14.167 5 10.833" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    ),
+    warn: (
+      <svg className="w-[18px] h-[18px] flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 3.333L17.5 16.667H2.5L10 3.333Z" stroke="currentColor" strokeWidth="2"/>
+        <path d="M10 8.333V11.667" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+        <circle cx="10" cy="14.167" r="1" fill="currentColor"/>
       </svg>
     ),
     error: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-      </svg>
-    ),
-    warning: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-      </svg>
-    ),
-    info: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+      <svg className="w-[18px] h-[18px] flex-shrink-0 mt-0.5" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M15 5L5 15M5 5l10 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
       </svg>
     )
   }
 
   return (
     <div
-      className={cn(
-        'max-w-sm w-full bg-white border rounded-lg shadow-lg p-4',
-        'animate-slide-up transition-all duration-300',
-        typeStyles[toast.type]
-      )}
+      className={`
+        pointer-events-auto min-w-[260px] max-w-[360px] flex items-start gap-2.5
+        px-3.5 py-3 rounded-[10px] border-[1.5px] bg-white
+        shadow-[0_8px_20px_rgba(0,0,0,0.12)]
+        transition-all duration-200
+        ${typeStyles[toast.type]}
+        ${isClosing
+          ? 'opacity-0 translate-y-1.5'
+          : 'opacity-100 translate-y-0 animate-[toast-in_200ms_ease-out_forwards]'
+        }
+      `}
+      role={toast.type === 'error' ? 'alert' : 'status'}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
-      <div className="flex items-start">
-        <div className={cn('flex-shrink-0', iconStyles[toast.type])}>
-          {icons[toast.type]}
-        </div>
-        
-        <div className="ml-3 w-0 flex-1">
-          <p className="text-sm font-medium">
-            {toast.title}
-          </p>
-          {toast.message && (
-            <p className="mt-1 text-sm opacity-90">
-              {toast.message}
-            </p>
-          )}
-          {toast.action && (
-            <div className="mt-2">
-              <button
-                onClick={toast.action.onClick}
-                className="text-sm font-medium underline hover:no-underline"
-              >
-                {toast.action.label}
-              </button>
-            </div>
-          )}
-        </div>
-        
-        <div className="ml-4 flex-shrink-0 flex">
-          <button
-            onClick={onRemove}
-            className="inline-flex text-gray-400 hover:text-gray-600 focus:outline-none"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+      {icons[toast.type]}
+
+      <div className="flex-1 text-sm leading-[1.35] font-semibold break-words">
+        {toast.message}
       </div>
+
+      <button
+        onClick={handleClose}
+        className="flex-shrink-0 bg-transparent border-none text-current font-bold cursor-pointer px-1 py-0 leading-none hover:opacity-80 transition-opacity"
+        aria-label="Tutup"
+      >
+        ×
+      </button>
     </div>
   )
 }

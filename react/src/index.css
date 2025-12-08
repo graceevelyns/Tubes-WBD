@@ -227,3 +227,37 @@ input[type='password']::-ms-clear {
     transform: rotate(360deg);
   }
 }
+
+@keyframes toast-in {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes toast-out {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .fixed.right-4.bottom-4 {
+    right: 10px;
+    left: 10px;
+    bottom: 12px;
+  }
+
+  .min-w-\[260px\] {
+    max-width: none;
+  }
+}

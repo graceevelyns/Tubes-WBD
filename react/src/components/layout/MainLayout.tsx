@@ -30,7 +30,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
             {/* Logo */}
             <div className="flex items-center">
               <Link to="/" className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+                <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
                   <span className="text-white font-bold text-sm">N</span>
                 </div>
                 <span className="font-bold text-xl text-gray-900">Nimonspedia</span>
@@ -46,7 +46,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
                   className={cn(
                     'px-3 py-2 rounded-md text-sm font-medium transition-colors',
                     item.current
-                      ? 'text-primary-600 bg-primary-50'
+                      ? 'text-green-600 bg-green-50'
                       : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
                   )}
                 >
@@ -57,14 +57,9 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
 
             {/* Actions */}
             <div className="flex items-center space-x-4">
-              <Link to="/pages/buyer/dashboard.php">
+              <Link to="http://localhost:8080">
                 <Button variant="outline" size="sm">
                   Back to Main Site
-                </Button>
-              </Link>
-              <Link to="/admin">
-                <Button variant="primary" size="sm">
-                  Admin
                 </Button>
               </Link>
             </div>
@@ -90,27 +85,6 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         {children || <Outlet />}
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex justify-between items-center">
-            <div className="text-sm text-gray-500">
-              © 2024 Nimonspedia. All rights reserved.
-            </div>
-            <div className="flex space-x-4 text-sm">
-              <a href="#" className="text-gray-500 hover:text-gray-700">
-                Privacy Policy
-              </a>
-              <a href="#" className="text-gray-500 hover:text-gray-700">
-                Terms of Service
-              </a>
-              <a href="#" className="text-gray-500 hover:text-gray-700">
-                Support
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { PhpUser } from '@/types/auth';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
+import { useToast } from '@/components/common/ToastContainer';
 
 interface Product {
   product_id: number;
@@ -17,16 +18,13 @@ interface Product {
   store_name: string;
 }
 
-/**
- * Create Auction Page (Seller Only)
- * Allows sellers to create a new auction for their products
- */
+
 export const CreateAuctionPage: React.FC = () => {
   const navigate = useNavigate();
   const { authState } = useAuth();
   const user = authState.user as PhpUser | null;
+  const toast = useToast();
 
-  // State
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -43,14 +41,12 @@ export const CreateAuctionPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Check if user is seller - after all hooks
   useEffect(() => {
     if (!user || user.role !== 'seller') {
       navigate('/auction');
     }
   }, [user, navigate]);
 
-  // Fetch seller's products
   useEffect(() => {
     if (!user || user.role !== 'seller') return;
     
@@ -78,7 +74,6 @@ export const CreateAuctionPage: React.FC = () => {
     fetchProducts();
   }, [user]);
 
-  // Filter products based on search query
   useEffect(() => {
     if (searchQuery.trim() === '') {
       setFilteredProducts(products);
@@ -92,18 +87,15 @@ export const CreateAuctionPage: React.FC = () => {
     }
   }, [searchQuery, products]);
 
-  // Handle product selection
   const handleSelectProduct = (product: Product) => {
     setSelectedProduct(product);
     setShowProductSelector(false);
-    // Auto-fill starting price with product price
     setFormData(prev => ({
       ...prev,
       starting_price: product.price.toString(),
     }));
   };
 
-  // Handle input change
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -113,7 +105,6 @@ export const CreateAuctionPage: React.FC = () => {
     setError(null);
   };
 
-  // Validate form
   const validateForm = (): boolean => {
     if (!selectedProduct) {
       setError('Silakan pilih produk terlebih dahulu');
@@ -150,7 +141,6 @@ export const CreateAuctionPage: React.FC = () => {
 
     const startTime = new Date(formData.start_time);
     const now = new Date();
-    // Allow immediate start (startTime can be equal to or greater than now)
     if (startTime < now) {
       setError('Waktu mulai tidak boleh di masa lalu');
       return false;
@@ -159,7 +149,6 @@ export const CreateAuctionPage: React.FC = () => {
     return true;
   };
 
-  // Handle submit
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -179,18 +168,17 @@ export const CreateAuctionPage: React.FC = () => {
         start_time: new Date(formData.start_time).toISOString(),
       });
 
-      // Success - navigate to auction list
-      alert('Lelang berhasil dibuat!');
+      toast.success('Lelang berhasil dibuat!');
       navigate('/auction');
     } catch (err) {
       const error = err as Error;
       setError(error.message || 'Gagal membuat lelang');
+      toast.error(error.message || 'Gagal membuat lelang');
     } finally {
       setLoading(false);
     }
   };
 
-  // Get minimum datetime for start_time input (now - can start immediately)
   const getMinDateTime = () => {
     const now = new Date();
     return now.toISOString().slice(0, 16);
@@ -214,12 +202,6 @@ export const CreateAuctionPage: React.FC = () => {
           <p className="text-gray-600 mt-2">Pilih produk Anda dan atur detail lelang</p>
         </div>
 
-        {/* Error Message */}
-        {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-            <p className="text-red-800 text-sm">{error}</p>
-          </div>
-        )}
 
         {/* Product Selector */}
         {showProductSelector ? (
@@ -412,22 +394,8 @@ export const CreateAuctionPage: React.FC = () => {
                       fullWidth
                       min={getMinDateTime()}
                     />
-                    <p className="text-sm text-gray-500 mt-1">
-                      Pilih waktu mulai lelang (bisa langsung dimulai atau dijadwalkan)
-                    </p>
                   </div>
 
-                  {/* Info Box */}
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                    <h3 className="text-sm font-semibold text-green-900 mb-2">Informasi Penting:</h3>
-                    <ul className="text-sm text-green-800 space-y-1 list-disc list-inside">
-                      <li>Lelang bisa dimulai langsung atau dijadwalkan untuk nanti</li>
-                      <li>Lelang akan berlangsung selama 10 menit setelah dimulai</li>
-                      <li>Anda dapat membatalkan lelang sebelum ada bid</li>
-                      <li>Setelah ada bid, Anda hanya dapat menghentikan lelang (tidak bisa dibatalkan)</li>
-                      <li>Pastikan produk yang Anda pilih memiliki stok yang cukup</li>
-                    </ul>
-                  </div>
 
                   {/* Submit Buttons */}
                   <div className="flex space-x-4">
@@ -441,7 +409,7 @@ export const CreateAuctionPage: React.FC = () => {
                     </Button>
                     <Button
                       type="submit"
-                      variant="primary"
+                      className="bg-green-600 hover:bg-green-700 text-white"
                       fullWidth
                       isLoading={loading}
                       disabled={loading}

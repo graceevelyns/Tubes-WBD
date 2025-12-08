@@ -59,7 +59,7 @@ class ApiClient {
 
   private loadTokenFromStorage() {
     if (typeof window !== 'undefined') {
-      this.token = localStorage.getItem('admin_token')
+      this.token = localStorage.getItem('admin_token') || localStorage.getItem('php_user_token')
     }
   }
 
@@ -111,7 +111,7 @@ export const phpApiClient = new ApiClient({
 })
 
 export const nodeApiClient = new ApiClient({
-  baseURL: import.meta.env.VITE_API_URL || '/api/v1'
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
 })
 
 export default ApiClient

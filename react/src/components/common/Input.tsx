@@ -33,7 +33,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>((
     'transition-colors duration-200',
     error
       ? 'border-red-300 focus:ring-red-500 focus:border-red-500'
-      : 'border-gray-300 focus:ring-primary-500 focus:border-primary-500',
+      : 'border-gray-300 focus:ring-green-500 focus:border-green-500',
     'disabled:bg-gray-50 disabled:text-gray-500 disabled:border-gray-200',
     leftIcon && 'pl-10',
     rightIcon && 'pr-10',
