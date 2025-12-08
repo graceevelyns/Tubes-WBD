@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Button from '@/components/common/Button'
 import { cn } from '@/utils/cn'
+import { useToast } from '@/components/common/ToastContainer'
 
 type UserRow = {
   id: number
@@ -269,6 +270,7 @@ const FlagModal: React.FC<{
 
 export const AdminDashboardPage: React.FC = () => {
   const navigate = useNavigate()
+  const toast = useToast()
   const [adminName, setAdminName] = useState('')
   const [users, setUsers] = useState<UserRow[]>([])
   const [pagination, setPagination] = useState({ page: 1, total_pages: 1 })
@@ -334,6 +336,7 @@ export const AdminDashboardPage: React.FC = () => {
         const data = await res.json()
         setAdminName(data?.admin?.email || 'Admin')
       } catch {
+        navigate('/admin/login', { replace: true })
       }
     }
     init()
@@ -438,7 +441,6 @@ export const AdminDashboardPage: React.FC = () => {
       setGlobalError('Alasan global minimal 20 karakter ketika mematikan fitur')
       return
     }
-    if (!window.confirm('Yakin ingin mengubah global flags?')) return
     setSavingGlobal(true)
     setGlobalError(null)
     try {
@@ -459,8 +461,10 @@ export const AdminDashboardPage: React.FC = () => {
         return
       }
       await loadGlobalFlags()
+      toast.success('Global flags berhasil disimpan')
     } catch (err: any) {
       setGlobalError(err?.message || 'Gagal menyimpan global flags')
+      toast.error(err?.message || 'Gagal menyimpan global flags')
     } finally {
       setSavingGlobal(false)
     }

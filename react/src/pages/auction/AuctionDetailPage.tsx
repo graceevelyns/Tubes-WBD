@@ -7,24 +7,15 @@ import { PhpUser, isPhpUser } from '@/types/auth';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
 import { usePushNotification } from '@/hooks/usePushNotification';
+import { useToast } from '@/components/common/ToastContainer';
+import { useConfirm } from '@/hooks/useConfirm';
 
-/**
- * Auction Detail Page
- * Displays detailed auction information with real-time updates
- * Features:
- * - Product information with image gallery
- * - Real-time countdown timer
- * - Bid placement for buyers
- * - Bid history with real-time updates
- * - Seller controls (cancel/stop auction)
- * - Different views based on auction status
- */
 export const AuctionDetailPage: React.FC = () => {
   const { id: auctionId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { authState } = useAuth();
-
-  // State
+  const toast = useToast();
+  const { confirm, ConfirmComponent } = useConfirm();
   const [auctionDetail, setAuctionDetail] = useState<AuctionDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +30,9 @@ export const AuctionDetailPage: React.FC = () => {
   const [notificationSent10s, setNotificationSent10s] = useState(false);
   const previousHighestBidderRef = useRef<number | null>(null);
 
-  // Push notification hook
   const { permission, subscribe, isSupported } = usePushNotification();
   const [requestingPermission, setRequestingPermission] = useState(false);
 
-  // Request notification permission
   const requestPermission = async () => {
     setRequestingPermission(true);
     try {
@@ -55,19 +44,24 @@ export const AuctionDetailPage: React.FC = () => {
     }
   };
 
-  // Get user data from AuthContext
   const user = isPhpUser(authState.user) ? authState.user : null;
   const userId = user?.id;
   const userRole = user?.role;
   const isBuyer = user?.role === 'buyer';
   const isSeller = user?.role === 'seller';
 
-  // Debug logging
-  // console.log('AuctionDetailPage - User:', user);
-  // console.log('AuctionDetailPage - User role:', userRole);
-  // console.log('AuctionDetailPage - isBuyer:', isBuyer, 'isSeller:', isSeller);
+  const fetchUserBalance = async () => {
+    try {
+      const { phpApi } = await import('@/services/phpApi');
+      const session = await phpApi.getPhpSession();
+      if (session.authenticated && session.user) {
+        setUserBalance(session.user.balance);
+      }
+    } catch (error) {
+      console.error('Failed to fetch user balance:', error);
+    }
+  };
 
-  // Fetch auction detail
   const fetchAuctionDetail = useCallback(async () => {
     console.log('Fetching auction detail for ID:', auctionId);
     if (!auctionId) return;
@@ -80,19 +74,15 @@ export const AuctionDetailPage: React.FC = () => {
       const response = await auctionService.getAuctionDetail(parseInt(auctionId));
       console.log('Auction detail response:', response);
 
-      // Backend returns {success, data, requestId}
-      // where data = {auction, bidHistory, userBid}
       const detailData = response;
       console.log('Extracted detail data:', detailData);
 
       setAuctionDetail(detailData);
 
-      // Initialize previous highest bidder for outbid detection
       if (detailData?.bidHistory && detailData.bidHistory.length > 0) {
         previousHighestBidderRef.current = detailData.bidHistory[0].bidder_id;
       }
 
-      // Set suggested bid amount
       if (detailData?.auction?.status === 'active') {
         const suggestedBid = detailData.auction.current_price + detailData.auction.min_increment;
         setBidAmount(suggestedBid.toString());
@@ -108,13 +98,11 @@ export const AuctionDetailPage: React.FC = () => {
   useEffect(() => {
     fetchAuctionDetail();
     
-    // Fetch user balance if buyer
     if (isBuyer && user) {
       setUserBalance(user.balance || 0);
     }
   }, [fetchAuctionDetail, isBuyer, user]);
 
-  // Update current time every second for countdown
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentTime(new Date());
@@ -123,11 +111,9 @@ export const AuctionDetailPage: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // WebSocket connection for real-time updates
   useEffect(() => {
     if (!auctionId) return;
 
-    // Connect to WebSocket and subscribe
     const connectAndSubscribe = async () => {
       try {
         await auctionWebSocket.connect();
@@ -139,18 +125,15 @@ export const AuctionDetailPage: React.FC = () => {
 
     connectAndSubscribe();
 
-    // Handle new bid
     const handleNewBid = (data: any) => {
       if (data.auctionId === parseInt(auctionId!)) {
         setAuctionDetail((prev) => {
           if (!prev) return prev;
 
-          // Check if current user was outbid
           const wasHighestBidder = prev.bidHistory.length > 0 && prev.bidHistory[0].bidder_id === userId;
           const newBidderIsNotUser = data.data.bidder_id !== userId;
-          
+
           if (wasHighestBidder && newBidderIsNotUser && isBuyer && permission === 'granted') {
-            // User was outbid - send notification
             if ('Notification' in window) {
               new Notification('Anda Telah Tertandingi!', {
                 body: `Penawaran Anda di lelang "${prev.auction.product_name}" telah dikalahkan dengan bid Rp ${data.data.bid_amount.toLocaleString('id-ID')}`,
@@ -160,19 +143,19 @@ export const AuctionDetailPage: React.FC = () => {
             }
           }
 
-          // Reset ending notification flags when new bid comes in
           setNotificationSent30s(false);
           setNotificationSent10s(false);
 
-          // Update auction current price and countdown
+          const newEndTime = new Date(Date.now() + 15000).toISOString();
+
           const updatedAuction = {
             ...prev.auction,
             current_price: data.data.current_price,
             total_bids: prev.auction.total_bids + 1,
             last_bid_time: data.data.bid_time,
+            end_time: newEndTime, // Update end_time to 15 seconds from now
           };
 
-          // Add new bid to history at the top
           const newBid: BidWithBidder = {
             bid_id: data.data.bid_id,
             auction_id: parseInt(auctionId!),
@@ -185,11 +168,9 @@ export const AuctionDetailPage: React.FC = () => {
 
           const updatedBidHistory = [newBid, ...prev.bidHistory];
 
-          // Update user's bid if current user placed the bid
           const updatedUserBid =
             data.data.bidder_id === userId ? newBid : prev.userBid;
 
-          // Update suggested bid amount
           const suggestedBid = data.data.current_price + prev.auction.min_increment;
           setBidAmount(suggestedBid.toString());
 
@@ -199,16 +180,17 @@ export const AuctionDetailPage: React.FC = () => {
             userBid: updatedUserBid,
           };
         });
+
+        if (data.data.bidder_id === userId && isBuyer && user) {
+          fetchUserBalance();
+        }
       }
     };
 
-    // Handle auction ended
     const handleAuctionEnded = (data: any) => {
       if (data.auctionId === parseInt(auctionId!)) {
-        // Send notification if user won
         if (data.winner_id === userId && isBuyer && permission === 'granted') {
           if ('Notification' in window) {
-            // Use data from WebSocket event for immediate notification
             const productName = auctionDetail?.auction.product_name || 'produk';
             const mainImage = auctionDetail?.auction.main_image_path;
             
@@ -221,15 +203,12 @@ export const AuctionDetailPage: React.FC = () => {
           }
         }
         
-        // Refresh auction detail to get final status
         fetchAuctionDetail();
       }
     };
 
-    // Handle auction activated
     const handleAuctionActivated = (data: any) => {
       if (data.auctionId === parseInt(auctionId!)) {
-        // Refresh auction detail
         fetchAuctionDetail();
       }
     };
@@ -246,32 +225,25 @@ export const AuctionDetailPage: React.FC = () => {
     };
   }, [auctionId, userId, fetchAuctionDetail, isBuyer, permission, auctionDetail]);
 
-  // Send notification when auction is about to end and handle auto-refresh
   useEffect(() => {
     if (!auctionDetail) return;
     
     const { auction, userBid } = auctionDetail;
     
-    // Auto-refresh when countdown reaches 0
     if (auction.status === 'active' && auction.end_time) {
       const endTime = new Date(auction.end_time);
       const timeLeft = endTime.getTime() - currentTime.getTime();
       const secondsLeft = Math.floor(timeLeft / 1000);
 
-      // Refresh when auction should have ended
       if (secondsLeft <= 0) {
-        // Wait 1 second then refresh to ensure backend has processed
         setTimeout(() => {
           fetchAuctionDetail();
         }, 1000);
       }
 
-      // Send notifications only if buyer with permission and has bid
       if (isBuyer && permission === 'granted' && userBid) {
-        // Check if user is currently winning
         const isWinning = auction.current_price === userBid.bid_amount;
 
-        // 30 second warning
         if (secondsLeft <= 30 && secondsLeft > 25 && !notificationSent30s && isWinning) {
           if ('Notification' in window) {
             new Notification('Lelang Akan Berakhir!', {
@@ -283,7 +255,6 @@ export const AuctionDetailPage: React.FC = () => {
           setNotificationSent30s(true);
         }
 
-        // 10 second warning
         if (secondsLeft <= 10 && secondsLeft > 5 && !notificationSent10s && isWinning) {
           if ('Notification' in window) {
             new Notification('Lelang Hampir Selesai!', {
@@ -299,13 +270,11 @@ export const AuctionDetailPage: React.FC = () => {
     }
   }, [auctionDetail, currentTime, isBuyer, permission, notificationSent30s, notificationSent10s, auctionId, fetchAuctionDetail]);
 
-  // Calculate countdown for active auctions
   const getCountdown = (): string => {
     if (!auctionDetail || auctionDetail.auction.status !== 'active') {
       return '';
     }
 
-    // If end_time is not set yet (no bids), show "Menunggu bid pertama..."
     if (!auctionDetail.auction.end_time) {
       return 'Menunggu bid pertama...';
     }
@@ -330,7 +299,6 @@ export const AuctionDetailPage: React.FC = () => {
     }
   };
 
-  // Calculate time until start for scheduled auctions
   const getTimeUntilStart = (): string => {
     if (!auctionDetail || auctionDetail.auction.status !== 'scheduled') {
       return '';
@@ -359,7 +327,6 @@ export const AuctionDetailPage: React.FC = () => {
     }
   };
 
-  // Format currency
   const formatCurrency = (amount: number): string => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -368,7 +335,6 @@ export const AuctionDetailPage: React.FC = () => {
     }).format(amount);
   };
 
-  // Format date
   const formatDate = (dateString: string): string => {
     return new Date(dateString).toLocaleString('id-ID', {
       day: '2-digit',
@@ -379,22 +345,24 @@ export const AuctionDetailPage: React.FC = () => {
     });
   };
 
-  // Handle place bid
   const handlePlaceBid = async () => {
     if (!auctionDetail || !auctionId) return;
 
     setBidError(null);
     const amount = parseFloat(bidAmount);
 
-    // Validate bid amount
     if (isNaN(amount) || amount <= 0) {
-      setBidError('Jumlah bid tidak valid');
+      const errorMsg = 'Jumlah bid tidak valid';
+      setBidError(errorMsg);
+      toast.error(errorMsg);
       return;
     }
 
     const minBid = auctionDetail.auction.current_price + auctionDetail.auction.min_increment;
     if (amount < minBid) {
-      setBidError(`Bid minimal adalah ${formatCurrency(minBid)}`);
+      const errorMsg = `Bid minimal adalah ${formatCurrency(minBid)}`;
+      setBidError(errorMsg);
+      toast.error(errorMsg);
       return;
     }
 
@@ -402,74 +370,99 @@ export const AuctionDetailPage: React.FC = () => {
       setPlacingBid(true);
       await auctionService.placeBid(parseInt(auctionId), amount);
 
-      // Success - bid will be updated via WebSocket
       setBidError(null);
+      toast.success('Bid berhasil ditempatkan!');
     } catch (err: any) {
-      // Handle different error types
-      const errorMessage = err.response?.data?.error || err.message || 'Gagal menempatkan bid';
-      
-      // Check for insufficient balance error
-      if (errorMessage.toLowerCase().includes('insufficient balance') || 
-          errorMessage.toLowerCase().includes('saldo tidak cukup')) {
-        setBidError('Saldo tidak mencukupi. Silakan isi saldo terlebih dahulu.');
-      } else {
-        setBidError(errorMessage);
+      console.error('Error placing bid - Full error:', err);
+      console.error('Error response:', err.response);
+      console.error('Error response data:', err.response?.data);
+
+      let errorMessage = 'Gagal menempatkan bid';
+
+      if (err.response?.data?.error) {
+        const errorObj = err.response.data.error;
+        console.log('Error object:', errorObj);
+        console.log('Error object type:', typeof errorObj);
+        errorMessage = typeof errorObj === 'string' ? errorObj : (errorObj.message || errorMessage);
+        console.log('Extracted error message:', errorMessage);
+      } else if (err.message) {
+        errorMessage = err.message;
       }
-      
-      console.error('Error placing bid:', err);
+
+      console.log('Final error message:', errorMessage);
+
+      if (errorMessage.toLowerCase().includes('insufficient balance') ||
+          errorMessage.toLowerCase().includes('saldo tidak cukup')) {
+        const insufficientBalanceMsg = 'Saldo tidak mencukupi. Silakan isi saldo terlebih dahulu.';
+        console.log('Showing insufficient balance error');
+        setBidError(insufficientBalanceMsg);
+        toast.error(insufficientBalanceMsg);
+      } else {
+        console.log('Showing generic error:', errorMessage);
+        setBidError(errorMessage);
+        toast.error(errorMessage);
+      }
     } finally {
       setPlacingBid(false);
     }
   };
 
-  // Handle cancel auction
   const handleCancelAuction = async () => {
     if (!auctionId || !auctionDetail) return;
 
-    if (!confirm('Apakah Anda yakin ingin membatalkan lelang ini?')) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: 'Batalkan Lelang',
+      message: 'Apakah Anda yakin ingin membatalkan lelang ini?',
+      confirmText: 'Ya, Batalkan',
+      cancelText: 'Tidak',
+      variant: 'danger'
+    });
+
+    if (!confirmed) return;
 
     try {
       setActionLoading(true);
       await auctionService.cancelAuction(parseInt(auctionId));
 
-      // Refresh to get updated status
       await fetchAuctionDetail();
+      toast.success('Lelang berhasil dibatalkan');
     } catch (err: any) {
-      alert(err.message || 'Gagal membatalkan lelang');
+      toast.error(err.message || 'Gagal membatalkan lelang');
       console.error('Error cancelling auction:', err);
     } finally {
       setActionLoading(false);
     }
   };
 
-  // Handle stop auction
   const handleStopAuction = async () => {
     if (!auctionId || !auctionDetail) return;
 
-    if (!confirm('Apakah Anda yakin ingin menghentikan lelang ini?')) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: 'Hentikan Lelang',
+      message: 'Apakah Anda yakin ingin menghentikan lelang ini?',
+      confirmText: 'Ya, Hentikan',
+      cancelText: 'Tidak',
+      variant: 'danger'
+    });
+
+    if (!confirmed) return;
 
     try {
       setActionLoading(true);
       await auctionService.stopAuction(parseInt(auctionId));
 
-      // Refresh to get updated status
       await fetchAuctionDetail();
+      toast.success('Lelang berhasil dihentikan');
     } catch (err: any) {
-      alert(err.message || 'Gagal menghentikan lelang');
+      toast.error(err.message || 'Gagal menghentikan lelang');
       console.error('Error stopping auction:', err);
     } finally {
       setActionLoading(false);
     }
   };
 
-  // Check if user is the seller of this auction
   const isAuctionSeller = isSeller && auctionDetail && user?.storeId && auctionDetail.auction.store_id === user.storeId;
 
-  // Loading state
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -481,7 +474,6 @@ export const AuctionDetailPage: React.FC = () => {
     );
   }
 
-  // Error state
   if (error || !auctionDetail) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -500,20 +492,21 @@ export const AuctionDetailPage: React.FC = () => {
   const timeUntilStart = getTimeUntilStart();
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Back Button */}
-        <button
-          onClick={() => navigate('/auction')}
-          className="text-gray-600 hover:text-gray-900 mb-6 flex items-center"
-        >
-          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          Kembali ke Daftar Lelang
-        </button>
+    <>
+      <ConfirmComponent />
+      <div className="min-h-screen bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Back Button */}
+          <button
+            onClick={() => navigate('/auction')}
+            className="text-gray-600 hover:text-gray-900 mb-6 flex items-center"
+          >
+            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            Kembali ke Daftar Lelang
+          </button>
 
-        {/* Push Notification Permission Banner */}
         {isBuyer && isSupported && permission !== 'granted' && auction.status === 'active' && (
           <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
             <div className="flex items-start">
@@ -557,9 +550,7 @@ export const AuctionDetailPage: React.FC = () => {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column - Product Info */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Product Image */}
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
               <div className="relative h-96 bg-gray-200">
                 {auction.main_image_path ? (
@@ -599,7 +590,6 @@ export const AuctionDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Product Details */}
             <div className="bg-white rounded-lg shadow-sm p-6">
               <h1 className="text-3xl font-bold text-gray-900 mb-4">{auction.product_name}</h1>
 
@@ -623,20 +613,12 @@ export const AuctionDetailPage: React.FC = () => {
                   <p className="text-sm text-gray-500">Kuantitas</p>
                   <p className="text-lg font-medium text-gray-900">{auction.quantity} unit</p>
                 </div>
-                <div>
-                  <p className="text-sm text-gray-500">Total Penawaran</p>
-                  <p className="text-lg font-medium text-gray-900">{auction.total_bids} bid</p>
-                </div>
               </div>
             </div>
 
-            {/* Bid History */}
             <div className="bg-white rounded-lg shadow-sm p-6">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-xl font-bold text-gray-900">Riwayat Penawaran</h2>
-                <span className="text-sm text-gray-500">
-                  {auction.unique_bidders} peserta • {auction.total_bids} bid
-                </span>
               </div>
 
               {bidHistory.length === 0 ? (
@@ -790,14 +772,13 @@ export const AuctionDetailPage: React.FC = () => {
               <div className="bg-white rounded-lg shadow-sm p-6">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">Tempatkan Penawaran</h3>
 
-                <div className="space-y-4">
-                  {/* User Balance Display */}
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                    <p className="text-sm text-green-600 mb-1">Saldo Anda:</p>
-                    <p className="text-xl font-bold text-green-700">
-                      {formatCurrency(userBalance)}
-                    </p>
-                  </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handlePlaceBid();
+                  }}
+                  className="space-y-4"
+                >
 
                   <Input
                     type="number"
@@ -826,7 +807,7 @@ export const AuctionDetailPage: React.FC = () => {
                   )}
 
                   <Button
-                    onClick={handlePlaceBid}
+                    type="submit"
                     isLoading={placingBid}
                     disabled={placingBid}
                     fullWidth
@@ -835,7 +816,7 @@ export const AuctionDetailPage: React.FC = () => {
                   >
                     {placingBid ? 'Menempatkan Bid...' : 'Tempatkan Bid'}
                   </Button>
-                </div>
+                </form>
               </div>
             )}
 
@@ -901,6 +882,7 @@ export const AuctionDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
-};
+}

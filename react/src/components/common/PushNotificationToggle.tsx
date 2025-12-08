@@ -1,5 +1,6 @@
 import { usePushNotification } from '@/hooks/usePushNotification';
 import { useState } from 'react';
+import { useToast } from './ToastContainer';
 
 export function PushNotificationToggle() {
   const {
@@ -13,16 +14,17 @@ export function PushNotificationToggle() {
   } = usePushNotification();
 
   const [showError, setShowError] = useState(false);
+  const toast = useToast();
 
   const handleToggle = async () => {
     setShowError(false);
     try {
       if (permission === 'granted' && subscription) {
         await unsubscribe();
-        alert('Notifikasi push berhasil dinonaktifkan');
+        toast.success('Notifikasi push berhasil dinonaktifkan');
       } else {
         await subscribe();
-        alert('Notifikasi push berhasil diaktifkan');
+        toast.success('Notifikasi push berhasil diaktifkan');
       }
     } catch {
       setShowError(true);
