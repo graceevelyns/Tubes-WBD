@@ -22,18 +22,23 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     strictPort: true,
+    watch: {
+      usePolling: true,
+      interval: 300
+    },
     hmr: {
       host: 'localhost',
-      port: 5173
+      clientPort: 5173
     },
     cors: true,
     proxy: {
       '/api': {
-        target: 'http://localhost',
-        changeOrigin: true
+        target: 'http://nginx:80',
+        changeOrigin: true,
+        rewrite: (path) => path
       },
       '/ws': {
-        target: 'http://localhost:8000',
+        target: 'ws://nginx:80',
         ws: true,
         changeOrigin: true
       }

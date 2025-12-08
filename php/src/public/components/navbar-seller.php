@@ -13,6 +13,7 @@ $balance = isset($_SESSION['balance']) ? (int) $_SESSION['balance'] : null;
         <a class="nb-link" href="/pages/seller/dashboard.php" aria-label="Dashboard">Dashboard</a>
         <a class="nb-link" href="/pages/seller/product-management.php" aria-label="Produk">Produk</a>
         <a class="nb-link" href="/pages/seller/order-management.php" aria-label="Orders">Orders</a>
+        <a class="nb-link" href="http://localhost:5173/auction" aria-label="Auction">Auction</a>
 
         <?php if ($balance !== null): ?>
             <span class="nb-btn nb-balance-label">
@@ -38,6 +39,11 @@ $balance = isset($_SESSION['balance']) ? (int) $_SESSION['balance'] : null;
     <a class="nb-bottom-item" href="/pages/seller/order-management.php" aria-label="Orders">
         <img src="/assets/delivery.svg" alt="">
         <span>Orders</span>
+    </a>
+
+    <a class="nb-bottom-item" href="http://localhost:5173/auction" aria-label="Auction">
+        <img src="/assets/cart.svg" alt="">
+        <span>Auction</span>
     </a>
 
     <div class="nb-bottom-dropdown">

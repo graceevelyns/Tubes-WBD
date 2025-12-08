@@ -106,12 +106,12 @@ class ApiClient {
 
 // Create instances for different backends
 export const phpApiClient = new ApiClient({
-  baseURL: '/api/php',
+  baseURL: import.meta.env.VITE_PHP_API_URL || '/api',
   withCredentials: true // For PHP session cookies
 })
 
 export const nodeApiClient = new ApiClient({
-  baseURL: '/api/node'
+  baseURL: import.meta.env.VITE_API_URL || '/api/v1'
 })
 
 export default ApiClient

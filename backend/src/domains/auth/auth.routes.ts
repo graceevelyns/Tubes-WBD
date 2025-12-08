@@ -94,5 +94,7 @@ export function createAuthRouter(): OpenAPIHono {
 
   router.post('/logout', authMiddleware, authController.logout.bind(authController));
 
+  router.post('/exchange-php-session', authController.exchangePhpSession.bind(authController));
+
   return router;
 }

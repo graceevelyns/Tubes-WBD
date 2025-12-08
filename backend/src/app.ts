@@ -9,7 +9,7 @@ import { requestIdMiddleware } from '@/middlewares/request-id.middleware';
 
 // Import domain routes
 import { createHealthRouter } from '@/domains/health/health.routes';
-// import { createAuthRouter } from '@/domains/auth/auth.routes';
+import { createAuthRouter } from '@/domains/auth/auth.routes';
 import { createAuctionRouter } from '@/domains/auction/auction.routes';
 import { createChatRouter } from '@/domains/chat/chat.routes';
 import { createNotificationRouter } from '@/domains/notification/notification.routes'
@@ -57,7 +57,7 @@ app.get('/docs', swaggerUI({ url: '/openapi.json' }));
 
 // Domain routes
 app.route('/api', createHealthRouter());
-// app.route('/api/auth', createAuthRouter());
+app.route('/api/auth', createAuthRouter());
 app.route('/api/auction', createAuctionRouter());
 app.route('/api/chat', createChatRouter());
 app.route('/api/notifications', createNotificationRouter());
