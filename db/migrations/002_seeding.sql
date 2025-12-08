@@ -25,7 +25,8 @@ INSERT INTO users (email, password, role, name, address, balance) VALUES
 ('laut@mail.com', '5eec0dc419aa8337bf725f026fda9c78c1cb1c642eeaff9d6e1112f37783e942', 'SELLER', 'Laut Pradana', 'Surabaya', 900000),
 ('brian@mail.com', '5eec0dc419aa8337bf725f026fda9c78c1cb1c642eeaff9d6e1112f37783e942', 'BUYER', 'Brian Saputra', 'Bandung', 500000),
 ('rafif@mail.com', '5eec0dc419aa8337bf725f026fda9c78c1cb1c642eeaff9d6e1112f37783e942', 'BUYER', 'Rafif Hanif', 'Makassar', 1000),
-('barru@mail.com', '5eec0dc419aa8337bf725f026fda9c78c1cb1c642eeaff9d6e1112f37783e942', 'BUYER', 'Barru Nugraha', 'Semarang', 600000)
+('barru@mail.com', '5eec0dc419aa8337bf725f026fda9c78c1cb1c642eeaff9d6e1112f37783e942', 'BUYER', 'Barru Nugraha', 'Semarang', 600000),
+('admin@mail.com', '5eec0dc419aa8337bf725f026fda9c78c1cb1c642eeaff9d6e1112f37783e942', 'ADMIN', 'Admin Nimonspedia', 'Jakarta', 0)
 ON CONFLICT (email) DO NOTHING;
 
 -- ============================================================================

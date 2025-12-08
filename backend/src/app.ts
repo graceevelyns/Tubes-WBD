@@ -9,7 +9,7 @@ import { requestIdMiddleware } from '@/middlewares/request-id.middleware';
 
 // Import domain routes
 import { createHealthRouter } from '@/domains/health/health.routes';
-import { createAuthRouter } from '@/domains/auth/auth.routes';
+import { createAdminRouter } from '@/domains/admin/admin.routes';
 import { createAuctionRouter } from '@/domains/auction/auction.routes';
 import { createChatRouter } from '@/domains/chat/chat.routes';
 import { createNotificationRouter } from '@/domains/notification/notification.routes'
@@ -21,7 +21,7 @@ app.use(logger());
 app.use(cors({
   origin: process.env.NODE_ENV === 'production' ? 
     (process.env.CORS_ORIGIN?.split(',') || ['*']) : 
-    ['http://localhost:3000', 'http://localhost:5173'],
+    ['http://localhost:5173'],
   credentials: true,
 }));
 app.use(requestIdMiddleware);
@@ -57,7 +57,7 @@ app.get('/docs', swaggerUI({ url: '/openapi.json' }));
 
 // Domain routes
 app.route('/api', createHealthRouter());
-app.route('/api/auth', createAuthRouter());
+app.route('/api/admin', createAdminRouter());
 app.route('/api/auction', createAuctionRouter());
 app.route('/api/chat', createChatRouter());
 app.route('/api/notifications', createNotificationRouter());
