@@ -38,12 +38,13 @@ function rupiah($n)
 $product_id = (int) ($_GET['id'] ?? 1);
 $product = null;
 $categories = [];
+$review_stats = ['average_rating' => 0, 'review_count' => 0];
 
 try {
     $pdo = Database::pdo();
 
     $stmt = $pdo->prepare("
-        SELECT 
+        SELECT
             p.product_id as id,
             p.product_name as name,
             p.price,
@@ -85,6 +86,17 @@ try {
         ");
         $catStmt->execute([$product_id]);
         $categories = $catStmt->fetchAll(PDO::FETCH_COLUMN);
+
+        $statsStmt = $pdo->prepare("
+            SELECT
+                COALESCE(AVG(rating), 0) as average_rating,
+                COUNT(*) as review_count
+            FROM product_review
+            WHERE product_id = ? AND is_deleted = FALSE AND is_hidden = FALSE
+        ");
+        $statsStmt->execute([$product_id]);
+        $review_stats = $statsStmt->fetch(PDO::FETCH_ASSOC);
+        $review_stats['average_rating'] = round($review_stats['average_rating'], 1);
     }
 } catch (Throwable $e) {
     error_log("Error fetching product: " . $e->getMessage());
@@ -169,6 +181,24 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
                 <h1 class="detailproduk-title"><?= htmlspecialchars($product['name']) ?></h1>
                 <div class="detailproduk-price">Rp<?= number_format((int) $product['price'], 0, ',', '.') ?></div>
 
+                <div class="product-rating">
+                    <div class="rating-stars">
+                        <?php
+                        $avgRating = $review_stats['average_rating'];
+                        for ($i = 1; $i <= 5; $i++) {
+                            if ($i <= floor($avgRating)) {
+                                echo '<span class="star filled">★</span>';
+                            } elseif ($i - $avgRating < 1 && $avgRating > 0) {
+                                echo '<span class="star half">★</span>';
+                            } else {
+                                echo '<span class="star empty">★</span>';
+                            }
+                        }
+                        ?>
+                    </div>
+                    <span class="rating-text"><?= $avgRating ?>/5.0 (<?= $review_stats['review_count'] ?> reviews)</span>
+                </div>
+
                 <h3 class="detailproduk-h3">Deskripsi</h3>
                 <div class="detailproduk-desc-card">
                     <?= sanitize_html_allowlist($product['description_html']) ?>
@@ -221,6 +251,14 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
                     <?php endif; ?>
                 </div>
             </div>
+        </div>
+
+        <div class="reviews-section">
+            <h2 class="reviews-title">Customer Reviews</h2>
+            <div id="reviewsContainer" class="reviews-container">
+                <div class="loading-reviews">Loading reviews...</div>
+            </div>
+            <div id="reviewsPagination" class="reviews-pagination"></div>
         </div>
     </main>
     <script>
