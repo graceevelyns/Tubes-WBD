@@ -14,6 +14,7 @@ $balance = isset($_SESSION['balance']) ? (int) $_SESSION['balance'] : null;
         <a class="nb-link" href="/pages/seller/product-management.php" aria-label="Produk">Produk</a>
         <a class="nb-link" href="/pages/seller/order-management.php" aria-label="Orders">Orders</a>
         <a class="nb-link" href="http://localhost:5173/auction" aria-label="Auction">Auction</a>
+        <a class="nb-link" href="http://localhost:5173/chat" aria-label="Chat">Chat</a>
 
         <?php if ($balance !== null): ?>
             <span class="nb-btn nb-balance-label">
