@@ -6,6 +6,7 @@ import { ChatProvider } from './contexts/ChatContext';
 import MainLayout from './components/layout/MainLayout';
 import { AuctionListPage } from './pages/auction/AuctionListPage';
 import { AuctionDetailPage } from './pages/auction/AuctionDetailPage';
+import { CreateAuctionPage } from './pages/auction/CreateAuctionPage';
 import { ChatPage } from './pages/chat/ChatPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
@@ -53,6 +54,7 @@ function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/auction" element={<AuctionListPage />} />
+              <Route path="/auction/create" element={<CreateAuctionPage />} />
               <Route path="/auction/:id" element={<AuctionDetailPage />} />
               <Route path="/chat" element={<ChatPage />} />
               <Route path="/admin/login" element={<AdminLoginPage />} />
