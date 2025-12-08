@@ -5,6 +5,18 @@ export interface AdminUser {
   username?: string
 }
 
+export interface PhpUser {
+  id: number
+  email: string
+  name: string
+  role: 'buyer' | 'seller'
+  balance: number
+  storeName?: string
+  storeId?: number
+}
+
+export type User = AdminUser | PhpUser
+
 export interface LoginCredentials {
   email: string
   password: string
@@ -17,7 +29,7 @@ export interface LoginResponse {
 }
 
 export interface AuthState {
-  user: AdminUser | null
+  user: User | null
   token: string | null
   isAuthenticated: boolean
   isLoading: boolean
@@ -28,4 +40,13 @@ export interface AuthContextValue {
   login: (credentials: LoginCredentials) => Promise<void>
   logout: () => void
   refreshAuth: () => Promise<void>
+}
+
+// Type guards
+export function isPhpUser(user: User | null): user is PhpUser {
+  return user !== null && typeof (user as PhpUser).id === 'number' && 'name' in user
+}
+
+export function isAdminUser(user: User | null): user is AdminUser {
+  return user !== null && typeof (user as AdminUser).id === 'string' && (user as AdminUser).role === 'admin'
 }
