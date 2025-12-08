@@ -22,9 +22,13 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     strictPort: true,
+    watch: {
+      usePolling: true,
+      interval: 300
+    },
     hmr: {
       host: 'localhost',
-      port: 5173
+      clientPort: 5173
     },
     cors: true,
     proxy: {
