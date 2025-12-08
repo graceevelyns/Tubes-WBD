@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { AuctionProvider } from './contexts/AuctionContext';
 import { ChatProvider } from './contexts/ChatContext';
@@ -8,7 +8,7 @@ import { AuctionListPage } from './pages/auction/AuctionListPage';
 import { AuctionDetailPage } from './pages/auction/AuctionDetailPage';
 import { CreateAuctionPage } from './pages/auction/CreateAuctionPage';
 import { ChatPage } from './pages/chat/ChatPage';
-// import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 // import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 // import { AdminFeatureFlagsPage } from './pages/admin/AdminFeatureFlagsPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
@@ -58,7 +58,8 @@ function App() {
               <Route path="/auction/:id" element={<AuctionDetailPage />} />
               <Route path="/chat" element={<ChatPage />} />
               <Route path="/admin/login" element={<AdminLoginPage />} />
-              {/* <Route path="/admin" element={<AdminDashboardPage />} /> */}
+              <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+              <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
               {/* <Route path="/admin/users" element={<AdminUsersPage />} /> */}
               {/* <Route path="/admin/feature-flags" element={<AdminFeatureFlagsPage />} /> */}
             </Routes>

@@ -58,7 +58,7 @@ export const AdminLoginPage: React.FC = () => {
 
         if (res.ok) {
           nodeApiClient.setToken(existingToken)
-          navigate('/admin', { replace: true })
+          navigate('/admin/dashboard', { replace: true })
           return
         }
       } catch (error) {
@@ -102,7 +102,7 @@ export const AdminLoginPage: React.FC = () => {
       localStorage.setItem(ADMIN_PROFILE_KEY, JSON.stringify(admin))
       nodeApiClient.setToken(token)
 
-      navigate('/admin', { replace: true })
+      navigate('/admin/dashboard', { replace: true })
     } catch (error) {
       console.error('Login error:', error)
       setErrorMessage('Terjadi kesalahan. Coba lagi.')

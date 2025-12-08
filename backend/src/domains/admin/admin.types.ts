@@ -23,6 +23,26 @@ export const adminProfileResponseSchema = z.object({
   }),
 });
 
+export const userFlagsUpdateSchema = z.object({
+  checkout_enabled: z.boolean().optional(),
+  chat_enabled: z.boolean().optional(),
+  auction_enabled: z.boolean().optional(),
+  reason_checkout: z.string().optional(),
+  reason_chat: z.string().optional(),
+  reason_auction: z.string().optional(),
+});
+
+export const globalFlagsUpdateSchema = z.object({
+  auction_enabled: z.boolean().optional(),
+  auction_reason: z.string().optional(),
+  chat_enabled: z.boolean().optional(),
+  chat_reason: z.string().optional(),
+  checkout_enabled: z.boolean().optional(),
+  checkout_reason: z.string().optional(),
+});
+
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 export type LoginResponse = z.infer<typeof loginResponseSchema>;
 export type AdminProfileResponse = z.infer<typeof adminProfileResponseSchema>;
+export type UserFlagsUpdate = z.infer<typeof userFlagsUpdateSchema>;
+export type GlobalFlagsUpdate = z.infer<typeof globalFlagsUpdateSchema>;
