@@ -8,7 +8,7 @@ import MainLayout from './components/layout/MainLayout';
 import { AuctionListPage } from './pages/auction/AuctionListPage';
 import { AuctionDetailPage } from './pages/auction/AuctionDetailPage';
 import { CreateAuctionPage } from './pages/auction/CreateAuctionPage';
-import { ChatPage } from './pages/chat/ChatPage';
+import ChatPage from './pages/chat/ChatPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 // import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 // import { AdminFeatureFlagsPage } from './pages/admin/AdminFeatureFlagsPage';
