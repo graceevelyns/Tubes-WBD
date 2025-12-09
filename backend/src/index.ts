@@ -46,27 +46,30 @@ const server = Bun.serve<CombinedWebSocketData>({
       return new Response('Upgrade failed', { status: 500 });
     }
     if (url.pathname === '/ws/chat') {
-      const userIdParam = url.searchParams.get('userId');
-      const roleParam = url.searchParams.get('role');
+      console.log('[Server] Chat WebSocket upgrade attempt');
 
-      if (!userIdParam || !roleParam) {
-        return new Response('Unauthorized: Missing userId or role', { status: 401 });
-      }
+      const token = url.searchParams.get('token');
+      const cookieHeader = req.headers.get('Cookie') || '';
 
-      const userId = parseInt(userIdParam);
-      const role = roleParam as 'buyer' | 'seller';
-      const connectionKey = `${role}_${userId}`;
+      console.log('[Server] Token from query:', !!token);
+      console.log('[Server] Cookie header present:', !!cookieHeader);
 
       const success = server.upgrade(req, {
         data: {
           type: 'chat',
-          userId,
-          role,
-          connectionKey,
+          userId: 0,
+          role: 'buyer' as 'buyer' | 'seller',
+          connectionKey: 'pending',
+          token,
+          cookieHeader, 
         } as CombinedWebSocketData,
       });
 
-      if (success) return undefined;
+      if (success) {
+        console.log('[Server] Chat WebSocket upgrade successful (pending auth)');
+        return undefined;
+      }
+
       return new Response('Chat Upgrade failed', { status: 500 });
     }
     return app.fetch(req, server);
@@ -74,23 +77,23 @@ const server = Bun.serve<CombinedWebSocketData>({
   websocket: {
     open(ws) {
       if (ws.data.type === 'auction') {
-        handleAuctionWebSocketOpen;
+        handleAuctionWebSocketOpen(ws as any);
       } else if (ws.data.type === 'chat') {
-        handleChatWebSocketOpen;
+        handleChatWebSocketOpen(ws as any);
       }
     },
-    message(ws) {
+    message(ws, message) {
       if (ws.data.type === 'auction') {
-        handleAuctionWebSocketMessage;
+        handleAuctionWebSocketMessage(ws as any, message);
       } else if (ws.data.type === 'chat') {
-        handleChatWebSocketMessage;
+        handleChatWebSocketMessage(ws as any, message);
       }
     },
     close(ws) {
       if (ws.data.type === 'auction') {
-        handleAuctionWebSocketClose;
+        handleAuctionWebSocketClose(ws as any);
       } else if (ws.data.type === 'chat') {
-        handleChatWebSocketClose;
+        handleChatWebSocketClose(ws as any);
       }
     },
   },

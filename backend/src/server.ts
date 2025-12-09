@@ -6,116 +6,86 @@ import {
   handleAuctionWebSocketOpen,
   handleAuctionWebSocketMessage,
   handleAuctionWebSocketClose,
-  type AuctionWebSocketData,
 } from '@/domains/auction/auction.websocket';
-import { 
-  handleChatWebSocketClose, 
-  handleChatWebSocketMessage, 
+import {
   handleChatWebSocketOpen,
+  handleChatWebSocketMessage,
+  handleChatWebSocketClose,
   type ChatWebSocketData,
-} from './domains/chat/chat.websocket';
-import { verifyPhpSession, extractSessionIdFromCookies } from '@/utils/session';
+} from '@/domains/chat/chat.websocket';
 
 console.log(`Starting Nimonspedia Backend API...`);
 console.log(`Environment: ${env.NODE_ENV}`);
 console.log(`Port: ${env.PORT}`);
 
-type CombinedWebSocketData = 
-  | ({ type: 'auction' } & AuctionWebSocketData)
-  | ({ type: 'chat' } & ChatWebSocketData);
-
-const server = serve<CombinedWebSocketData>({
-  async fetch(req, server) {
+const server = serve({
+  fetch(req, server) {
     const url = new URL(req.url);
+
     if (url.pathname === '/ws/auction') {
-      console.log('[Server] WebSocket upgrade attempt:', {
-        pathname: url.pathname,
-        upgrade: req.headers.get('upgrade'),
-        connection: req.headers.get('connection'),
-      });
-
-      const cookieHeader = req.headers.get('cookie');
-      console.log('[Server] Cookie header:', cookieHeader);
-
-      const sessionId = extractSessionIdFromCookies(cookieHeader);
-      
-      if (!sessionId) {
-        console.log('[Server] No session ID found in cookies');
-        return new Response('Unauthorized - No session', { status: 401 });
-      }
-
-      console.log('[Server] Found PHP session ID:', sessionId);
-
-      const sessionData = await verifyPhpSession(sessionId);
-      
-      if (!sessionData || !sessionData.user_id) {
-        console.log('[Server] Invalid or expired session');
-        return new Response('Unauthorized - Invalid session', { status: 401 });
-      }
-
-      console.log('[Server] Session verified for user:', sessionData.user_id);
-
+      console.log('[Server] Auction WebSocket upgrade attempt');
       const upgraded = server.upgrade(req, {
         data: {
-          type: 'auction',
           auctionRooms: new Set<number>(),
-          userId: sessionData.user_id,
-          role: sessionData.role,
-        },
+        } as any,
       });
       if (upgraded) {
-        console.log('[Server] WebSocket upgrade successful for user:', sessionData.user_id);
+        console.log('[Server] Auction WebSocket upgrade successful');
         return undefined;
       }
-      console.log('[Server] WebSocket upgrade failed');
+      console.log('[Server] Auction WebSocket upgrade failed');
       return new Response('WebSocket upgrade failed', { status: 400 });
     }
+
     if (url.pathname === '/ws/chat') {
-      const userIdParam = url.searchParams.get('userId');
-      const roleParam = url.searchParams.get('role');
+      console.log('[Server] Chat WebSocket upgrade attempt');
 
-      if (!userIdParam || !roleParam) {
-        return new Response('Unauthorized: Missing userId or role', { status: 401 });
-      }
+      const token = url.searchParams.get('token');
+      const cookieHeader = req.headers.get('Cookie') || '';
 
-      const userId = parseInt(userIdParam);
-      const role = roleParam as 'buyer' | 'seller';
-      const connectionKey = `${role}_${userId}`;
+      console.log('[Server] Token from query:', !!token);
+      console.log('[Server] Cookie header present:', !!cookieHeader);
 
       const upgraded = server.upgrade(req, {
         data: {
-          type: 'chat',
-          userId,
-          role,
-          connectionKey,
-        },
+          userId: 0,
+          role: 'buyer' as 'buyer' | 'seller',
+          connectionKey: 'pending',
+          token,
+          cookieHeader,
+        } as any,
       });
-      
-      if (upgraded) return undefined;
-      return new Response('Chat WS upgrade failed', { status: 400 });
+
+      if (upgraded) {
+        console.log('[Server] Chat WebSocket upgrade successful (pending auth)');
+        return undefined;
+      }
+
+      return new Response('WebSocket upgrade failed', { status: 400 });
     }
+
     return app.fetch(req, server);
   },
   websocket: {
     open(ws) {
-      if (ws.data.type === 'auction') {
-        handleAuctionWebSocketOpen(ws);
-      } else if (ws.data.type === 'chat') {
-        handleChatWebSocketOpen(ws);
+      if (ws.data && 'auctionRooms' in ws.data) {
+        handleAuctionWebSocketOpen(ws as any);
+      } else if (ws.data && 'connectionKey' in ws.data) {
+        handleChatWebSocketOpen(ws as any);
       }
     },
     message(ws, message) {
-      if (ws.data.type === 'auction') {
-        handleAuctionWebSocketMessage(ws, message);
-      } else if (ws.data.type === 'chat') {
-        handleChatWebSocketMessage(ws, message);
+      if (ws.data && 'auctionRooms' in ws.data) {
+        handleAuctionWebSocketMessage(ws as any, message);
+      } else if (ws.data && 'connectionKey' in ws.data) {
+        handleChatWebSocketMessage(ws as any, message);
       }
     },
     close(ws) {
-      if (ws.data.type === 'auction') {
-        handleAuctionWebSocketClose(ws);
-      } else if (ws.data.type === 'chat') {
-        handleChatWebSocketClose(ws);
+      if (ws.data && 'auctionRooms' in ws.data) {
+        handleAuctionWebSocketClose(ws as any);
+      } else if (ws.data && 'connectionKey' in ws.data) {
+        handleChatWebSocketClose(ws as any);
       }
     },
   },
@@ -124,7 +94,8 @@ const server = serve<CombinedWebSocketData>({
 });
 
 console.log(`Server running on http://localhost:${env.PORT}`);
-console.log(`WebSocket available at ws://localhost:${env.PORT}/ws/auction`);
+console.log(`WebSocket Auction: ws://localhost:${env.PORT}/ws/auction`);
+console.log(`WebSocket Chat: ws://localhost:${env.PORT}/ws/chat`);
 console.log(`API Documentation: http://localhost:${env.PORT}/docs`);
 console.log(`OpenAPI Spec: http://localhost:${env.PORT}/openapi.json`);
 

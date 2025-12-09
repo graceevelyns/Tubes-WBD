@@ -23,24 +23,26 @@ export class ChatRepository {
 
   async getChatsForBuyer(buyerId: number): Promise<ChatRoomWithDetails[]> {
     const query = `
-      SELECT 
+      SELECT
         cr.*,
         s.store_name,
-        (SELECT content FROM chat_messages cm 
-         WHERE cm.store_id = cr.store_id AND cm.buyer_id = cr.buyer_id 
+        u.name as buyer_name,
+        (SELECT content FROM chat_messages cm
+         WHERE cm.store_id = cr.store_id AND cm.buyer_id = cr.buyer_id
          ORDER BY cm.created_at DESC LIMIT 1) as last_message_content,
-        (SELECT count(*)::int FROM chat_messages cm 
-         WHERE cm.store_id = cr.store_id AND cm.buyer_id = cr.buyer_id 
-           AND cm.is_read = FALSE 
+        (SELECT count(*)::int FROM chat_messages cm
+         WHERE cm.store_id = cr.store_id AND cm.buyer_id = cr.buyer_id
+           AND cm.is_read = FALSE
            AND cm.sender_id != $1) as unread_count
       FROM chat_room cr
       JOIN store s ON cr.store_id = s.store_id
+      JOIN users u ON cr.buyer_id = u.user_id
       WHERE cr.buyer_id = $1 AND cr.is_deleted = FALSE
       ORDER BY cr.updated_at DESC
     `;
 
     const result = await this.db.query(query, [buyerId]);
-    
+
     return result.rows.map(row => ({
       id: generateRoomId(row.store_id, row.buyer_id),
       store_id: row.store_id,
@@ -50,7 +52,9 @@ export class ChatRepository {
       updated_at: row.updated_at,
       is_deleted: row.is_deleted,
       partner_name: row.store_name,
-      partner_image_path: undefined, 
+      buyer_name: row.buyer_name,
+      seller_name: row.store_name,
+      partner_image_path: undefined,
       last_message_content: row.last_message_content,
       unread_count: row.unread_count || 0
     }));
@@ -58,24 +62,26 @@ export class ChatRepository {
 
   async getChatsForStore(storeId: number): Promise<ChatRoomWithDetails[]> {
     const query = `
-      SELECT 
+      SELECT
         cr.*,
         u.name as buyer_name,
-        (SELECT content FROM chat_messages cm 
-         WHERE cm.store_id = cr.store_id AND cm.buyer_id = cr.buyer_id 
+        s.store_name,
+        (SELECT content FROM chat_messages cm
+         WHERE cm.store_id = cr.store_id AND cm.buyer_id = cr.buyer_id
          ORDER BY cm.created_at DESC LIMIT 1) as last_message_content,
-        (SELECT count(*)::int FROM chat_messages cm 
-         WHERE cm.store_id = cr.store_id AND cm.buyer_id = cr.buyer_id 
-           AND cm.is_read = FALSE 
+        (SELECT count(*)::int FROM chat_messages cm
+         WHERE cm.store_id = cr.store_id AND cm.buyer_id = cr.buyer_id
+           AND cm.is_read = FALSE
            AND cm.sender_id = cr.buyer_id) as unread_count
       FROM chat_room cr
       JOIN users u ON cr.buyer_id = u.user_id
+      JOIN store s ON cr.store_id = s.store_id
       WHERE cr.store_id = $1 AND cr.is_deleted = FALSE
       ORDER BY cr.updated_at DESC
     `;
-    
+
     const result = await this.db.query(query, [storeId]);
-    
+
     return result.rows.map(row => ({
       id: generateRoomId(row.store_id, row.buyer_id),
       store_id: row.store_id,
@@ -84,22 +90,34 @@ export class ChatRepository {
       created_at: row.created_at,
       updated_at: row.updated_at,
       is_deleted: row.is_deleted,
-      partner_name: row.buyer_name, 
+      partner_name: row.buyer_name,
+      buyer_name: row.buyer_name,
+      seller_name: row.store_name,
       last_message_content: row.last_message_content,
       unread_count: row.unread_count || 0
     }));
   }
 
   async getMessages(storeId: number, buyerId: number, limit = 50, offset = 0): Promise<ChatMessage[]> {
+    const countQuery = `
+      SELECT COUNT(*) as total
+      FROM chat_messages
+      WHERE store_id = $1 AND buyer_id = $2 AND is_deleted = FALSE
+    `;
+    const countResult = await this.db.query(countQuery, [storeId, buyerId]);
+    const totalMessages = parseInt(countResult.rows[0].total);
+
+    const actualOffset = Math.max(0, totalMessages - limit - offset);
+
     const query = `
       SELECT *
       FROM chat_messages
       WHERE store_id = $1 AND buyer_id = $2 AND is_deleted = FALSE
-      ORDER BY created_at DESC
+      ORDER BY created_at ASC
       LIMIT $3 OFFSET $4
     `;
-    const roomId = generateRoomId(storeId, buyerId); 
-    const result = await this.db.query(query, [storeId, buyerId, limit, offset]);
+    const roomId = generateRoomId(storeId, buyerId);
+    const result = await this.db.query(query, [storeId, buyerId, limit, actualOffset]);
     return result.rows.map(row => ({
       message_id: row.message_id,
       room_id: roomId,
