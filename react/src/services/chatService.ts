@@ -1,39 +1,74 @@
-import { io, Socket } from 'socket.io-client'
-import { 
-  ChatMessage, 
-  ChatWebSocketEvents, 
-  TypingIndicator 
+import {
+  ChatMessage,
+  ChatWebSocketEvents,
+  TypingIndicator
 } from '@/types/chat'
 
+type EventHandler = (...args: unknown[]) => void
+
+interface WebSocketMessage {
+  type: string
+  roomId?: string
+  data?: unknown
+  timestamp?: string
+  messageId?: string
+}
+
 export class ChatWebSocketService {
-  private socket: Socket | null = null
+  private socket: WebSocket | null = null
   private isConnected = false
+  private eventHandlers: Map<string, Set<EventHandler>> = new Map()
+  private reconnectTimeout: number | null = null
 
   connect(): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
-        this.socket = io('/ws/chat', {
-          transports: ['websocket'],
-          withCredentials: true, // For PHP session cookies
-          timeout: 10000
-        })
+        const token = localStorage.getItem('php_user_token') || localStorage.getItem('admin_token')
+        
+        const wsUrl = token 
+          ? `ws://localhost:8080/ws/chat?token=${encodeURIComponent(token)}`
+          : 'ws://localhost:8080/ws/chat'
+        
+        // eslint-disable-next-line no-console
+        console.log('[ChatWS v4] Connecting with token:', !!token)
+        this.socket = new WebSocket(wsUrl)
 
-        this.socket.on('connect', () => {
-          console.log('Connected to chat WebSocket')
+        this.socket.onopen = () => {
           this.isConnected = true
+          
+          if (token) {
+            this.socket?.send(JSON.stringify({
+              type: 'authenticate',
+              data: { token }
+            }))
+          }
+          
           resolve()
-        })
+        }
 
-        this.socket.on('connect_error', (error) => {
-          console.error('Chat WebSocket connection error:', error)
+        this.socket.onerror = (error) => {
           this.isConnected = false
           reject(error)
-        })
+        }
 
-        this.socket.on('disconnect', () => {
-          console.log('Disconnected from chat WebSocket')
+        this.socket.onclose = () => {
           this.isConnected = false
-        })
+
+          if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout)
+          this.reconnectTimeout = window.setTimeout(() => {
+            this.connect().catch(() => {
+            })
+          }, 3000)
+        }
+
+        this.socket.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data)
+            this.handleMessage(data)
+          } catch {
+            // Invalid message format
+          }
+        }
 
       } catch (error) {
         reject(error)
@@ -41,141 +76,172 @@ export class ChatWebSocketService {
     })
   }
 
+  private handleMessage(data: WebSocketMessage) {
+    const { type, data: payload } = data
+
+    if (type === 'authenticated') {
+      return
+    }
+
+    if (type === 'auth_required') {
+      const token = localStorage.getItem('php_user_token') || localStorage.getItem('admin_token')
+      if (token) {
+        this.socket?.send(JSON.stringify({
+          type: 'authenticate',
+          data: { token }
+        }))
+      }
+      return
+    }
+
+    if (type === 'message_sent' || type === 'new_message') {
+      const handlers = this.eventHandlers.get('new_message')
+      if (handlers) {
+        handlers.forEach(handler => handler(payload))
+      }
+      return
+    }
+
+    const handlers = this.eventHandlers.get(type)
+    if (handlers) {
+      handlers.forEach(handler => handler(payload))
+    }
+  }
+
   disconnect() {
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout)
+      this.reconnectTimeout = null
+    }
     if (this.socket) {
-      this.socket.disconnect()
+      this.socket.close()
       this.socket = null
       this.isConnected = false
     }
   }
 
   isSocketConnected(): boolean {
-    return this.isConnected && this.socket?.connected === true
+    return this.isConnected && this.socket?.readyState === WebSocket.OPEN
   }
 
-  // Room management
-  joinRoom(roomId: string) {
-    if (this.socket) {
-      this.socket.emit('joinRoom', roomId)
+  private send(data: WebSocketMessage) {
+    if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+      this.socket.send(JSON.stringify(data))
     }
+  }
+
+  sendMessage(roomId: string, content: string, type: 'text' | 'image' | 'item_preview' = 'text') {
+    this.send({
+      type: 'send_message',
+      roomId,
+      data: {
+        content,
+        message_type: type
+      }
+    })
+  }
+
+  joinRoom(roomId: string) {
+    this.send({
+      type: 'join_room',
+      roomId
+    })
   }
 
   leaveRoom(roomId: string) {
-    if (this.socket) {
-      this.socket.emit('leaveRoom', roomId)
-    }
+    this.send({
+      type: 'leave_room',
+      roomId
+    })
   }
 
-  // Message handling
-  sendMessage(roomId: string, content: string, type: 'text' | 'image' = 'text') {
-    if (this.socket) {
-      this.socket.emit('sendMessage', {
-        roomId,
-        content,
-        type,
-        timestamp: new Date().toISOString()
-      })
-    }
-  }
-
-  // Typing indicators
   startTyping(roomId: string) {
-    if (this.socket) {
-      this.socket.emit('startTyping', roomId)
-    }
+    this.send({
+      type: 'start_typing',
+      roomId
+    })
   }
 
   stopTyping(roomId: string) {
-    if (this.socket) {
-      this.socket.emit('stopTyping', roomId)
-    }
+    this.send({
+      type: 'stop_typing',
+      roomId
+    })
   }
 
-  // Message read receipts
   markAsRead(roomId: string, messageId: string) {
-    if (this.socket) {
-      this.socket.emit('markAsRead', { roomId, messageId })
-    }
+    this.send({
+      type: 'mark_read',
+      roomId,
+      messageId
+    })
   }
 
-  // Event listeners
   onMessage(callback: (message: ChatMessage) => void) {
-    if (this.socket) {
-      this.socket.on('message', callback)
-    }
+    this.addEventListener('new_message', callback as EventHandler)
   }
 
   onTyping(callback: (typing: TypingIndicator) => void) {
-    if (this.socket) {
-      this.socket.on('typing', callback)
-    }
+    this.addEventListener('typing', callback as EventHandler)
   }
 
   onMessageRead(callback: (data: ChatWebSocketEvents['messageRead']) => void) {
-    if (this.socket) {
-      this.socket.on('messageRead', callback)
-    }
+    this.addEventListener('messageRead', callback as EventHandler)
   }
 
   onRoomUpdated(callback: (data: ChatWebSocketEvents['roomUpdated']) => void) {
-    if (this.socket) {
-      this.socket.on('roomUpdated', callback)
-    }
+    this.addEventListener('roomUpdated', callback as EventHandler)
   }
 
   onUserJoined(callback: (data: ChatWebSocketEvents['userJoined']) => void) {
-    if (this.socket) {
-      this.socket.on('userJoined', callback)
-    }
+    this.addEventListener('userJoined', callback as EventHandler)
   }
 
   onUserLeft(callback: (data: ChatWebSocketEvents['userLeft']) => void) {
-    if (this.socket) {
-      this.socket.on('userLeft', callback)
-    }
+    this.addEventListener('userLeft', callback as EventHandler)
   }
 
-  // Remove event listeners
-  offMessage(callback?: (message: ChatMessage) => void) {
-    if (this.socket) {
-      this.socket.off('message', callback)
+  private addEventListener(event: string, callback: EventHandler) {
+    if (!this.eventHandlers.has(event)) {
+      this.eventHandlers.set(event, new Set())
     }
+    this.eventHandlers.get(event)!.add(callback)
+  }
+
+  offMessage(callback?: (message: ChatMessage) => void) {
+    this.removeEventListener('new_message', callback as EventHandler)
   }
 
   offTyping(callback?: (typing: TypingIndicator) => void) {
-    if (this.socket) {
-      this.socket.off('typing', callback)
-    }
+    this.removeEventListener('typing', callback as EventHandler)
   }
 
   offMessageRead(callback?: (data: ChatWebSocketEvents['messageRead']) => void) {
-    if (this.socket) {
-      this.socket.off('messageRead', callback)
-    }
+    this.removeEventListener('messageRead', callback as EventHandler)
   }
 
   offRoomUpdated(callback?: (data: ChatWebSocketEvents['roomUpdated']) => void) {
-    if (this.socket) {
-      this.socket.off('roomUpdated', callback)
-    }
+    this.removeEventListener('roomUpdated', callback as EventHandler)
   }
 
   offUserJoined(callback?: (data: ChatWebSocketEvents['userJoined']) => void) {
-    if (this.socket) {
-      this.socket.off('userJoined', callback)
-    }
+    this.removeEventListener('userJoined', callback as EventHandler)
   }
 
   offUserLeft(callback?: (data: ChatWebSocketEvents['userLeft']) => void) {
-    if (this.socket) {
-      this.socket.off('userLeft', callback)
+    this.removeEventListener('userLeft', callback as EventHandler)
+  }
+
+  private removeEventListener(event: string, callback?: EventHandler) {
+    if (callback) {
+      this.eventHandlers.get(event)?.delete(callback)
+    } else {
+      this.eventHandlers.delete(event)
     }
   }
 
   offAllListeners() {
-    if (this.socket) {
-      this.socket.removeAllListeners()
-    }
+    this.eventHandlers.clear()
   }
 }
 

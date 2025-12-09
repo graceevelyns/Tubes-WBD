@@ -1,11 +1,14 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { ChatController } from './chat.controller';
 import { createChatRoomSchema, sendMessageSchema, messageTypeEnum, chatResponseSchema, messageResponseSchema } from './chat.types';
-import { createDatabasePool } from '@/config/db'; 
+import { createDatabasePool } from '@/config/db';
+import { authMiddleware } from '@/middlewares/auth.middleware'; 
 
 export function createChatRouter(): OpenAPIHono {
   const router = new OpenAPIHono();
   const controller = new ChatController(createDatabasePool());
+
+  router.use('/*', authMiddleware());
 
   const getChatsRoute = createRoute({
     method: 'get',
@@ -101,10 +104,41 @@ export function createChatRouter(): OpenAPIHono {
     },
   });
 
+  const uploadImageRoute = createRoute({
+    method: 'post',
+    path: '/rooms/{roomId}/images',
+    summary: 'Upload an image to chat',
+    request: {
+      params: z.object({
+        roomId: z.string().openapi({ example: '15_102' }),
+      }),
+      body: {
+        content: {
+          'multipart/form-data': {
+            schema: z.object({
+              image: z.instanceof(File).openapi({ type: 'string', format: 'binary' }),
+            })
+          }
+        },
+      },
+    },
+    responses: {
+      201: {
+        content: {
+          'application/json': {
+            schema: messageResponseSchema
+          }
+        },
+        description: 'Image uploaded and message sent successfully',
+      },
+    },
+  });
+
   router.openapi(getChatsRoute, controller.getMyChats as any);
   router.openapi(getMessagesRoute, controller.getChatMessages as any);
   router.openapi(sendMessageRoute, controller.sendMessage as any);
   router.openapi(createChatRoute, controller.createChat as any);
+  router.openapi(uploadImageRoute, controller.uploadImage as any);
 
   return router;
 }

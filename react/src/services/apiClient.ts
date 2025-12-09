@@ -21,7 +21,6 @@ class ApiClient {
   }
 
   private setupInterceptors() {
-    // Request interceptor to add auth token
     this.instance.interceptors.request.use(
       (config) => {
         if (this.token) {
@@ -32,13 +31,11 @@ class ApiClient {
       (error) => Promise.reject(error)
     )
 
-    // Response interceptor to handle errors
     this.instance.interceptors.response.use(
       (response: AxiosResponse) => response,
       (error) => {
         if (error.response?.status === 401) {
           this.clearToken()
-          // Redirect to login if needed
           if (window.location.pathname.startsWith('/admin')) {
             window.location.href = '/admin/login'
           }
@@ -65,13 +62,6 @@ class ApiClient {
 
   setToken(token: string | null) {
     this.token = token
-    if (typeof window !== 'undefined') {
-      if (token) {
-        localStorage.setItem('admin_token', token)
-      } else {
-        localStorage.removeItem('admin_token')
-      }
-    }
   }
 
   clearToken() {
@@ -104,14 +94,14 @@ class ApiClient {
   }
 }
 
-// Create instances for different backends
 export const phpApiClient = new ApiClient({
   baseURL: import.meta.env.VITE_PHP_API_URL || '/api',
-  withCredentials: true // For PHP session cookies
+  withCredentials: true
 })
 
 export const nodeApiClient = new ApiClient({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1',
+  withCredentials: true 
 })
 
 export default ApiClient

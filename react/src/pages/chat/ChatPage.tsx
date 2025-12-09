@@ -3,7 +3,41 @@ import { useChat } from '@/contexts/ChatContext';
 import { formatRelativeTime, formatTime } from '@/utils/format';
 import { useAuth } from '@/contexts/AuthContext';
 import { PhpUser } from '@/types/auth';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { nodeApi } from '@/services/nodeApi';
+import { usePushNotification } from '@/hooks/usePushNotification';
+import { phpApi } from '@/services/phpApi';
+import type { ChatRoom, ChatMessage } from '@/types/chat';
+
+const requestNotificationPermission = async () => {
+  if (!('Notification' in window)) {
+    // eslint-disable-next-line no-console
+    console.log('[Notification] Browser tidak support notifikasi');
+    return false;
+  }
+
+  // eslint-disable-next-line no-console
+  console.log('[Notification] Current permission:', Notification.permission);
+
+  if (Notification.permission === 'granted') {
+    // eslint-disable-next-line no-console
+    console.log('[Notification] Permission already granted');
+    return true;
+  }
+
+  if (Notification.permission !== 'denied') {
+    // eslint-disable-next-line no-console
+    console.log('[Notification] Requesting permission...');
+    const permission = await Notification.requestPermission();
+    // eslint-disable-next-line no-console
+    console.log('[Notification] Permission result:', permission);
+    return permission === 'granted';
+  }
+
+  // eslint-disable-next-line no-console
+  console.log('[Notification] Permission denied by user');
+  return false;
+};
 
 const ChatSkeleton = () => (
   <div className="p-5">
@@ -19,35 +53,180 @@ const ChatSkeleton = () => (
   </div>
 );
 
-const MessageBubble = ({ msg, isMe }: { msg: any; isMe: boolean }) => (
-  <div
-    className={`flex mb-2 ${isMe ? 'justify-end pl-12' : 'justify-start pr-12'}`}
-  >
-    <div
-      className={`relative min-w-[80px] p-2.5 px-3.5 shadow-sm ${
-        isMe
-          ? 'bg-blue-50 text-gray-800 rounded-t-xl rounded-bl-xl'
-          : 'bg-gray-100 text-gray-800 rounded-t-xl rounded-br-xl'
-      }`}
-    >
-      <div className="text-sm leading-snug whitespace-pre-wrap">{msg.content}</div>
-      <div className="flex justify-end items-center mt-1 gap-1">
-        <span className="text-[10px] text-gray-400">{formatTime(msg.created_at)}</span>
-        {isMe && (
-          <span className={`text-xs ${msg.is_read ? 'text-blue-500' : 'text-gray-300'}`}>
-            {msg.is_read ? '✓✓' : '✓'}
-          </span>
-        )}
-      </div>
-    </div>
-  </div>
-);
-
-// --- MAIN PAGE ---
-const ChatPage = () => {
-  const navigate = useNavigate();
+const ProductSelectorModal = ({
+  activeRoom,
+  onSelectProduct,
+  onClose
+}: {
+  activeRoom: ChatRoom | null;
+  onSelectProduct: (product: any) => void;
+  onClose: () => void
+}) => {
+  const [products, setProducts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const { authState } = useAuth();
   const user = authState.user as PhpUser | null;
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+
+        let storeId: number | undefined;
+
+        if (user?.role === 'seller') {
+          storeId = user.storeId;
+        } else if (user?.role === 'buyer' && activeRoom) {
+          storeId = activeRoom.storeId;
+        }
+
+        if (!storeId) {
+          setProducts([]);
+          return;
+        }
+
+        const response = await phpApi.getProductsByStore(storeId, '', 1, 100);
+        setProducts(response.products || []);
+      } catch (error) {
+        console.error('Failed to fetch products:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, [user, activeRoom]);
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+        <div className="p-4 border-b flex justify-between items-center">
+          <h3 className="text-lg font-semibold">Pilih Produk</h3>
+          <button
+            onClick={onClose}
+            className="text-gray-500 hover:text-gray-700 text-2xl leading-none"
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4">
+          {loading ? (
+            <div className="text-center py-8">Loading...</div>
+          ) : products.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">Tidak ada produk tersedia</div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              {products.map((product) => (
+                <div
+                  key={product.product_id}
+                  onClick={() => onSelectProduct(product)}
+                  className="border rounded-lg p-3 cursor-pointer hover:border-green-500 hover:shadow-md transition-all"
+                >
+                  {product.main_image_path && (
+                    <img
+                      src={`http://localhost:8080${product.main_image_path}`}
+                      alt={product.product_name}
+                      className="w-full h-32 object-cover rounded-md mb-2"
+                    />
+                  )}
+                  <div className="font-semibold text-sm text-gray-800 mb-1 line-clamp-2">
+                    {product.product_name}
+                  </div>
+                  <div className="text-green-600 font-bold text-sm">
+                    Rp {product.price?.toLocaleString('id-ID')}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const MessageBubble = ({ msg, isMe }: { msg: ChatMessage; isMe: boolean }) => {
+  const renderContent = () => {
+    if (msg.type === 'image') {
+      const imageUrl = msg.content.startsWith('http')
+        ? msg.content
+        : `${import.meta.env.VITE_NODE_API_URL}${msg.content}`;
+      return (
+        <div className="max-w-[300px]">
+          <img
+            src={imageUrl}
+            alt="Attached image"
+            className="rounded-lg w-full h-auto cursor-pointer hover:opacity-90 transition-opacity"
+            onClick={() => window.open(imageUrl, '_blank')}
+          />
+        </div>
+      );
+    }
+
+    if (msg.type === 'item_preview') {
+      try {
+        const productData = JSON.parse(msg.content);
+        return (
+          <div className="border rounded-lg p-3 bg-white max-w-[280px]">
+            {productData.image_path && (
+              <img
+                src={`http://localhost:8080${productData.image_path}`}
+                alt={productData.product_name}
+                className="w-full h-32 object-cover rounded-md mb-2"
+              />
+            )}
+            <div className="font-semibold text-sm text-gray-800 mb-1">
+              {productData.product_name}
+            </div>
+            <div className="text-green-600 font-bold text-sm mb-2">
+              Rp {productData.price?.toLocaleString('id-ID')}
+            </div>
+            <button
+              onClick={() => window.open(`http://localhost:8080/pages/buyer/detailproduk.php?id=${productData.product_id}`, '_blank')}
+              className="w-full bg-green-500 hover:bg-green-600 text-white text-sm font-medium py-2 px-3 rounded-md transition-colors"
+            >
+              Lihat Produk
+            </button>
+          </div>
+        );
+      } catch {
+        return <div className="text-sm text-gray-500">Invalid product data</div>;
+      }
+    }
+
+    return <div className="text-sm leading-snug whitespace-pre-wrap">{msg.content}</div>;
+  };
+
+  return (
+    <div className={`flex mb-2 ${isMe ? 'justify-end pl-12' : 'justify-start pr-12'}`}>
+      <div
+        className={`relative min-w-[80px] p-2.5 px-3.5 shadow-sm ${
+          isMe
+            ? 'bg-green-50 text-gray-800 rounded-t-xl rounded-bl-xl'
+            : 'bg-gray-100 text-gray-800 rounded-t-xl rounded-br-xl'
+        }`}
+      >
+        {renderContent()}
+        <div className="flex justify-end items-center mt-1 gap-1">
+          <span className="text-[10px] text-gray-400">{formatTime(msg.timestamp)}</span>
+          {isMe && (
+            <span className={`text-xs ${msg.isRead ? 'text-green-500' : 'text-gray-300'}`}>
+              {msg.isRead ? '✓✓' : '✓'}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ChatPage = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { authState } = useAuth();
+  const user = authState.user as PhpUser | null;
+  const { subscribe: subscribeToNotifications } = usePushNotification();
 
   const {
     state,
@@ -58,6 +237,7 @@ const ChatPage = () => {
     loadMoreMessages,
     sendTyping,
     typingUsers,
+    markAsRead,
   } = useChat();
 
   const { rooms, activeRoom, messages, isLoading, isConnected } = state;
@@ -66,17 +246,92 @@ const ChatPage = () => {
   const [inputText, setInputText] = useState('');
   const [showMobileChat, setShowMobileChat] = useState(false);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+  const [isCreatingRoom, setIsCreatingRoom] = useState(false);
+  const [paramsProcessed, setParamsProcessed] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [showProductSelector, setShowProductSelector] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (user) {
-        connect(); 
-        loadRooms();
+    const storeId = searchParams.get('store_id');
+    if (storeId) {
+      setParamsProcessed(false);
     }
-  }, [user]); 
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!user || authState.isLoading) return;
+
+    // eslint-disable-next-line no-console
+    console.log('[ChatPage] Initializing chat connection for user:', user);
+    
+    requestNotificationPermission().then(granted => {
+      if (granted) {
+        // eslint-disable-next-line no-console
+        console.log('Push notification permission granted');
+      }
+    });
+    
+    connect();
+    loadRooms();
+    
+    subscribeToNotifications().catch(() => {
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, authState.isLoading]);
+
+  useEffect(() => {
+    const storeId = searchParams.get('store_id');
+    const productId = searchParams.get('product_id');
+
+    if (!storeId || paramsProcessed) {
+      return;
+    }
+
+    if (!user || user.role !== 'buyer' || isCreatingRoom || authState.isLoading) {
+      return;
+    }
+
+    setParamsProcessed(true);
+
+    const existingRoom = rooms.find(r => r.storeId === parseInt(storeId));
+
+    if (existingRoom) {
+      setActiveRoom(existingRoom);
+      setShowMobileChat(true);
+      navigate('/chat', { replace: true });
+    } else if (!isLoading) {
+      setIsCreatingRoom(true);
+      createChatRoom(parseInt(storeId), productId ? parseInt(productId) : undefined);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, searchParams, rooms.length, isCreatingRoom, isLoading, paramsProcessed, authState.isLoading]);
+
+  const createChatRoom = async (storeId: number, productId?: number) => {
+    try {
+      const newRoom = await nodeApi.createChatRoom(storeId, productId);
+
+      await loadRooms();
+
+      setActiveRoom(newRoom);
+      setShowMobileChat(true);
+      setIsCreatingRoom(false);
+
+      navigate('/chat', { replace: true });
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('Failed to create chat room:', error);
+      setIsCreatingRoom(false);
+
+      navigate('/chat', { replace: true });
+    }
+  }; 
 
   const filteredRooms = useMemo(() => {
     let result = rooms;
@@ -102,12 +357,34 @@ const ChatPage = () => {
     }
   }, [currentMessages.length, activeRoom?.id, typingUsers, isHistoryLoading]);
 
+  useEffect(() => {
+    if (!activeRoom || !user) return;
+
+    const unreadMessages = currentMessages.filter(
+      msg => !msg.isRead && String(msg.senderId) !== String(user.id)
+    );
+
+    unreadMessages.forEach(msg => {
+      markAsRead(activeRoom.id, msg.id);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRoom?.id, user?.id]);
+
   const handleScroll = async (e: React.UIEvent<HTMLDivElement>) => {
-    const { scrollTop } = e.currentTarget;
-    if (scrollTop === 0 && activeRoom && !isHistoryLoading) {
+    const container = e.currentTarget;
+    const { scrollTop, scrollHeight, clientHeight } = container;
+
+    if (scrollTop < 50 && activeRoom && !isHistoryLoading && currentMessages.length >= 50) {
+      const previousScrollHeight = scrollHeight;
+
       setIsHistoryLoading(true);
       await loadMoreMessages(activeRoom.id, currentMessages.length);
       setIsHistoryLoading(false);
+
+      setTimeout(() => {
+        const newScrollHeight = container.scrollHeight;
+        container.scrollTop = newScrollHeight - previousScrollHeight + scrollTop;
+      }, 100);
     }
   };
 
@@ -123,23 +400,81 @@ const ChatPage = () => {
     }
   };
 
-  const onSelectRoom = (room: any) => {
+  const onSelectRoom = (room: ChatRoom) => {
       setActiveRoom(room);
       setShowMobileChat(true);
   }
 
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      setSelectedImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setSelectedImage(null);
+    setImagePreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleSendMessage = async () => {
+    if (!activeRoom) return;
+
+    try {
+      if (inputText.trim()) {
+        sendMessage(activeRoom.id, inputText.trim());
+      }
+
+      if (selectedImage) {
+        await nodeApi.uploadChatImage(activeRoom.id, selectedImage);
+        handleRemoveImage();
+      }
+
+      if (selectedProduct) {
+        const productData = JSON.stringify({
+          product_id: selectedProduct.product_id,
+          product_name: selectedProduct.product_name,
+          price: selectedProduct.price,
+          image_path: selectedProduct.main_image_path || selectedProduct.image_path
+        });
+        sendMessage(activeRoom.id, productData, 'item_preview' as any);
+        setSelectedProduct(null);
+      }
+
+      setInputText('');
+    } catch (error) {
+      console.error('Failed to send message:', error);
+    }
+  };
+
   return (
     <div className="flex h-screen bg-white font-sans overflow-hidden">
-      
-      {/* SIDEBAR */}
+      {showProductSelector && (
+        <ProductSelectorModal
+          activeRoom={activeRoom}
+          onSelectProduct={(product) => {
+            setSelectedProduct(product);
+            setShowProductSelector(false);
+          }}
+          onClose={() => setShowProductSelector(false)}
+        />
+      )}
+
       <div 
         className={`
             w-full md:w-[350px] flex-col bg-white border-r border-gray-200 
             ${showMobileChat ? 'hidden md:flex' : 'flex'}
         `}
       >
-        {/* Sidebar Header */}
-        <div className="p-4 border-b border-gray-100">
+        <div className="p-4 mt-8 border-b border-gray-100">
           <div className="flex justify-between items-center mb-4">
             <h2 className="m-0 text-xl font-semibold text-gray-800">Chat</h2>
             <span
@@ -155,12 +490,11 @@ const ChatPage = () => {
               placeholder="Cari chat..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full py-2.5 px-3 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-300 transition-all"
+              className="w-full py-2.5 px-3 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-100 focus:border-green-300 transition-all"
             />
           </div>
         </div>
 
-        {/* Room List */}
         <div className="flex-1 overflow-y-auto">
           {isLoading ? (
             <ChatSkeleton />
@@ -181,7 +515,7 @@ const ChatPage = () => {
                   onClick={() => onSelectRoom(room)}
                   className={`
                     flex p-4 cursor-pointer border-b border-gray-50 transition-colors hover:bg-gray-50
-                    ${isActive ? 'bg-blue-50/60' : 'bg-white'}
+                    ${isActive ? 'bg-green-50/60' : 'bg-white'}
                   `}
                 >
                   <div className="mr-3">
@@ -195,7 +529,7 @@ const ChatPage = () => {
                       <span className="font-semibold text-[15px] text-gray-900 truncate pr-2">
                         {partnerName}
                       </span>
-                      <span className={`text-[11px] whitespace-nowrap ${unread > 0 ? 'text-blue-500 font-medium' : 'text-gray-400'}`}>
+                      <span className={`text-[11px] whitespace-nowrap ${unread > 0 ? 'text-green-500 font-medium' : 'text-gray-400'}`}>
                         {room.lastMessage?.timestamp
                           ? formatRelativeTime(room.lastMessage?.timestamp)
                           : ''}
@@ -203,7 +537,9 @@ const ChatPage = () => {
                     </div>
                     <div className="flex justify-between items-center">
                       <div className={`text-[13px] truncate max-w-[85%] ${unread > 0 ? 'text-gray-800 font-medium' : 'text-gray-500'}`}>
-                        {room.lastMessage?.content || 'Belum ada pesan'}
+                        {room.lastMessage?.type === 'image' ? 'image attached' :
+                         room.lastMessage?.type === 'item_preview' ? 'product attached' :
+                         room.lastMessage?.content || 'Belum ada pesan'}
                       </div>
                       {unread > 0 && (
                         <div className="flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full">
@@ -245,7 +581,7 @@ const ChatPage = () => {
                   {user?.role === 'buyer' ? activeRoom.sellerName : activeRoom.buyerName}
                 </div>
                 {typingUsers[activeRoom.id] && (
-                  <div className="text-[11px] text-blue-500 italic animate-pulse">
+                  <div className="text-[11px] text-green-500 italic animate-pulse">
                     sedang mengetik...
                   </div>
                 )}
@@ -265,7 +601,7 @@ const ChatPage = () => {
               )}
               
               {/* Messages Mapping */}
-              {[...currentMessages].reverse().map((msg, index) => (
+              {currentMessages.map((msg, index) => (
                 <MessageBubble
                   key={msg.id || index}
                   msg={msg}
@@ -277,26 +613,93 @@ const ChatPage = () => {
 
             {/* Input Area */}
             <div className="p-4 border-t border-gray-200 bg-white">
-              <div className="flex gap-2 items-end bg-gray-50 p-2 rounded-3xl border border-gray-200 focus-within:ring-2 focus-within:ring-blue-100 focus-within:border-blue-300 transition-all">
+              {/* Image Preview */}
+              {imagePreview && (
+                <div className="mb-2 relative inline-block">
+                  <img src={imagePreview} alt="Preview" className="h-24 w-24 object-cover rounded-lg" />
+                  <button
+                    onClick={handleRemoveImage}
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+
+              {/* Product Preview */}
+              {selectedProduct && (
+                <div className="mb-2 relative inline-block border rounded-lg p-2 bg-gray-50">
+                  <div className="flex items-center gap-2">
+                    {(selectedProduct.main_image_path || selectedProduct.image_path) && (
+                      <img
+                        src={`http://localhost:8080${selectedProduct.main_image_path || selectedProduct.image_path}`}
+                        alt={selectedProduct.product_name}
+                        className="h-12 w-12 object-cover rounded"
+                      />
+                    )}
+                    <div className="flex-1">
+                      <div className="text-sm font-medium">{selectedProduct.product_name}</div>
+                      <div className="text-xs text-green-600">Rp {selectedProduct.price?.toLocaleString('id-ID')}</div>
+                    </div>
+                    <button
+                      onClick={() => setSelectedProduct(null)}
+                      className="text-red-500 hover:text-red-700 font-bold"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-2 items-end bg-gray-50 p-2 rounded-3xl border border-gray-200 focus-within:ring-2 focus-within:ring-green-100 focus-within:border-green-300 transition-all">
+                {/* Attachment Buttons */}
+                <div className="flex gap-1">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageSelect}
+                    className="hidden"
+                  />
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="p-2 hover:bg-gray-200 rounded-full transition-colors"
+                    title="Upload Image"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={() => setShowProductSelector(true)}
+                    className="p-2 hover:bg-gray-200 rounded-full transition-colors"
+                    title="Share Product"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                  </button>
+                </div>
+
                 <input
                   value={inputText}
                   onChange={handleInputChange}
-                  onKeyDown={(e) =>
-                    e.key === 'Enter' && sendMessage(activeRoom.id, inputText)
-                  }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendMessage();
+                    }
+                  }}
                   placeholder="Ketik pesan..."
                   className="flex-1 bg-transparent border-none focus:ring-0 text-sm px-3 py-2 max-h-[100px] resize-none overflow-y-auto"
                 />
                 <button
-                  onClick={() => {
-                    sendMessage(activeRoom.id, inputText);
-                    setInputText('');
-                  }}
-                  disabled={!inputText.trim()}
+                  onClick={handleSendMessage}
+                  disabled={!inputText.trim() && !selectedImage && !selectedProduct}
                   className={`
                     px-4 py-2 rounded-full text-sm font-semibold transition-colors
-                    ${inputText.trim() 
-                        ? 'bg-blue-500 text-white hover:bg-blue-600 shadow-sm' 
+                    ${(inputText.trim() || selectedImage || selectedProduct)
+                        ? 'bg-green-500 text-white hover:bg-green-600 shadow-sm'
                         : 'bg-gray-200 text-gray-400 cursor-default'}
                   `}
                 >

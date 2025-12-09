@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react'
-import { ChatState, ChatRoom, ChatMessage, TypingIndicator } from '@/types/chat'
+import { createContext, useContext, useReducer, useEffect, ReactNode } from 'react'
+import { ChatState, ChatRoom, ChatMessage } from '@/types/chat'
 import { chatWebSocket } from '@/services/chatService'
 import { nodeApi } from '@/services/nodeApi'
+import { useAuth } from '@/contexts/AuthContext'
+import { PhpUser } from '@/types/auth'
 
 // Chat reducer
 type ChatAction =
@@ -46,13 +48,30 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
         }
       }
     case 'ADD_MESSAGE':
+      const updatedMessages = {
+        ...state.messages,
+        [action.payload.roomId]: [...(state.messages[action.payload.roomId] || []), action.payload]
+      };
+      
+      const updatedRooms = state.rooms.map(room => {
+        if (room.id === action.payload.roomId) {
+          return {
+            ...room,
+            lastMessage: action.payload,
+            updatedAt: action.payload.timestamp,
+            unreadCount: room.id === state.activeRoom?.id 
+              ? 0 
+              : (room.unreadCount || 0) + 1 
+          };
+        }
+        return room;
+      });
+      
       return {
         ...state,
-        messages: {
-          ...state.messages,
-          [action.payload.roomId]: [...(state.messages[action.payload.roomId] || []), action.payload]
-        }
-      }
+        messages: updatedMessages,
+        rooms: updatedRooms
+      };
     case 'UPDATE_ROOM':
       return {
         ...state,
@@ -96,7 +115,7 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ...state,
         messages: {
           ...state.messages,
-          [roomId]: [...state.messages[action.payload.roomId], ...(state.messages[roomId] || [])]
+          [roomId]: [...messages, ...(state.messages[roomId] || [])]
         }
       };
 
@@ -105,12 +124,11 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
   }
 }
 
-// Context
 interface ChatContextValue {
   state: ChatState
   loadRooms: () => Promise<void>
   loadMessages: (roomId: string) => Promise<void>
-  sendMessage: (roomId: string, content: string) => void
+  sendMessage: (roomId: string, content: string, type?: 'text' | 'image' | 'item_preview') => void
   setActiveRoom: (room: ChatRoom | null) => void
   markAsRead: (roomId: string, messageId: string) => void
   startTyping: (roomId: string) => void
@@ -124,24 +142,95 @@ interface ChatContextValue {
 
 const ChatContext = createContext<ChatContextValue | undefined>(undefined)
 
-// Export the context for direct usage if needed  
 export { ChatContext }
 
-// Provider
 interface ChatProviderProps {
   children: ReactNode
 }
 
 export function ChatProvider({ children }: ChatProviderProps) {
   const [state, dispatch] = useReducer(chatReducer, initialState)
+  const { authState } = useAuth()
+  const user = authState.user as PhpUser | null
 
-  // WebSocket event handlers
   useEffect(() => {
-    const handleMessage = (message: ChatMessage) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const transformMessage = (data: any): ChatMessage => {
+      return {
+        id: String(data.message_id || data.id || Date.now()),
+        roomId: data.room_id || `${data.store_id}_${data.buyer_id}`,
+        senderId: String(data.sender_id || data.senderId),
+        senderName: data.sender_name || data.senderName || '',
+        senderRole: data.sender_role || (String(data.sender_id) === String(data.buyer_id) ? 'buyer' : 'seller'),
+        content: data.content,
+        type: data.message_type || data.type || 'text',
+        isRead: data.is_read !== undefined ? data.is_read : (data.isRead || false),
+        timestamp: data.created_at || data.timestamp || new Date().toISOString()
+      }
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const handleMessage = (data: any) => {
+      const message = transformMessage(data)
       dispatch({ type: 'ADD_MESSAGE', payload: message })
+      
+      const currentUserId = user?.id || localStorage.getItem('user_id')
+      // eslint-disable-next-line no-console
+      console.log('[ChatContext] Notification check:', {
+        currentUserId,
+        userId: user?.id,
+        senderId: message.senderId,
+        isFromOther: currentUserId ? String(message.senderId) !== String(currentUserId) : true,
+        activeRoomId: state.activeRoom?.id,
+        messageRoomId: message.roomId,
+        isActiveRoom: state.activeRoom?.id === message.roomId,
+        notificationPermission: Notification.permission
+      })
+      
+      if (!currentUserId || String(message.senderId) !== String(currentUserId)) {
+        const isActiveRoom = state.activeRoom?.id === message.roomId
+        
+        // eslint-disable-next-line no-console
+        console.log('[ChatContext] Should show notification:', !isActiveRoom)
+        
+        if (!isActiveRoom) {
+          if (Notification.permission === 'granted') {
+            const notificationBody = message.type === 'text' 
+              ? message.content 
+              : message.type === 'image' 
+              ? 'Mengirim gambar' 
+              : 'Mengirim produk'
+            
+            // eslint-disable-next-line no-console
+            console.log('[ChatContext] Creating notification:', notificationBody)
+            
+            const senderName = message.senderName || 'Pengguna'
+            const notification = new Notification(`💬 Pesan baru dari ${senderName}`, {
+              body: notificationBody,
+              icon: '/logo.png',
+              tag: `chat-${message.roomId}`,
+              badge: '/logo.png',
+              requireInteraction: false,
+              silent: false
+            })
+            
+            setTimeout(() => notification.close(), 5000)
+            
+            notification.onclick = () => {
+              window.focus()
+              notification.close()
+            }
+          } else {
+            // eslint-disable-next-line no-console
+            console.log('[ChatContext] Notification permission not granted:', Notification.permission)
+          }
+        }
+      }
     }
 
     const handleMessageRead = (data: { roomId: string; messageId: string }) => {
+      // eslint-disable-next-line no-console
+      console.log('[ChatContext] Message read:', data)
       dispatch({ type: 'MARK_MESSAGE_READ', payload: data })
     }
 
@@ -149,7 +238,7 @@ export function ChatProvider({ children }: ChatProviderProps) {
       dispatch({ type: 'UPDATE_ROOM', payload: data })
     }
 
-
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const handleTyping = (payload: any) => {
       dispatch({ type: 'SET_TYPING', payload });
 
@@ -165,20 +254,20 @@ export function ChatProvider({ children }: ChatProviderProps) {
     chatWebSocket.onRoomUpdated(handleRoomUpdated)
     chatWebSocket.onTyping(handleTyping)
 
-
     return () => {
       chatWebSocket.offMessage(handleMessage)
       chatWebSocket.offMessageRead(handleMessageRead)
       chatWebSocket.offRoomUpdated(handleRoomUpdated)
       chatWebSocket.offTyping(handleTyping)
     }
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.activeRoom])
 
   const connect = async () => {
     try {
       await chatWebSocket.connect()
       dispatch({ type: 'SET_CONNECTED', payload: true })
-    } catch (error) {
+    } catch {
       dispatch({ type: 'SET_ERROR', payload: 'Failed to connect to chat' })
       dispatch({ type: 'SET_CONNECTED', payload: false })
     }
@@ -195,7 +284,7 @@ export function ChatProvider({ children }: ChatProviderProps) {
       const rooms = await nodeApi.getChatRooms()
       dispatch({ type: 'SET_ROOMS', payload: rooms })
       dispatch({ type: 'SET_ERROR', payload: null })
-    } catch (error) {
+    } catch {
       dispatch({ type: 'SET_ERROR', payload: 'Failed to load chat rooms' })
     } finally {
       dispatch({ type: 'SET_LOADING', payload: false })
@@ -204,24 +293,24 @@ export function ChatProvider({ children }: ChatProviderProps) {
 
   const loadMessages = async (roomId: string) => {
     try {
-      const messages = await nodeApi.getChatMessages(roomId)
+      const messages = await nodeApi.getChatMessages(roomId, 1, 50)
       dispatch({ type: 'SET_MESSAGES', payload: { roomId, messages } })
-    } catch (error) {
+    } catch {
       dispatch({ type: 'SET_ERROR', payload: 'Failed to load messages' })
     }
   }
 
-  const sendMessage = (roomId: string, content: string) => {
-    chatWebSocket.sendMessage(roomId, content)
+  const sendMessage = (roomId: string, content: string, type: 'text' | 'image' | 'item_preview' = 'text') => {
+    // eslint-disable-next-line no-console
+    console.log('[ChatContext] Sending message:', { roomId, content, type })
+    chatWebSocket.sendMessage(roomId, content, type as 'text' | 'image')
   }
 
   const setActiveRoom = (room: ChatRoom | null) => {
-    // Leave previous room
     if (state.activeRoom) {
       chatWebSocket.leaveRoom(state.activeRoom.id)
     }
 
-    // Join new room
     if (room) {
       chatWebSocket.joinRoom(room.id)
       loadMessages(room.id)
@@ -243,10 +332,21 @@ export function ChatProvider({ children }: ChatProviderProps) {
   }
 
   const sendTyping = (roomId: string) => {
-    
+    chatWebSocket.startTyping(roomId)
   };
 
-  const loadMoreMessages = async (roomId: string, offset: number) => {
+  const loadMoreMessages = async (roomId: string, currentMessageCount: number) => {
+    try {
+
+      const page = Math.floor(currentMessageCount / 50) + 1
+      const olderMessages = await nodeApi.getChatMessages(roomId, page, 50)
+
+      if (olderMessages.length > 0) {
+        dispatch({ type: 'PREPEND_MESSAGES', payload: { roomId, messages: olderMessages } })
+      }
+    } catch (error) {
+      console.error('Failed to load more messages:', error)
+    }
   };
   const value: ChatContextValue = {
     state,

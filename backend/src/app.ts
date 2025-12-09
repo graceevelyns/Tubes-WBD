@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { swaggerUI } from '@hono/swagger-ui';
 import { OpenAPIHono } from '@hono/zod-openapi';
+import { serveStatic } from 'hono/bun';
 
 import { errorHandler } from '@/core/error';
 import { requestIdMiddleware } from '@/middlewares/request-id.middleware';
@@ -20,12 +21,21 @@ const app = new OpenAPIHono();
 // Global middleware
 app.use(logger());
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production' ? 
-    (process.env.CORS_ORIGIN?.split(',') || ['*']) : 
-    ['http://localhost:5173'],
+  origin: process.env.NODE_ENV === 'production' ?
+    (process.env.CORS_ORIGIN?.split(',') || ['*']) :
+    ['http://localhost:5173', 'http://localhost:8080'],
   credentials: true,
 }));
 app.use(requestIdMiddleware);
+
+app.use('/uploads/*', serveStatic({ root: './public' }));
+
+app.get('/test-image', (c) => {
+  return c.json({
+    message: 'Static file serving is configured',
+    example: '/uploads/chat/chat_1_5_1765267319747.png'
+  });
+});
 
 const openApiSpec: any = {
   openapi: '3.0.0',

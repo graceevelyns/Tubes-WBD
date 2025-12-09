@@ -238,10 +238,24 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
                             class="detailproduk-subtot">Rp<?= number_format((int) $product['price'], 0, ',', '.') ?></span>
                     </div>
 
-                    <!-- add keranjang cuma bisa kalo udah login -->
                     <?php if ($is_logged_in_buyer): ?>
-                        <button id="addcart" class="detailproduk-add" <?= $product['stock'] <= 0 ? 'disabled' : '' ?>
-                            data-product="<?= (int) $product['id'] ?>">+ Keranjang</button>
+                        <div class="detailproduk-actions">
+                            <button id="addcart" class="detailproduk-add-btn detailproduk-primary-btn" <?= $product['stock'] <= 0 ? 'disabled' : '' ?>
+                                data-product="<?= (int) $product['id'] ?>">
+                                <svg class="detailproduk-btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M2.25 2.25a.75.75 0 000 1.5h1.386c.17 0 .318.114.362.278l2.558 9.592a3.752 3.752 0 00-2.806 3.63c0 .414.336.75.75.75h15.75a.75.75 0 000-1.5H5.378A2.25 2.25 0 017.5 15h11.218a.75.75 0 00.674-.421 60.358 60.358 0 002.96-7.228.75.75 0 00-.525-.965A60.864 60.864 0 005.68 4.509l-.232-.867A1.875 1.875 0 003.636 2.25H2.25zM3.75 20.25a1.5 1.5 0 113 0 1.5 1.5 0 01-3 0zM16.5 20.25a1.5 1.5 0 113 0 1.5 1.5 0 01-3 0z" />
+                                </svg>
+                                Tambah ke Keranjang
+                            </button>
+                            <a href="http://localhost:5173/chat?store_id=<?= (int) $product['store']['id'] ?>&product_id=<?= (int) $product['id'] ?>"
+                                class="detailproduk-chat-btn detailproduk-secondary-btn"
+                                title="Chat dengan penjual tentang produk ini">
+                                <svg class="detailproduk-btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M4.848 2.771A49.144 49.144 0 0112 2.25c2.43 0 4.817.178 7.152.52 1.978.292 3.348 2.024 3.348 3.97v6.02c0 1.946-1.37 3.678-3.348 3.97a48.901 48.901 0 01-3.476.383.39.39 0 00-.297.17l-2.755 4.133a.75.75 0 01-1.248 0l-2.755-4.133a.39.39 0 00-.297-.17 48.9 48.9 0 01-3.476-.384c-1.978-.29-3.348-2.024-3.348-3.97V6.741c0-1.946 1.37-3.678 3.348-3.97zM6.75 8.25a.75.75 0 01.75-.75h9a.75.75 0 010 1.5h-9a.75.75 0 01-.75-.75zm.75 2.25a.75.75 0 000 1.5H12a.75.75 0 000-1.5H7.5z" clip-rule="evenodd" />
+                                </svg>
+                                Chat Penjual
+                            </a>
+                        </div>
                         <div id="loading" class="detailproduk-loading" aria-live="polite" style="display:none;">Memproses…
                         </div>
                     <?php else: ?>
