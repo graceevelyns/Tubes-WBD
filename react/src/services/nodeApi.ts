@@ -128,15 +128,64 @@ export class NodeApiService {
 
   // Chat Management
   async getChatRooms(): Promise<ChatRoom[]> {
-    const response = await nodeApiClient.get<ChatRoom[]>('/chat/rooms')
-    return response.data
+    const response = await nodeApiClient.get<any[]>('/chat/rooms')
+    return response.data.map(this.transformChatRoom)
+  }
+
+  async createChatRoom(storeId: number, productId?: number): Promise<ChatRoom> {
+    const response = await nodeApiClient.post<any>('/chat/rooms', {
+      store_id: storeId,
+      product_id: productId
+    })
+    return this.transformChatRoom(response.data)
+  }
+
+  private transformChatRoom(data: any): ChatRoom {
+    return {
+      id: data.id,
+      buyerId: String(data.buyer_id),
+      sellerId: String(data.store_id), // store_id is used as sellerId
+      storeId: data.store_id,
+      productId: data.product_id ? String(data.product_id) : undefined,
+      buyerName: data.buyer_name || data.partner_name || '',
+      sellerName: data.seller_name || data.partner_name || '',
+      productName: data.product_name,
+      lastMessage: data.last_message_content ? {
+        id: '',
+        roomId: data.id,
+        senderId: '',
+        senderName: '',
+        senderRole: 'buyer',
+        content: data.last_message_content,
+        type: 'text',
+        isRead: true,
+        timestamp: data.last_message_at || data.updated_at
+      } : undefined,
+      unreadCount: data.unread_count || 0,
+      createdAt: data.created_at,
+      updatedAt: data.updated_at
+    };
   }
 
   async getChatMessages(roomId: string, page = 1, limit = 50): Promise<ChatMessage[]> {
-    const response = await nodeApiClient.get<ChatMessage[]>(`/chat/rooms/${roomId}/messages`, {
+    const response = await nodeApiClient.get<any[]>(`/chat/rooms/${roomId}/messages`, {
       params: { page, limit }
     })
-    return response.data
+    return response.data.map(this.transformChatMessage)
+  }
+
+  private transformChatMessage(data: any): ChatMessage {
+    return {
+      id: String(data.message_id || data.id || Date.now()),
+      roomId: data.room_id || data.roomId,
+      senderId: String(data.sender_id || data.senderId),
+      senderName: data.sender_name || data.senderName || '',
+      senderRole: data.sender_role || (String(data.sender_id) === String(data.buyer_id) ? 'buyer' : 'seller'),
+      content: data.content,
+      type: data.message_type || data.type || 'text',
+      isRead: data.is_read !== undefined ? data.is_read : (data.isRead || false),
+      timestamp: data.created_at || data.timestamp || new Date().toISOString()
+    };
   }
 
   async sendMessage(roomId: string, content: string, type: 'text' | 'image' = 'text'): Promise<ChatMessage> {
@@ -145,6 +194,18 @@ export class NodeApiService {
       type
     })
     return response.data
+  }
+
+  async uploadChatImage(roomId: string, file: File): Promise<ChatMessage> {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const response = await nodeApiClient.post<any>(`/chat/rooms/${roomId}/images`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return this.transformChatMessage(response.data);
   }
 
   async markMessageAsRead(roomId: string, messageId: string): Promise<void> {

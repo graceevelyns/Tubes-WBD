@@ -2,6 +2,7 @@ export interface ChatRoom {
   id: string
   buyerId: string
   sellerId: string
+  storeId: number
   productId?: string
   buyerName: string
   sellerName: string
