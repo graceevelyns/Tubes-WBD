@@ -12,7 +12,7 @@ interface WebSocketMessage {
 }
 
 interface BroadcastMessage {
-  type: 'new_bid' | 'auction_ended' | 'auction_activated' | 'countdown_update';
+  type: 'new_bid' | 'auction_ended' | 'auction_activated' | 'auction_cancelled' | 'countdown_update';
   auctionId: number;
   data: any;
 }
@@ -171,6 +171,17 @@ export function broadcastAuctionActivated(auctionId: number) {
     data: {
       status: 'active',
       message: 'Auction is now active! Start bidding.',
+    },
+  });
+}
+
+export function broadcastAuctionCancelled(auctionId: number, reason?: string) {
+  broadcastToAuction({
+    type: 'auction_cancelled',
+    auctionId,
+    data: {
+      status: 'cancelled',
+      message: reason || 'Auction has been cancelled by the seller. All bids have been refunded.',
     },
   });
 }

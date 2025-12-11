@@ -1,4 +1,5 @@
 import { ChatRepository } from './chat.repository';
+import { NotificationRepository } from '../notification/notification.repository';
 import type { SendMessageInput, CreateChatRoomInput } from './chat.types';
 import { AppError } from '@/core/error';
 import { writeFile, mkdir } from 'fs/promises';
@@ -23,9 +24,11 @@ function parseRoomId(roomId: string) {
 
 export class ChatService {
   private chatRepo: ChatRepository;
+  private notificationRepo: NotificationRepository;
 
   constructor(db: any) {
     this.chatRepo = new ChatRepository(db);
+    this.notificationRepo = new NotificationRepository();
   }
 
   private async validateSellerStore(userId: number): Promise<number> {
@@ -34,6 +37,13 @@ export class ChatService {
       throw new AppError('Store not found for this user', 404);
     }
     return storeId;
+  }
+
+  private async checkChatAccess(userId: number): Promise<void> {
+    const preferences = await this.notificationRepo.getEffectivePreferences(userId);
+    if (!preferences.chat_enabled) {
+      throw new AppError('Chat feature has been disabled for your account', 403);
+    }
   }
 
   async getUserChats(userId: number, role: 'buyer' | 'seller') {
@@ -66,6 +76,9 @@ export class ChatService {
   }
 
   async sendMessage(user: { id: number; role: string }, roomId: string, input: SendMessageInput) {
+    // Check if user has chat access
+    await this.checkChatAccess(user.id);
+    
     const { storeId, buyerId } = parseRoomId(roomId);
 
     if (user.role === 'buyer') {
@@ -149,7 +162,7 @@ export class ChatService {
       throw new AppError('File size exceeds 5MB limit', 400);
     }
 
-    // Create upload directory if not exists
+    // Create upload directory in backend's public folder
     const uploadDir = join(process.cwd(), 'public', 'uploads', 'chat');
     if (!existsSync(uploadDir)) {
       await mkdir(uploadDir, { recursive: true });

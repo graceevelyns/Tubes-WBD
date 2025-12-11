@@ -10,7 +10,7 @@ import {
   Auction,
 } from './auction.types';
 import { AppError } from '@/core/error';
-import { broadcastNewBid, broadcastAuctionEnded, broadcastAuctionActivated } from './auction.websocket';
+import { broadcastNewBid, broadcastAuctionEnded, broadcastAuctionActivated, broadcastAuctionCancelled } from './auction.websocket';
 
 export class AuctionService {
   private auctionRepo: AuctionRepository;
@@ -245,16 +245,28 @@ export class AuctionService {
       throw new AppError('Auction already ended or cancelled', 400);
     }
 
-    if (auction.total_bids > 0) {
-      throw new AppError('Cannot cancel auction with existing bids. Use stop instead.', 400);
-    }
-
     const cancelledAuction = await this.auctionRepo.cancelAuction(input.auction_id);
 
     await this.db.query(
       'UPDATE product SET stock = stock + $1 WHERE product_id = $2',
       [auction.quantity, auction.product_id]
     );
+
+    if (auction.total_bids > 0) {
+      const bidsResult = await this.db.query(
+        'SELECT user_id, amount FROM auction_bid WHERE auction_id = $1',
+        [input.auction_id]
+      );
+
+      for (const bid of bidsResult.rows) {
+        await this.db.query(
+          'UPDATE users SET balance = balance + $1 WHERE user_id = $2',
+          [bid.amount, bid.user_id]
+        );
+      }
+    }
+
+    broadcastAuctionCancelled(input.auction_id, 'Auction cancelled by seller. All bids refunded.');
 
     return cancelledAuction;
   }

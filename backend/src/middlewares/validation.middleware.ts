@@ -12,7 +12,7 @@ export function validationMiddleware(): MiddlewareHandler {
     const method = c.req.method;
     const path = c.req.path;
     
-    console.log(`📨 [${requestId}] ${method} ${path} - Started`);
+    console.log(`[${requestId}] ${method} ${path} - Started`);
     
     try {
       await next();

@@ -72,20 +72,14 @@ export class NotificationController {
         return c.json(createErrorResponse('Unauthorized', c.get('requestId')), 401);
       }
 
-      const preferences = await this.notificationRepository.getUserPreferences(user.id);
-
-      if (!preferences) {
-        return c.json(createSuccessResponse({
-          chatEnabled: true,
-          auctionEnabled: true,
-          orderEnabled: true,
-        }, c.get('requestId')));
-      }
+      // Get effective preferences (combines user preferences + admin feature access)
+      const preferences = await this.notificationRepository.getEffectivePreferences(user.id);
 
       return c.json(createSuccessResponse({
         chatEnabled: preferences.chat_enabled,
         auctionEnabled: preferences.auction_enabled,
         orderEnabled: preferences.order_enabled,
+        checkoutEnabled: preferences.checkout_enabled,
       }, c.get('requestId')));
 
     } catch (error) {
@@ -135,6 +129,76 @@ export class NotificationController {
     } catch (error) {
       console.error('Get VAPID public key error:', error);
       return c.json(createErrorResponse('Failed to get VAPID public key', c.get('requestId')), 500);
+    }
+  };
+
+  // Internal endpoints for triggering notifications from PHP
+  triggerOrderNotification = async (c: any) => {
+    try {
+      const { userId, orderId, message } = await c.req.json();
+
+      if (!userId || !orderId || !message) {
+        return c.json(createErrorResponse('Missing required fields', c.get('requestId')), 400);
+      }
+
+      await this.notificationService.sendOrderNotification(userId, {
+        orderId,
+        message,
+      });
+
+      return c.json(createSuccessResponse({
+        message: 'Order notification sent',
+      }, c.get('requestId')));
+
+    } catch (error) {
+      console.error('Trigger order notification error:', error);
+      return c.json(createErrorResponse('Failed to send notification', c.get('requestId')), 500);
+    }
+  };
+
+  triggerChatNotification = async (c: any) => {
+    try {
+      const { userId, chatRoomId, content } = await c.req.json();
+
+      if (!userId || !chatRoomId || !content) {
+        return c.json(createErrorResponse('Missing required fields', c.get('requestId')), 400);
+      }
+
+      await this.notificationService.sendChatNotification(userId, {
+        chatRoomId,
+        content,
+      });
+
+      return c.json(createSuccessResponse({
+        message: 'Chat notification sent',
+      }, c.get('requestId')));
+
+    } catch (error) {
+      console.error('Trigger chat notification error:', error);
+      return c.json(createErrorResponse('Failed to send notification', c.get('requestId')), 500);
+    }
+  };
+
+  triggerAuctionNotification = async (c: any) => {
+    try {
+      const { userId, auctionId, message } = await c.req.json();
+
+      if (!userId || !auctionId || !message) {
+        return c.json(createErrorResponse('Missing required fields', c.get('requestId')), 400);
+      }
+
+      await this.notificationService.sendAuctionNotification(userId, {
+        auctionId,
+        message,
+      });
+
+      return c.json(createSuccessResponse({
+        message: 'Auction notification sent',
+      }, c.get('requestId')));
+
+    } catch (error) {
+      console.error('Trigger auction notification error:', error);
+      return c.json(createErrorResponse('Failed to send notification', c.get('requestId')), 500);
     }
   };
 }

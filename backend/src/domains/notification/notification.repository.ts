@@ -41,6 +41,58 @@ export class NotificationRepository {
     return result;
   }
 
+  async getUserFeatureAccess(userId: number) {
+    const result = await query(
+      'SELECT feature_name, is_enabled, reason FROM user_feature_access WHERE user_id = $1',
+      [userId]
+    );
+    return result;
+  }
+
+  /**
+   * Get effective notification preferences considering both user preferences and admin feature access
+   * Admin feature access has higher priority
+   */
+  async getEffectivePreferences(userId: number) {
+    // Get user preferences
+    const prefs = await this.getUserPreferences(userId);
+
+    // Get admin feature access flags
+    const featureAccess = await this.getUserFeatureAccess(userId);
+
+    // Create a map of feature access
+    const featureMap: { [key: string]: boolean } = {};
+    featureAccess.forEach((row: any) => {
+      featureMap[row.feature_name] = row.is_enabled;
+    });
+
+    // Default to user preferences
+    const effective = {
+      chat_enabled: prefs?.chat_enabled ?? true,
+      auction_enabled: prefs?.auction_enabled ?? true,
+      order_enabled: prefs?.order_enabled ?? true,
+      checkout_enabled: true // Default for checkout feature
+    };
+
+    // Admin overrides: if admin disabled a feature, override user preference
+    if (featureMap.chat_enabled !== undefined) {
+      effective.chat_enabled = featureMap.chat_enabled && effective.chat_enabled;
+    }
+    if (featureMap.auction_enabled !== undefined) {
+      effective.auction_enabled = featureMap.auction_enabled && effective.auction_enabled;
+    }
+    // checkout_enabled affects order notifications (no orders if checkout disabled)
+    if (featureMap.checkout_enabled !== undefined) {
+      effective.checkout_enabled = featureMap.checkout_enabled;
+      // If checkout is disabled by admin, disable order notifications too
+      if (!featureMap.checkout_enabled) {
+        effective.order_enabled = false;
+      }
+    }
+
+    return effective;
+  }
+
   async updatePreferences(userId: number, preferences: any) {
     const result = await queryOne(
       `UPDATE push_preferences

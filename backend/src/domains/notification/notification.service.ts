@@ -55,10 +55,11 @@ export class NotificationService {
 
   async sendChatNotification(userId: number, message: any) {
     try {
-      const preferences = await this.notificationRepository.getUserPreferences(userId);
+      // Check both user preferences AND admin feature access
+      const preferences = await this.notificationRepository.getEffectivePreferences(userId);
 
-      if (preferences && !preferences.chat_enabled) {
-        console.log(`Chat notifications disabled for user ${userId}`);
+      if (!preferences.chat_enabled) {
+        console.log(`Chat notifications disabled for user ${userId} (user preference or admin restriction)`);
         return;
       }
 
@@ -78,10 +79,11 @@ export class NotificationService {
 
   async sendAuctionNotification(userId: number, auctionData: any) {
     try {
-      const preferences = await this.notificationRepository.getUserPreferences(userId);
+      // Check both user preferences AND admin feature access
+      const preferences = await this.notificationRepository.getEffectivePreferences(userId);
 
-      if (preferences && !preferences.auction_enabled) {
-        console.log(`Auction notifications disabled for user ${userId}`);
+      if (!preferences.auction_enabled) {
+        console.log(`Auction notifications disabled for user ${userId} (user preference or admin restriction)`);
         return;
       }
 
@@ -101,10 +103,11 @@ export class NotificationService {
 
   async sendOrderNotification(userId: number, orderData: any) {
     try {
-      const preferences = await this.notificationRepository.getUserPreferences(userId);
+      // Check both user preferences AND admin feature access
+      const preferences = await this.notificationRepository.getEffectivePreferences(userId);
 
-      if (preferences && !preferences.order_enabled) {
-        console.log(`Order notifications disabled for user ${userId}`);
+      if (!preferences.order_enabled) {
+        console.log(`Order notifications disabled for user ${userId} (user preference or admin restriction)`);
         return;
       }
 
