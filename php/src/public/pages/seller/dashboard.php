@@ -13,8 +13,21 @@ try {
   $stmt = $pdo->prepare("SELECT store.*, users.email as user_email, users.address AS user_address FROM store JOIN users ON store.user_id = users.user_id WHERE store.user_id = ? AND store.is_deleted = FALSE LIMIT 1");
   $stmt->execute([$user_id]);
   $store = $stmt->fetch(PDO::FETCH_ASSOC);
+  
+  $prefStmt = $pdo->prepare('SELECT chat_enabled, auction_enabled, order_enabled FROM push_preferences WHERE user_id = ?');
+  $prefStmt->execute([$user_id]);
+  $preferences = $prefStmt->fetch(PDO::FETCH_ASSOC) ?: [
+    'chat_enabled' => true,
+    'auction_enabled' => true,
+    'order_enabled' => true
+  ];
 } catch (Throwable $e) {
   $store = null;
+  $preferences = [
+    'chat_enabled' => true,
+    'auction_enabled' => true,
+    'order_enabled' => true
+  ];
 }
 ?>
 
@@ -49,7 +62,7 @@ try {
       </div>
 
       <div class="store-actions">
-        <button class="btn-edit" id="ubah-profil">Ubah</button>
+        <button class="btn-edit" id="ubah-profil">Pengaturan</button>
       </div>
     </div>
 
@@ -90,6 +103,40 @@ try {
             <div class="form-group">
               <label for="address">Alamat Lengkap</label>
               <textarea id="address" name="address" rows="3"><?= htmlspecialchars($store['user_address']) ?></textarea>
+            </div>
+
+            <div class="form-group">
+              <h4 style="margin: 20px 0 10px 0; font-size: 16px; color: #333;">Pengaturan Notifikasi</h4>
+              <p style="margin: 0 0 15px 0; font-size: 13px; color: #666;">Atur preferensi notifikasi untuk berbagai aktivitas</p>
+              
+              <div class="notif-preferences">
+                <label class="notif-switch">
+                  <input type="checkbox" name="chat_enabled" value="1" <?= $preferences['chat_enabled'] ? 'checked' : '' ?>>
+                  <span class="notif-slider"></span>
+                  <span class="notif-label">
+                    <strong>Notifikasi Chat</strong>
+                    <small>Terima notifikasi untuk pesan chat baru</small>
+                  </span>
+                </label>
+
+                <label class="notif-switch">
+                  <input type="checkbox" name="auction_enabled" value="1" <?= $preferences['auction_enabled'] ? 'checked' : '' ?>>
+                  <span class="notif-slider"></span>
+                  <span class="notif-label">
+                    <strong>Notifikasi Auction</strong>
+                    <small>Terima notifikasi untuk update lelang</small>
+                  </span>
+                </label>
+
+                <label class="notif-switch">
+                  <input type="checkbox" name="order_enabled" value="1" <?= $preferences['order_enabled'] ? 'checked' : '' ?>>
+                  <span class="notif-slider"></span>
+                  <span class="notif-label">
+                    <strong>Notifikasi Pesanan</strong>
+                    <small>Terima notifikasi untuk pesanan masuk</small>
+                  </span>
+                </label>
+              </div>
             </div>
 
             <div class="edit-actions">

@@ -216,6 +216,7 @@ document.addEventListener("DOMContentLoaded", () => {
             products.forEach(p => {
               const stockStatus = p.stock > 10 ? 'Tersedia' : (p.stock > 0 ? 'Menipis' : 'Habis');
               const statusClass = stockStatus.toLowerCase();
+              const isInAuction = p.is_in_auction === true || p.is_in_auction === 1 || p.is_in_auction === '1';
               
                 tableHTML += `
                 <tr>
@@ -238,11 +239,18 @@ document.addEventListener("DOMContentLoaded", () => {
                   <span class="status-badge status-${statusClass}">
                     ${stockStatus}
                   </span>
+                  ${isInAuction ? '<span class="status-badge status-auction">DALAM LELANG</span>' : ''}
                   </td>
                   <td class="action-buttons">
                   <button class="btn-reviews" onclick="window.location.href='/pages/seller/product-reviews.php?product_id=${p.product_id}'">Reviews</button>
-                  <button class="btn-edit" onclick="editProduct(${p.product_id})">Ubah</button>
-                  <button class="btn-delete" onclick="deleteProduct(${p.product_id})">Hapus</button>
+                  ${isInAuction ? 
+                    `<button class="btn-edit" disabled title="Tidak dapat diubah saat dalam lelang">Ubah</button>
+                     <button class="btn-delete" disabled title="Tidak dapat dihapus saat dalam lelang">Hapus</button>
+                     ` :
+                    `<button class="btn-edit" onclick="editProduct(${p.product_id})">Ubah</button>
+                     <button class="btn-delete" onclick="deleteProduct(${p.product_id})">Hapus</button>
+                     <button class="btn-auction" onclick="createAuction(${p.product_id})">Jadikan Lelang</button>`
+                  }
                   </td>
                 </tr>
                 `;

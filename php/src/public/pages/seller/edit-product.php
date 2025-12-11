@@ -14,6 +14,19 @@ if (!$product_id) {
 
 $pdo = Database::pdo();
 
+$auctionCheck = $pdo->prepare("
+    SELECT auction_id FROM auctions 
+    WHERE product_id = ? AND end_time > NOW()
+");
+$auctionCheck->execute([$product_id]);
+$isInAuction = (bool) $auctionCheck->fetchColumn();
+
+if ($isInAuction) {
+    http_response_code(403);
+    echo "Tidak dapat mengedit produk yang sedang dalam lelang.";
+    exit;
+}
+
 $product = $pdo->prepare("
     SELECT p.product_id, p.store_id, p.product_name, p.description, p.price, p.stock, p.main_image_path, s.store_name, ci.category_id
     FROM product p

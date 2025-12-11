@@ -114,6 +114,7 @@ $total_pages = max(1, (int) ceil($total / $per_page));
   </div>
 
   <script src="/js/seller/product-management.js"></script>
+  <script src="/js/seller/product-management-auction.js"></script>
   <script src="../../js/components/navbar.js"></script>
   <div class="modal" id="pm-delete-modal">
     <div class="modal-content">

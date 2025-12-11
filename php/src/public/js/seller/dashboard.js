@@ -87,6 +87,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const formData = new FormData(this);
     formData.append("action", "updateStore");
+    
+    const chatEnabled = this.querySelector('input[name="chat_enabled"]');
+    const auctionEnabled = this.querySelector('input[name="auction_enabled"]');
+    const orderEnabled = this.querySelector('input[name="order_enabled"]');
+    
+    if (chatEnabled) formData.set("chat_enabled", chatEnabled.checked ? "1" : "0");
+    if (auctionEnabled) formData.set("auction_enabled", auctionEnabled.checked ? "1" : "0");
+    if (orderEnabled) formData.set("order_enabled", orderEnabled.checked ? "1" : "0");
 
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/store.php", true);

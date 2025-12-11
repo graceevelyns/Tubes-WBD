@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useChat } from '@/contexts/ChatContext';
 import { formatRelativeTime, formatTime } from '@/utils/format';
@@ -7,7 +8,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { nodeApi } from '@/services/nodeApi';
 import { usePushNotification } from '@/hooks/usePushNotification';
 import { phpApi } from '@/services/phpApi';
-import { notificationService, NotificationPreferences } from '@/services/notificationService';
+import { notificationService } from '@/services/notificationService';
 import type { ChatRoom, ChatMessage } from '@/types/chat';
 import DOMPurify from 'dompurify';
 
@@ -264,28 +265,32 @@ const ChatPage = () => {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showProductSelector, setShowProductSelector] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
-  const [chatEnabled, setChatEnabled] = useState(true);
+
+  const [isChatFeatureEnabled, setIsChatFeatureEnabled] = useState(true);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Check chat feature access
+  // Check admin feature flags (not related to user notification preferences)
   useEffect(() => {
-    const checkChatAccess = async () => {
+    const checkFeatureFlags = async () => {
       try {
-        const prefs = await notificationService.getPreferences();
-        setChatEnabled(prefs.chatEnabled);
+        console.log('[ChatPage] Fetching feature flags for user:', user?.id);
+        const features = await notificationService.getFeatureAccess();
+        console.log('[ChatPage] Feature flags received:', features);
+        console.log('[ChatPage] Chat feature enabled:', features.chatEnabled);
+        setIsChatFeatureEnabled(features.chatEnabled);
       } catch (error) {
         // eslint-disable-next-line no-console
-        console.error('Failed to check chat access:', error);
+        console.error('[ChatPage] Failed to check feature flags:', error);
         // Default to enabled on error
-        setChatEnabled(true);
+        setIsChatFeatureEnabled(true);
       }
     };
     if (user) {
-      checkChatAccess();
+      checkFeatureFlags();
     }
   }, [user]);
 
@@ -462,8 +467,8 @@ const ChatPage = () => {
 
   const handleSendMessage = async () => {
     if (!activeRoom) return;
-    
-    if (!chatEnabled) {
+
+    if (!isChatFeatureEnabled) {
       alert('Fitur chat telah dinonaktifkan oleh admin');
       return;
     }
@@ -605,50 +610,96 @@ const ChatPage = () => {
         {activeRoom ? (
           <>
             {/* Chat Header */}
-            <div className="h-[60px] px-4 border-b border-gray-200 flex items-center bg-white z-10">
-              <button
-                onClick={() => setShowMobileChat(false)}
-                className="mr-3 md:hidden p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-full"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-              </button>
-              
-              <div className="w-9 h-9 rounded-full bg-gray-200 mr-3" />
-              <div>
-                <div className="font-bold text-gray-800 text-sm">
-                  {user?.role === 'buyer' ? activeRoom.sellerName : activeRoom.buyerName}
-                </div>
-                {typingUsers[activeRoom.id] && (
-                  <div className="text-[11px] text-green-500 italic animate-pulse">
-                    sedang mengetik...
+            <div className="h-[60px] px-4 border-b border-gray-200 flex items-center justify-between bg-white z-10">
+              <div className="flex items-center flex-1">
+                <button
+                  onClick={() => setShowMobileChat(false)}
+                  className="mr-3 md:hidden p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-full"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                  </svg>
+                </button>
+
+                <div className="w-9 h-9 rounded-full bg-gray-200 mr-3" />
+                <div>
+                  <div className="font-bold text-gray-800 text-sm">
+                    {user?.role === 'buyer' ? activeRoom.sellerName : activeRoom.buyerName}
                   </div>
-                )}
+                  {typingUsers[activeRoom.id] && isChatFeatureEnabled && (
+                    <div className="text-[11px] text-green-500 italic animate-pulse">
+                      sedang mengetik...
+                    </div>
+                  )}
+                </div>
               </div>
+
+              {/* Chat Status Indicator */}
+              {!isChatFeatureEnabled && (
+                <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-full px-3 py-1">
+                  <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                  <span className="text-xs font-medium text-red-700">Chat Dinonaktifkan</span>
+                </div>
+              )}
             </div>
 
             {/* Chat Messages Area */}
             <div
               ref={chatContainerRef}
               onScroll={handleScroll}
-              className="flex-1 overflow-y-auto p-4 flex flex-col bg-gray-50/50"
+              className="flex-1 overflow-y-auto p-4 flex flex-col bg-gray-50/50 relative"
             >
               {isHistoryLoading && (
                 <div className="text-center py-2 text-xs text-gray-400">
                   Memuat pesan...
                 </div>
               )}
-              
+
               {/* Messages Mapping */}
               {currentMessages.map((msg, index) => (
                 <MessageBubble
                   key={msg.id || index}
                   msg={msg}
-                  isMe={String(msg.senderId) === String(user?.id)} 
+                  isMe={String(msg.senderId) === String(user?.id)}
                 />
               ))}
               <div ref={messagesEndRef} />
+
+              {/* Chat Disabled Overlay */}
+              {!isChatFeatureEnabled && (
+                <div className="absolute inset-0 bg-white/95 backdrop-blur-sm flex items-center justify-center z-10">
+                  <div className="max-w-md mx-auto text-center p-6">
+                    <div className="mb-4">
+                      <svg
+                        className="w-16 h-16 mx-auto text-red-400"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
+                        />
+                      </svg>
+                    </div>
+                    <h3 className="text-xl font-bold text-gray-800 mb-2">
+                      Fitur Chat Dinonaktifkan
+                    </h3>
+                    <p className="text-gray-600 mb-4">
+                      Fitur chat telah dinonaktifkan oleh administrator. Anda tidak dapat mengirim atau menerima pesan saat ini.
+                    </p>
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                      <p className="text-red-700 text-sm">
+                        Silakan hubungi administrator untuk informasi lebih lanjut.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Input Area */}
@@ -691,10 +742,10 @@ const ChatPage = () => {
                 </div>
               )}
 
-              {!chatEnabled && (
+              {!isChatFeatureEnabled && (
                 <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3">
                   <p className="text-red-700 text-sm font-medium">
-                    ⚠️ Fitur chat telah dinonaktifkan oleh admin. Anda tidak dapat mengirim pesan.
+                    Fitur chat telah dinonaktifkan oleh admin. Anda tidak dapat mengirim pesan.
                   </p>
                 </div>
               )}
@@ -708,13 +759,13 @@ const ChatPage = () => {
                     accept="image/*"
                     onChange={handleImageSelect}
                     className="hidden"
-                    disabled={!chatEnabled}
+                    disabled={!isChatFeatureEnabled}
                   />
                   <button
                     onClick={() => fileInputRef.current?.click()}
                     className="p-2 hover:bg-gray-200 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Upload Image"
-                    disabled={!chatEnabled}
+                    disabled={!isChatFeatureEnabled}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -724,7 +775,7 @@ const ChatPage = () => {
                     onClick={() => setShowProductSelector(true)}
                     className="p-2 hover:bg-gray-200 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Share Product"
-                    disabled={!chatEnabled}
+                    disabled={!isChatFeatureEnabled}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
@@ -741,16 +792,16 @@ const ChatPage = () => {
                       handleSendMessage();
                     }
                   }}
-                  placeholder={chatEnabled ? "Ketik pesan..." : "Chat dinonaktifkan"}
+                  placeholder={isChatFeatureEnabled ? "Ketik pesan..." : "Chat dinonaktifkan"}
                   className="flex-1 bg-transparent border-none focus:ring-0 text-sm px-3 py-2 max-h-[100px] resize-none overflow-y-auto disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={!chatEnabled}
+                  disabled={!isChatFeatureEnabled}
                 />
                 <button
                   onClick={handleSendMessage}
-                  disabled={!chatEnabled || (!inputText.trim() && !selectedImage && !selectedProduct)}
+                  disabled={!isChatFeatureEnabled || (!inputText.trim() && !selectedImage && !selectedProduct)}
                   className={`
                     px-4 py-2 rounded-full text-sm font-semibold transition-colors
-                    ${(chatEnabled && (inputText.trim() || selectedImage || selectedProduct))
+                    ${(isChatFeatureEnabled && (inputText.trim() || selectedImage || selectedProduct))
                         ? 'bg-green-500 text-white hover:bg-green-600 shadow-sm'
                         : 'bg-gray-200 text-gray-400 cursor-default'}
                   `}

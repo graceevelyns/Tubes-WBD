@@ -105,6 +105,22 @@ if ($action === 'updateStore' && $method === 'POST') {
             $updateStore->execute([$store_name, $store_description, $user_id]);
         }
 
+        $chat_enabled = isset($_POST['chat_enabled']) && $_POST['chat_enabled'] === '1' ? 1 : 0;
+        $auction_enabled = isset($_POST['auction_enabled']) && $_POST['auction_enabled'] === '1' ? 1 : 0;
+        $order_enabled = isset($_POST['order_enabled']) && $_POST['order_enabled'] === '1' ? 1 : 0;
+
+        $checkPrefStmt = $pdo->prepare('SELECT user_id FROM push_preferences WHERE user_id = ?');
+        $checkPrefStmt->execute([$user_id]);
+        $prefExists = $checkPrefStmt->fetch();
+
+        if ($prefExists) {
+            $updatePrefStmt = $pdo->prepare('UPDATE push_preferences SET chat_enabled = ?, auction_enabled = ?, order_enabled = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?');
+            $updatePrefStmt->execute([$chat_enabled, $auction_enabled, $order_enabled, $user_id]);
+        } else {
+            $insertPrefStmt = $pdo->prepare('INSERT INTO push_preferences (user_id, chat_enabled, auction_enabled, order_enabled) VALUES (?, ?, ?, ?)');
+            $insertPrefStmt->execute([$user_id, $chat_enabled, $auction_enabled, $order_enabled]);
+        }
+
         return Response::json([
             'success' => true,
             'message' => 'Informasi toko berhasil diperbarui',
@@ -195,10 +211,16 @@ if ($action === 'getSellerProducts' && $method === 'GET') {
                 p.price,
                 p.stock,
                 p.main_image_path,
-                c.name as category_name
+                c.name as category_name,
+                CASE 
+                    WHEN a.auction_id IS NOT NULL AND a.end_time > NOW() THEN TRUE
+                    ELSE FALSE
+                END as is_in_auction,
+                a.auction_id
             FROM product p
             LEFT JOIN category_item ca ON p.product_id = ca.product_id
             LEFT JOIN category c ON ca.category_id = c.category_id
+            LEFT JOIN auctions a ON p.product_id = a.product_id AND a.end_time > NOW()
             WHERE $whereClause AND p.is_deleted = FALSE
             ORDER BY $orderBy
             LIMIT ? OFFSET ?
@@ -239,6 +261,17 @@ if ($action === 'deleteProduct' && $method === 'DELETE') {
         }
         
         $pdo = Database::pdo();
+        
+        // Check if product is in active auction
+        $auctionCheckStmt = $pdo->prepare("
+            SELECT auction_id FROM auctions 
+            WHERE product_id = ? AND end_time > NOW()
+        ");
+        $auctionCheckStmt->execute([$product_id]);
+        
+        if ($auctionCheckStmt->fetchColumn()) {
+            return Response::json(['error' => 'Tidak dapat menghapus produk yang sedang dalam lelang'], 403);
+        }
         
         $checkStmt = $pdo->prepare("
             SELECT p.product_id 

@@ -1,4 +1,6 @@
+
 import { nodeApiClient } from './apiClient';
+
 export interface SubscriptionKeys {
   p256dh: string;
   auth: string;
@@ -18,6 +20,12 @@ export interface NotificationPreferences {
   chatEnabled: boolean;
   orderEnabled: boolean;
   checkoutEnabled?: boolean;
+}
+
+export interface FeatureAccess {
+  chatEnabled: boolean;
+  auctionEnabled: boolean;
+  checkoutEnabled: boolean;
 }
 
 export interface UpdatePreferencesRequest {
@@ -82,6 +90,12 @@ export class NotificationService {
       preferences
     );
     return response.data.data.preferences;
+  }
+  async getFeatureAccess(): Promise<FeatureAccess> {
+    const response = await nodeApiClient.get<ApiResponse<FeatureAccess>>(
+      '/notifications/feature-access'
+    );
+    return response.data.data;
   }
 
   static isSupported(): boolean {
