@@ -15,14 +15,14 @@ export const Navbar: React.FC = () => {
 
   const handleLogout = async () => {
     try {
-      await fetch('http://localhost:8080/api/auth.php?action=logout', {
+      await fetch('http://localhost/api/auth.php?action=logout', {
         method: 'POST',
         credentials: 'include',
       });
 
       await logout();
 
-      window.location.href = 'http://localhost:8080/pages/auth/login.php';
+      window.location.href = 'http://localhost/pages/auth/login.php';
     } catch (error) {
       console.error('Logout error:', error);
     }
@@ -32,11 +32,11 @@ export const Navbar: React.FC = () => {
     <>
       <nav className="fixed top-0 left-0 w-full z-[1000] flex justify-between items-center flex-nowrap px-6 py-3 bg-white border-b-2 border-[#c7e3c7] shadow-[0_2px_4px_rgba(0,0,0,0.1)] box-border">
         <a
-          href={isBuyer ? "http://localhost:8080/pages/buyer/dashboard.php" : "http://localhost:8080/pages/seller/dashboard.php"}
+          href={isBuyer ? "http://localhost/pages/buyer/dashboard.php" : "http://localhost/pages/seller/dashboard.php"}
           className="text-[#57a663] text-[28px] font-extrabold no-underline"
         >
           <img
-            src="http://localhost:8080/assets/logo.svg"
+            src="http://localhost/assets/logo.svg"
             alt="nimonspedia logo"
             className="h-16 block"
           />
@@ -59,12 +59,12 @@ export const Navbar: React.FC = () => {
               </Link>
 
               <a
-                href="http://localhost:8080/pages/buyer/cart.php"
+                href="http://localhost/pages/buyer/cart.php"
                 className="hidden md:inline-flex items-center relative no-underline"
                 aria-label="cart"
               >
                 <img
-                  src="http://localhost:8080/assets/cart.svg"
+                  src="http://localhost/assets/cart.svg"
                   alt="cart icon"
                   className="h-6 block"
                 />
@@ -73,7 +73,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 className="bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap font-bold text-[14px] hover:bg-[#eafaea]"
-                onClick={() => window.location.href = 'http://localhost:8080/pages/buyer/dashboard.php'}
+                onClick={() => window.location.href = 'http://localhost/pages/buyer/dashboard.php'}
               >
                 Balance: Rp <span>{user.balance.toLocaleString('id-ID')}</span>
               </button>
@@ -96,14 +96,14 @@ export const Navbar: React.FC = () => {
                   >
                     <a
                       role="menuitem"
-                      href="http://localhost:8080/pages/buyer/profile.php"
+                      href="http://localhost/pages/buyer/profile.php"
                       className="block px-3 py-2.5 no-underline text-[#57a663] font-semibold text-[14px] hover:bg-[#eafaea]"
                     >
                       Profile
                     </a>
                     <a
                       role="menuitem"
-                      href="http://localhost:8080/pages/buyer/orderhistory.php"
+                      href="http://localhost/pages/buyer/orderhistory.php"
                       className="block px-3 py-2.5 no-underline text-[#57a663] font-semibold text-[14px] hover:bg-[#eafaea]"
                     >
                       Order History
@@ -124,19 +124,19 @@ export const Navbar: React.FC = () => {
           {isSeller && (
             <>
               <a
-                href="http://localhost:8080/pages/seller/dashboard.php"
+                href="http://localhost/pages/seller/dashboard.php"
                 className="hidden md:inline-flex items-center bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] no-underline hover:bg-[#eafaea] font-bold text-[14px]"
               >
                 Dashboard
               </a>
               <a
-                href="http://localhost:8080/pages/seller/product-management.php"
+                href="http://localhost/pages/seller/product-management.php"
                 className="hidden md:inline-flex items-center bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] no-underline hover:bg-[#eafaea] font-bold text-[14px]"
               >
                 Produk
               </a>
               <a
-                href="http://localhost:8080/pages/seller/order-management.php"
+                href="http://localhost/pages/seller/order-management.php"
                 className="hidden md:inline-flex items-center bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] no-underline hover:bg-[#eafaea] font-bold text-[14px]"
               >
                 Orders
@@ -177,11 +177,11 @@ export const Navbar: React.FC = () => {
         {isBuyer && (
           <>
             <a
-              href="http://localhost:8080/pages/buyer/dashboard.php"
+              href="http://localhost/pages/buyer/dashboard.php"
               className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea]"
             >
               <img
-                src="http://localhost:8080/assets/home.svg"
+                src="http://localhost/assets/home.svg"
                 alt="home"
                 className="h-6 w-6 mb-1"
               />
@@ -193,7 +193,7 @@ export const Navbar: React.FC = () => {
               className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea]"
             >
               <img
-                src="http://localhost:8080/assets/cart.svg"
+                src="http://localhost/assets/cart.svg"
                 alt="auction"
                 className="h-6 w-6 mb-1"
               />
@@ -201,11 +201,11 @@ export const Navbar: React.FC = () => {
             </Link>
 
             <a
-              href="http://localhost:8080/pages/buyer/cart.php"
+              href="http://localhost/pages/buyer/cart.php"
               className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea] relative"
             >
               <img
-                src="http://localhost:8080/assets/cart.svg"
+                src="http://localhost/assets/cart.svg"
                 alt="cart"
                 className="h-6 w-6 mb-1"
               />
@@ -218,7 +218,7 @@ export const Navbar: React.FC = () => {
                 className="flex flex-col items-center justify-center bg-transparent border-none text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea] cursor-pointer"
               >
                 <img
-                  src="http://localhost:8080/assets/profilesvg.svg"
+                  src="http://localhost/assets/profilesvg.svg"
                   alt="profile"
                   className="h-6 w-6 mb-1"
                 />
@@ -227,13 +227,13 @@ export const Navbar: React.FC = () => {
               {showMobileMenu && (
                 <div className="absolute bottom-[calc(100%+6px)] right-1/2 translate-x-1/2 min-w-[180px] bg-white border-[1.5px] border-[#57a663] rounded-lg shadow-lg">
                   <a
-                    href="http://localhost:8080/pages/buyer/profile.php"
+                    href="http://localhost/pages/buyer/profile.php"
                     className="block px-3 py-2.5 no-underline text-[#57a663] font-semibold text-sm hover:bg-[#eafaea]"
                   >
                     Profile
                   </a>
                   <a
-                    href="http://localhost:8080/pages/buyer/orderhistory.php"
+                    href="http://localhost/pages/buyer/orderhistory.php"
                     className="block px-3 py-2.5 no-underline text-[#57a663] font-semibold text-sm hover:bg-[#eafaea]"
                   >
                     Order History
@@ -253,11 +253,11 @@ export const Navbar: React.FC = () => {
         {isSeller && (
           <>
             <a
-              href="http://localhost:8080/pages/seller/dashboard.php"
+              href="http://localhost/pages/seller/dashboard.php"
               className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea]"
             >
               <img
-                src="http://localhost:8080/assets/home.svg"
+                src="http://localhost/assets/home.svg"
                 alt="dashboard"
                 className="h-6 w-6 mb-1"
               />
@@ -265,11 +265,11 @@ export const Navbar: React.FC = () => {
             </a>
 
             <a
-              href="http://localhost:8080/pages/seller/product-management.php"
+              href="http://localhost/pages/seller/product-management.php"
               className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea]"
             >
               <img
-                src="http://localhost:8080/assets/products.svg"
+                src="http://localhost/assets/products.svg"
                 alt="products"
                 className="h-6 w-6 mb-1"
               />
@@ -277,11 +277,11 @@ export const Navbar: React.FC = () => {
             </a>
 
             <a
-              href="http://localhost:8080/pages/seller/order-management.php"
+              href="http://localhost/pages/seller/order-management.php"
               className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea]"
             >
               <img
-                src="http://localhost:8080/assets/delivery.svg"
+                src="http://localhost/assets/delivery.svg"
                 alt="orders"
                 className="h-6 w-6 mb-1"
               />
@@ -293,7 +293,7 @@ export const Navbar: React.FC = () => {
               className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea]"
             >
               <img
-                src="http://localhost:8080/assets/cart.svg"
+                src="http://localhost/assets/cart.svg"
                 alt="auction"
                 className="h-6 w-6 mb-1"
               />
@@ -306,7 +306,7 @@ export const Navbar: React.FC = () => {
                 className="flex flex-col items-center justify-center bg-transparent border-none text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea] cursor-pointer"
               >
                 <img
-                  src="http://localhost:8080/assets/profilesvg.svg"
+                  src="http://localhost/assets/profilesvg.svg"
                   alt="menu"
                   className="h-6 w-6 mb-1"
                 />

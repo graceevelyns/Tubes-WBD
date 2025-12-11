@@ -162,7 +162,7 @@ services:
     container_name: nimonspedia_nginx
     restart: always
     ports:
-      - "8080:80"
+      - "80:80"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
       - ./php/src/public:/var/www/html/public:ro

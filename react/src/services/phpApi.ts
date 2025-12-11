@@ -7,7 +7,7 @@ import axios from 'axios'
 export class PhpApiService {
   async getPhpSession(): Promise<{ authenticated: boolean; user?: PhpUser }> {
     try {
-      const response = await axios.get('http://localhost:8080/api/auth.php?action=session', {
+      const response = await axios.get('http://localhost/api/auth.php?action=session', {
         withCredentials: true,
         headers: {
           'Accept': 'application/json',
@@ -68,7 +68,7 @@ export class PhpApiService {
   }
 
   async getProductsByStore(storeId: number, search?: string, page = 1, limit = 100) {
-    const response = await axios.get(`http://localhost:8080/api/products.php`, {
+    const response = await axios.get(`http://localhost/api/products.php`, {
       params: {
         action: 'getProductsByStore',
         store_id: storeId,

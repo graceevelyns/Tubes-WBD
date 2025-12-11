@@ -247,7 +247,7 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
                                 </svg>
                                 Tambah ke Keranjang
                             </button>
-                            <a href="http://localhost:5173/chat?store_id=<?= (int) $product['store']['id'] ?>&product_id=<?= (int) $product['id'] ?>"
+                            <a href="/new/chat?store_id=<?= (int) $product['store']['id'] ?>&product_id=<?= (int) $product['id'] ?>"
                                 class="detailproduk-chat-btn detailproduk-secondary-btn"
                                 title="Chat dengan penjual tentang produk ini">
                                 <svg class="detailproduk-btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">

@@ -100,7 +100,7 @@ export const phpApiClient = new ApiClient({
 })
 
 export const nodeApiClient = new ApiClient({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost/api/v1',
   withCredentials: true 
 })
 

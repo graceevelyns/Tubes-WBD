@@ -241,7 +241,7 @@ export const CreateAuctionPage: React.FC = () => {
                     <div className="aspect-square bg-gray-100 rounded-lg mb-3 overflow-hidden">
                       {product.main_image_path ? (
                         <img
-                          src={`http://localhost:8080${product.main_image_path}`}
+                          src={`http://localhost${product.main_image_path}`}
                           alt={product.product_name}
                           className="w-full h-full object-cover"
                         />
@@ -291,7 +291,7 @@ export const CreateAuctionPage: React.FC = () => {
                     <div className="aspect-square bg-gray-100 rounded-lg mb-4 overflow-hidden">
                       {selectedProduct.main_image_path ? (
                         <img
-                          src={`http://localhost:8080${selectedProduct.main_image_path}`}
+                          src={`http://localhost${selectedProduct.main_image_path}`}
                           alt={selectedProduct.product_name}
                           className="w-full h-full object-cover"
                         />

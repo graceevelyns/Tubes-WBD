@@ -4,7 +4,7 @@ import { resolve } from 'path'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  base: "/",
+  base: "/new/",
   plugins: [react()],
   resolve: {
     alias: {
@@ -28,7 +28,7 @@ export default defineConfig({
     },
     hmr: {
       host: 'localhost',
-      clientPort: 5173
+      clientPort: 80
     },
     cors: true,
     proxy: {

@@ -7,13 +7,16 @@ $request_uri = trim($request_uri, '/');
 if (strpos($request_uri, 'api/') === 0) {
     header('Content-Type: application/json');
     $route = substr($request_uri, 4);
-    
+
     $route_parts = explode('/', $route);
     $api_file = array_shift($route_parts);
+
+    // Remove .php extension if present, then sanitize
+    $api_file = preg_replace('/\.php$/', '', $api_file);
     $api_file = preg_replace('/[^a-z0-9_-]/', '', $api_file);
-    
+
     $api_path = __DIR__ . '/api/' . $api_file . '.php';
-    
+
     if (file_exists($api_path)) {
         require_once $api_path;
     } else {
@@ -30,7 +33,11 @@ if (strpos($request_uri, 'pages/') === 0) {
     if (file_exists($page_path) && is_file($page_path)) {
         $extension = pathinfo($page_path, PATHINFO_EXTENSION);
         if ($extension === 'php') {
+            // Change to the page's directory so relative includes work correctly
+            $original_dir = getcwd();
+            chdir(dirname($page_path));
             require $page_path;
+            chdir($original_dir);
         } else {
             header('Content-Type: text/html; charset=UTF-8');
             readfile($page_path);

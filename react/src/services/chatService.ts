@@ -26,8 +26,8 @@ export class ChatWebSocketService {
         const token = localStorage.getItem('php_user_token') || localStorage.getItem('admin_token')
         
         const wsUrl = token 
-          ? `ws://localhost:8080/ws/chat?token=${encodeURIComponent(token)}`
-          : 'ws://localhost:8080/ws/chat'
+          ? `ws://localhost/ws/chat?token=${encodeURIComponent(token)}`
+          : 'ws://localhost/ws/chat'
         
         // eslint-disable-next-line no-console
         console.log('[ChatWS v4] Connecting with token:', !!token)

@@ -307,7 +307,7 @@ export const AuctionListPage: React.FC = () => {
                   <div className="relative h-48 bg-gray-200">
                     {auction.main_image_path ? (
                       <img
-                        src={`http://localhost:8080${auction.main_image_path}`}
+                        src={`http://localhost${auction.main_image_path}`}
                         alt={auction.product_name}
                         className="w-full h-full object-cover"
                         onError={(e) => {

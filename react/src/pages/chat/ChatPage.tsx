@@ -125,7 +125,7 @@ const ProductSelectorModal = ({
                 >
                   {product.main_image_path && (
                     <img
-                      src={`http://localhost:8080${product.main_image_path}`}
+                      src={`http://localhost${product.main_image_path}`}
                       alt={product.product_name}
                       className="w-full h-32 object-cover rounded-md mb-2"
                     />
@@ -171,7 +171,7 @@ const MessageBubble = ({ msg, isMe }: { msg: ChatMessage; isMe: boolean }) => {
           <div className="border rounded-lg p-3 bg-white max-w-[280px]">
             {productData.image_path && (
               <img
-                src={`http://localhost:8080${productData.image_path}`}
+                src={`http://localhost${productData.image_path}`}
                 alt={productData.product_name}
                 className="w-full h-32 object-cover rounded-md mb-2"
               />
@@ -183,7 +183,7 @@ const MessageBubble = ({ msg, isMe }: { msg: ChatMessage; isMe: boolean }) => {
               Rp {productData.price?.toLocaleString('id-ID')}
             </div>
             <button
-              onClick={() => window.open(`http://localhost:8080/pages/buyer/detailproduk.php?id=${productData.product_id}`, '_blank')}
+              onClick={() => window.open(`http://localhost/pages/buyer/detailproduk.php?id=${productData.product_id}`, '_blank')}
               className="w-full bg-green-500 hover:bg-green-600 text-white text-sm font-medium py-2 px-3 rounded-md transition-colors"
             >
               Lihat Produk
@@ -632,7 +632,7 @@ const ChatPage = () => {
                   <div className="flex items-center gap-2">
                     {(selectedProduct.main_image_path || selectedProduct.image_path) && (
                       <img
-                        src={`http://localhost:8080${selectedProduct.main_image_path || selectedProduct.image_path}`}
+                        src={`http://localhost${selectedProduct.main_image_path || selectedProduct.image_path}`}
                         alt={selectedProduct.product_name}
                         className="h-12 w-12 object-cover rounded"
                       />

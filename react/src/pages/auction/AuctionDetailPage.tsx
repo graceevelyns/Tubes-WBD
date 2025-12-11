@@ -137,7 +137,7 @@ export const AuctionDetailPage: React.FC = () => {
             if ('Notification' in window) {
               new Notification('Anda Telah Tertandingi!', {
                 body: `Penawaran Anda di lelang "${prev.auction.product_name}" telah dikalahkan dengan bid Rp ${data.data.bid_amount.toLocaleString('id-ID')}`,
-                icon: prev.auction.main_image_path ? `http://localhost:8080${prev.auction.main_image_path}` : undefined,
+                icon: prev.auction.main_image_path ? `http://localhost${prev.auction.main_image_path}` : undefined,
                 tag: `outbid-${auctionId}`,
               });
             }
@@ -196,7 +196,7 @@ export const AuctionDetailPage: React.FC = () => {
             
             new Notification('Selamat! Anda Memenangkan Lelang!', {
               body: `Anda memenangkan lelang "${productName}" dengan harga final Rp ${data.final_price.toLocaleString('id-ID')}. Order telah dibuat secara otomatis.`,
-              icon: mainImage ? `http://localhost:8080${mainImage}` : undefined,
+              icon: mainImage ? `http://localhost${mainImage}` : undefined,
               tag: `winner-${auctionId}`,
               requireInteraction: true,
             });
@@ -248,7 +248,7 @@ export const AuctionDetailPage: React.FC = () => {
           if ('Notification' in window) {
             new Notification('Lelang Akan Berakhir!', {
               body: `Lelang "${auction.product_name}" akan berakhir dalam 30 detik. Anda sedang memimpin!`,
-              icon: auction.main_image_path ? `http://localhost:8080${auction.main_image_path}` : undefined,
+              icon: auction.main_image_path ? `http://localhost${auction.main_image_path}` : undefined,
               tag: `ending-30s-${auctionId}`,
             });
           }
@@ -259,7 +259,7 @@ export const AuctionDetailPage: React.FC = () => {
           if ('Notification' in window) {
             new Notification('Lelang Hampir Selesai!', {
               body: `Lelang "${auction.product_name}" akan berakhir dalam 10 detik! Pastikan Anda tetap memimpin!`,
-              icon: auction.main_image_path ? `http://localhost:8080${auction.main_image_path}` : undefined,
+              icon: auction.main_image_path ? `http://localhost${auction.main_image_path}` : undefined,
               tag: `ending-10s-${auctionId}`,
               requireInteraction: true,
             });
@@ -555,7 +555,7 @@ export const AuctionDetailPage: React.FC = () => {
               <div className="relative h-96 bg-gray-200">
                 {auction.main_image_path ? (
                   <img
-                    src={`http://localhost:8080${auction.main_image_path}`}
+                    src={`http://localhost${auction.main_image_path}`}
                     alt={auction.product_name}
                     className="w-full h-full object-cover"
                     onError={(e) => {

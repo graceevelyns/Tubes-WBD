@@ -26,8 +26,8 @@ $cart_count = (int) $cart_result['cart_count'];
     </a>
 
     <div class="nb-right">
-        <a class="nb-link" href="http://localhost:5173/auction" aria-label="Auction">Auction</a>
-        <a class="nb-link" href="http://localhost:5173/chat" aria-label="Chat">Chat</a>
+        <a class="nb-link" href="/new/auction" aria-label="Auction">Auction</a>
+        <a class="nb-link" href="/new/chat" aria-label="Chat">Chat</a>
 
 
         <a class="nb-cart" href="/pages/buyer/cart.php" aria-label="cart">
@@ -62,7 +62,7 @@ $cart_count = (int) $cart_result['cart_count'];
         <span>Home</span>
     </a>
 
-    <a class="nb-bottom-item" href="http://localhost:5173/auction" aria-label="Auction">
+    <a class="nb-bottom-item" href="/new/auction" aria-label="Auction">
         <img src="/assets/cart.svg" alt="auction">
         <span>Auction</span>
     </a>
