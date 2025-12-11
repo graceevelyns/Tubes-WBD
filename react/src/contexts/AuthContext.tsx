@@ -4,6 +4,8 @@ import { nodeApi } from '@/services/nodeApi'
 import { phpApi } from '@/services/phpApi'
 import { nodeApiClient } from '@/services/apiClient'
 
+const ADMIN_TOKEN_KEY = 'nimonspedia_admin_jwt'
+
 // Auth reducer
 type AuthAction =
   | { type: 'LOGIN_START' }
@@ -126,7 +128,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       // If no PHP session, check for admin token or php_user_token
-      const adminToken = localStorage.getItem('admin_token')
+      const adminToken = localStorage.getItem(ADMIN_TOKEN_KEY)
       const phpUserToken = localStorage.getItem('php_user_token')
       const token = adminToken || phpUserToken
 
@@ -141,7 +143,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           })
         } catch (error) {
           console.error('Failed to refresh auth:', error)
-          localStorage.removeItem('admin_token')
+          localStorage.removeItem(ADMIN_TOKEN_KEY)
           localStorage.removeItem('php_user_token')
           nodeApiClient.clearToken()
           dispatch({ type: 'LOGIN_ERROR' })
@@ -179,7 +181,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.error('Logout error:', error)
     } finally {
       dispatch({ type: 'LOGOUT' })
-      localStorage.removeItem('admin_token')
+      localStorage.removeItem(ADMIN_TOKEN_KEY)
     }
   }
 
@@ -195,7 +197,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       })
     } catch (error) {
       dispatch({ type: 'LOGIN_ERROR' })
-      localStorage.removeItem('admin_token')
+      localStorage.removeItem(ADMIN_TOKEN_KEY)
       throw error
     }
   }

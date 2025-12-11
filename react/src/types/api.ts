@@ -24,6 +24,7 @@ export interface ApiClientConfig {
   timeout?: number
   headers?: Record<string, string>
   withCredentials?: boolean
+  redirectOn401?: boolean
 }
 
 export interface RequestOptions {

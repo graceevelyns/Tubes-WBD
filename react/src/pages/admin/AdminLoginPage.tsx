@@ -2,6 +2,7 @@
 import { useNavigate } from 'react-router-dom'
 import Button from '@/components/common/Button'
 import { nodeApiClient } from '@/services/apiClient'
+import { useAuth } from '@/contexts/AuthContext'
 
 // keys untuk localStorage
 const ADMIN_TOKEN_KEY = 'nimonspedia_admin_jwt'
@@ -36,6 +37,11 @@ const BackgroundWrapper: React.FC<{ children: React.ReactNode }> = ({ children }
 
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate()
+  const { authState } = useAuth()
+  const cardClass = 'bg-white rounded-2xl shadow-xl w-full max-w-sm p-10 text-center border border-gray-100'
+  const inputClass =
+    'w-full h-12 px-3 border border-gray-300 rounded-lg text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-emerald-500 bg-white disabled:bg-gray-50 disabled:text-gray-500'
+  const toggleBtnClass = 'group absolute inset-y-0 right-3 grid place-items-center w-9 text-gray-500 hover:text-gray-700 focus:outline-none'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -44,35 +50,17 @@ export const AdminLoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
-    const verifyExistingSession = async () => {
-      const existingToken = localStorage.getItem(ADMIN_TOKEN_KEY) || localStorage.getItem('admin_token')
-      if (!existingToken) {
-        setIsCheckingSession(false)
-        return
-      }
-
-      try {
-        const res = await fetch('/api/admin/me', {
-          headers: { Authorization: `Bearer ${existingToken}` }
-        })
-
-        if (res.ok) {
-          nodeApiClient.setToken(existingToken)
-          navigate('/admin/dashboard', { replace: true })
-          return
-        }
-      } catch (error) {
-        console.error('Failed to verify admin session', error)
-      }
-
-      localStorage.removeItem(ADMIN_TOKEN_KEY)
-      localStorage.removeItem(ADMIN_PROFILE_KEY)
-      nodeApiClient.clearToken()
-      setIsCheckingSession(false)
+    if (!authState.isLoading && authState.isAuthenticated) {
+      navigate('/admin/dashboard', { replace: true })
+      return
     }
 
-    verifyExistingSession()
-  }, [navigate])
+    if (authState.isLoading) {
+      return
+    }
+
+    setIsCheckingSession(false)
+  }, [authState.isAuthenticated, authState.isLoading, navigate])
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -98,7 +86,6 @@ export const AdminLoginPage: React.FC = () => {
       const { token, admin } = data as LoginSuccess
 
       localStorage.setItem(ADMIN_TOKEN_KEY, token)
-      localStorage.setItem('admin_token', token)
       localStorage.setItem(ADMIN_PROFILE_KEY, JSON.stringify(admin))
       nodeApiClient.setToken(token)
 
@@ -126,7 +113,7 @@ export const AdminLoginPage: React.FC = () => {
       <div className="flex flex-col items-center">
         <img src="/assets/logo.svg" alt="Nimonspedia" className="h-12 w-auto mb-3 drop-shadow-sm" />
 
-        <div className="bg-white rounded-[16px] shadow-[0_8px_24px_rgba(0,0,0,0.14)] w-full max-w-[380px] p-10 text-center border border-gray-100">
+        <div className={cardClass}>
           <h1 className="text-lg font-semibold text-gray-900">Login Admin</h1>
           <div className="h-6" />
 
@@ -138,7 +125,7 @@ export const AdminLoginPage: React.FC = () => {
               onChange={(e) => setEmail(e.target.value)}
               required
               disabled={isLoading}
-              className="block w-full h-12 px-3 border border-[#ccc] rounded-lg text-[15px] text-gray-800 placeholder-[#9ea0a3] focus:outline-none focus:border-[#4CAF50] bg-white disabled:bg-gray-50 disabled:text-gray-500"
+              className={inputClass}
             />
 
             <div className="relative">
@@ -149,26 +136,21 @@ export const AdminLoginPage: React.FC = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 disabled={isLoading}
-                className="block w-full h-12 px-3 border border-[#ccc] rounded-lg text-[15px] text-gray-800 placeholder-[#9ea0a3] focus:outline-none focus:border-[#4CAF50] bg-white disabled:bg-gray-50 disabled:text-gray-500 pr-12"
+                className={`${inputClass} pr-12`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-3 w-10 flex items-center justify-center text-gray-500 hover:text-gray-700"
+                className={toggleBtnClass}
                 aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                tabIndex={-1}
                 onMouseDown={(e) => e.preventDefault()}
               >
-                {showPassword ? (
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 3l18 18M9.88 9.88a3 3 0 104.24 4.24M9.88 9.88L4.12 4.12m9.88 9.88L19.88 19.88M6.17 6.17C4.23 7.39 2.77 9.06 2 10c2.5 3.33 5.5 5 10 5 1.52 0 2.91-.2 4.17-.55M12 9c.35 0 .68.07.98.2" />
-                  </svg>
-                ) : (
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-                    <circle cx="12" cy="12" r="3" strokeWidth={1.5} />
-                  </svg>
-                )}
+                <img
+                  src={showPassword ? '/assets/icons/eye-off.svg' : '/assets/icons/eye.svg'}
+                  alt=""
+                  aria-hidden="true"
+                  className="h-5 w-5 shrink-0 group-hover:opacity-80"
+                />
               </button>
             </div>
 

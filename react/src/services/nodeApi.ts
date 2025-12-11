@@ -54,7 +54,7 @@ export class NodeApiService {
   }
 
   async getAdminProfile(): Promise<AdminUser> {
-    const response = await nodeApiClient.get<AdminUser>('/admin/profile')
+    const response = await nodeApiClient.get<AdminUser>('/admin/me')
     return response.data
   }
 

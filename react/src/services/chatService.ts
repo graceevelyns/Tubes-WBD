@@ -23,7 +23,7 @@ export class ChatWebSocketService {
   connect(): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
-        const token = localStorage.getItem('php_user_token') || localStorage.getItem('admin_token')
+        const token = localStorage.getItem('php_user_token') || localStorage.getItem('nimonspedia_admin_jwt')
         
         const wsUrl = token 
           ? `ws://localhost:8080/ws/chat?token=${encodeURIComponent(token)}`
@@ -84,7 +84,7 @@ export class ChatWebSocketService {
     }
 
     if (type === 'auth_required') {
-      const token = localStorage.getItem('php_user_token') || localStorage.getItem('admin_token')
+      const token = localStorage.getItem('php_user_token') || localStorage.getItem('nimonspedia_admin_jwt')
       if (token) {
         this.socket?.send(JSON.stringify({
           type: 'authenticate',
