@@ -3,9 +3,11 @@ require_once __DIR__ . '/../lib/Bootstrap.php';
 require_once __DIR__ . '/../lib/Database.php';
 require_once __DIR__ . '/../lib/Response.php';
 require_once __DIR__ . '/../lib/Session.php';
+require_once __DIR__ . '/../lib/NotificationHelper.php';
 
 use Lib\Database;
 use Lib\Response;
+use Lib\NotificationHelper;
 
 $action = $_GET['action'] ?? '';
 $method = $_SERVER['REQUEST_METHOD'];
@@ -349,6 +351,19 @@ try {
         ]);
 
         $newOrder = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        $sellerStmt = $pdo->prepare("SELECT user_id FROM store WHERE store_id = ?");
+        $sellerStmt->execute([$store_id]);
+        $sellerUserId = $sellerStmt->fetchColumn();
+
+        if ($sellerUserId) {
+            NotificationHelper::sendOrderNotification(
+                $sellerUserId,
+                $newOrder['order_id'],
+                "Pesanan baru menunggu konfirmasi Anda"
+            );
+        }
+
         return Response::json([
             'success' => true,
             'message' => 'Pesanan berhasil dibuat',
@@ -372,6 +387,16 @@ try {
 
         $pdo->beginTransaction();
         try {
+            // Get order details for notifications
+            $orderStmt = $pdo->prepare("
+                SELECT o.buyer_id, o.store_id, s.user_id as seller_user_id
+                FROM \"order\" o
+                JOIN store s ON o.store_id = s.store_id
+                WHERE o.order_id = ?
+            ");
+            $orderStmt->execute([$order_id]);
+            $orderDetails = $orderStmt->fetch(PDO::FETCH_ASSOC);
+
             $updateFields = ['status' => $status];
             if ($status === 'approved') {
                 $updateFields['confirmed_at'] = date('Y-m-d H:i:s');
@@ -401,6 +426,39 @@ try {
 
             $stmt = $pdo->prepare("UPDATE \"order\" SET $setClause WHERE order_id = :order_id");
             $stmt->execute(array_merge($updateFields, ['order_id' => $order_id]));
+
+            // Send notifications based on status change
+            if ($orderDetails) {
+                if ($status === 'approved') {
+                    // Notify buyer that order is approved
+                    NotificationHelper::sendOrderNotification(
+                        $orderDetails['buyer_id'],
+                        $order_id,
+                        "Pesanan Anda telah disetujui penjual"
+                    );
+                } elseif ($status === 'on_delivery') {
+                    // Notify buyer that order is on delivery
+                    NotificationHelper::sendOrderNotification(
+                        $orderDetails['buyer_id'],
+                        $order_id,
+                        "Pesanan Anda sedang dalam pengiriman"
+                    );
+                } elseif ($status === 'received') {
+                    // Notify seller that order is received/completed
+                    NotificationHelper::sendOrderNotification(
+                        $orderDetails['seller_user_id'],
+                        $order_id,
+                        "Pesanan telah diterima pembeli"
+                    );
+                } elseif ($status === 'rejected') {
+                    // Notify buyer that order is rejected
+                    NotificationHelper::sendOrderNotification(
+                        $orderDetails['buyer_id'],
+                        $order_id,
+                        "Pesanan Anda ditolak penjual"
+                    );
+                }
+            }
 
             $pdo->commit();
 

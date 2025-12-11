@@ -45,6 +45,10 @@ h2 {
   object-fit: cover;
 }
 
+.store-info {
+  flex: 1;
+}
+
 .store-name {
   margin: 0 0 6px;
   font-weight: 800;
@@ -53,9 +57,36 @@ h2 {
 }
 
 .store-desc {
-  margin: 0;
+  margin: 0 0 12px;
   color: #2d3642;
   font-size: 14px;
+}
+
+.chat-seller-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #48a868 0%, #3d8f57 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(72, 168, 104, 0.3);
+}
+
+.chat-seller-btn:hover {
+  background: linear-gradient(135deg, #3d8f57 0%, #2e7043 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(72, 168, 104, 0.4);
+}
+
+.chat-seller-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(72, 168, 104, 0.3);
 }
 
 .filter-bar {

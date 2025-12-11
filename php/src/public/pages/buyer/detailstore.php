@@ -24,7 +24,7 @@ $total = 0;
 try {
     $pdo = Database::pdo();
     $stmt = $pdo->prepare("
-    SELECT s.store_id, s.store_name, s.store_description, s.store_logo_path
+    SELECT s.store_id, s.store_name, s.store_description, s.store_logo_path, s.user_id as seller_id
     FROM store s
     WHERE s.store_id = ? AND s.is_deleted = FALSE
   ");
@@ -50,6 +50,7 @@ if (!$store) {
         'store_name' => 'Toko Tidak Ditemukan',
         'store_description' => 'Deskripsi toko tidak tersedia.',
         'store_logo_path' => '/assets/buyer/placeholder-store.svg',
+        'seller_id' => null,
     ];
 }
 ?>
@@ -87,9 +88,14 @@ if (!$store) {
                 <img src="<?= e($store['store_logo_path'] ?: '/assets/buyer/placeholder-store.svg') ?>"
                     alt="<?= e($store['store_name']) ?>">
             </div>
-            <div>
+            <div class="store-info">
                 <h1 class="store-name"><?= e($store['store_name']) ?></h1>
                 <div class="store-desc store-description"><?= $store['store_description'] ?? '' ?></div>
+                <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER' && isset($store['seller_id'])): ?>
+                    <button class="chat-seller-btn" onclick="window.location.href='/new/chat?store_id=<?= (int)$store['seller_id'] ?>'">
+                        Chat dengan Penjual
+                    </button>
+                <?php endif; ?>
             </div>
         </section>
 
