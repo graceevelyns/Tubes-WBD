@@ -126,7 +126,12 @@ export class NodeApiService {
     })
   }
 
-  // Chat Management
+  async cancelAuction(auctionId: number): Promise<void> {
+    await nodeApiClient.post(`/auction/${auctionId}/cancel`, {
+      auction_id: auctionId
+    })
+  }
+
   async getChatRooms(): Promise<ChatRoom[]> {
     const response = await nodeApiClient.get<any[]>('/chat/rooms')
     return response.data.map(this.transformChatRoom)

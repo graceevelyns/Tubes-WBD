@@ -14,9 +14,10 @@ export interface UnsubscribeRequest {
 }
 
 export interface NotificationPreferences {
-  chatEnabled: boolean;
   auctionEnabled: boolean;
+  chatEnabled: boolean;
   orderEnabled: boolean;
+  checkoutEnabled?: boolean;
 }
 
 export interface UpdatePreferencesRequest {
@@ -65,10 +66,11 @@ export class NotificationService {
   }
 
   async getPreferences(): Promise<NotificationPreferences> {
-    const response = await nodeApiClient.get<ApiResponse<NotificationPreferences>>(
+    const response = await nodeApiClient.get<NotificationPreferences>(
       '/notifications/preferences'
     );
-    return response.data.data;
+    console.log('Fetched notification preferences:', response.data);
+    return response.data;
   }
 
   async updatePreferences(preferences: UpdatePreferencesRequest): Promise<NotificationPreferences> {

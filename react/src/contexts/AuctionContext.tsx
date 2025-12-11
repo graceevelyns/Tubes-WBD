@@ -84,6 +84,7 @@ interface AuctionContextValue {
   loadAuctions: (filters?: AuctionFilters) => Promise<void>
   loadAuction: (auctionId: string) => Promise<void>
   placeBid: (auctionId: string, amount: number) => Promise<void>
+  cancelAuction: (auctionId: string) => Promise<void>
   joinAuction: (auctionId: string) => void
   leaveAuction: (auctionId: string) => void
   connect: () => Promise<void>
@@ -139,17 +140,33 @@ export function AuctionProvider({ children }: AuctionProviderProps) {
       })
     }
 
-    // Use the generic 'on' method from WebSocket service
+    const handleAuctionCancelled = (data: unknown) => {
+      const typedData = data as { auctionId: string; data?: { message?: string } }
+      dispatch({
+        type: 'UPDATE_AUCTION',
+        payload: {
+          auctionId: typedData.auctionId,
+          updates: { status: 'cancelled' }
+        }
+      })
+      
+      if (typedData.data?.message) {
+        alert(typedData.data.message)
+      }
+    }
+
     auctionWebSocket.on('new_bid', handleBidPlaced)
     auctionWebSocket.on('auction_updated', handleAuctionUpdated)
     auctionWebSocket.on('auction_ended', handleAuctionEnded)
     auctionWebSocket.on('auction_activated', handleAuctionUpdated)
+    auctionWebSocket.on('auction_cancelled', handleAuctionCancelled)
 
     return () => {
       auctionWebSocket.off('new_bid', handleBidPlaced)
       auctionWebSocket.off('auction_updated', handleAuctionUpdated)
       auctionWebSocket.off('auction_ended', handleAuctionEnded)
       auctionWebSocket.off('auction_activated', handleAuctionUpdated)
+      auctionWebSocket.off('auction_cancelled', handleAuctionCancelled)
     }
   }, [])
 
@@ -200,6 +217,22 @@ export function AuctionProvider({ children }: AuctionProviderProps) {
     }
   }
 
+  const cancelAuction = async (auctionId: string) => {
+    try {
+      await nodeApi.cancelAuction(parseInt(auctionId))
+      dispatch({
+        type: 'UPDATE_AUCTION',
+        payload: {
+          auctionId,
+          updates: { status: 'cancelled' }
+        }
+      })
+    } catch (error) {
+      dispatch({ type: 'SET_ERROR', payload: 'Failed to cancel auction' })
+      throw error
+    }
+  }
+
   const joinAuction = (auctionId: string) => {
     auctionWebSocket.subscribeToAuction(parseInt(auctionId))
   }
@@ -213,6 +246,7 @@ export function AuctionProvider({ children }: AuctionProviderProps) {
     loadAuctions,
     loadAuction,
     placeBid,
+    cancelAuction,
     joinAuction,
     leaveAuction,
     connect,

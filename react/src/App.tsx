@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { AuctionProvider } from './contexts/AuctionContext';
@@ -13,6 +13,24 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 // import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 // import { AdminFeatureFlagsPage } from './pages/admin/AdminFeatureFlagsPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+
+const requestNotificationPermission = async () => {
+  if (!('Notification' in window)) {
+    console.log('Browser tidak support notifikasi');
+    return false;
+  }
+
+  if (Notification.permission === 'granted') {
+    return true;
+  }
+
+  if (Notification.permission === 'default') {
+    const permission = await Notification.requestPermission();
+    return permission === 'granted';
+  }
+
+  return false;
+};
 
 const HomePage: React.FC = () => {
   return (
@@ -47,6 +65,10 @@ const HomePage: React.FC = () => {
 };
 
 function App() {
+  useEffect(() => {
+    requestNotificationPermission();
+  }, []);
+
   return (
     <ToastProvider>
       <AuthProvider>

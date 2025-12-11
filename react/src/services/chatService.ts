@@ -102,6 +102,14 @@ export class ChatWebSocketService {
       return
     }
 
+    if (type === 'message_read') {
+      const handlers = this.eventHandlers.get('messageRead')
+      if (handlers) {
+        handlers.forEach(handler => handler(payload || data))
+      }
+      return
+    }
+
     const handlers = this.eventHandlers.get(type)
     if (handlers) {
       handlers.forEach(handler => handler(payload))

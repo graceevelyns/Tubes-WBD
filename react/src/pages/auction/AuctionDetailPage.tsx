@@ -9,6 +9,7 @@ import Input from '@/components/common/Input';
 import { usePushNotification } from '@/hooks/usePushNotification';
 import { useToast } from '@/components/common/ToastContainer';
 import { useConfirm } from '@/hooks/useConfirm';
+import { notificationService, NotificationPreferences } from '@/services/notificationService';
 
 export const AuctionDetailPage: React.FC = () => {
   const { id: auctionId } = useParams<{ id: string }>();
@@ -29,6 +30,7 @@ export const AuctionDetailPage: React.FC = () => {
   const [notificationSent30s, setNotificationSent30s] = useState(false);
   const [notificationSent10s, setNotificationSent10s] = useState(false);
   const previousHighestBidderRef = useRef<number | null>(null);
+  const [notificationPreferences, setNotificationPreferences] = useState<NotificationPreferences | null>(null);
 
   const { permission, subscribe, isSupported } = usePushNotification();
   const [requestingPermission, setRequestingPermission] = useState(false);
@@ -49,6 +51,27 @@ export const AuctionDetailPage: React.FC = () => {
   const userRole = user?.role;
   const isBuyer = user?.role === 'buyer';
   const isSeller = user?.role === 'seller';
+
+  useEffect(() => {
+    console.log('[AuctionDetail] User info:', { userId, isBuyer, permission });
+  }, [userId, isBuyer, permission]);
+
+  useEffect(() => {
+    const fetchPreferences = async () => {
+      if (userId) {
+        try {
+          const prefs = await notificationService.getPreferences();
+          console.log('[Notification Preferences]', prefs);
+          setNotificationPreferences(prefs);
+        } catch (error) {
+          console.error('Failed to fetch notification preferences:', error);
+          // Set default to true if fetch fails
+          setNotificationPreferences({ chatEnabled: true, auctionEnabled: true, orderEnabled: true });
+        }
+      }
+    };
+    fetchPreferences();
+  }, [userId]);
 
   const fetchUserBalance = async () => {
     try {
@@ -127,21 +150,38 @@ export const AuctionDetailPage: React.FC = () => {
 
     const handleNewBid = (data: any) => {
       if (data.auctionId === parseInt(auctionId!)) {
+        // Check outbid notification BEFORE state update
+        const wasHighestBidder = previousHighestBidderRef.current === userId;
+        const newBidderIsNotUser = data.data.bidder_id !== userId;
+
+        console.log('[Outbid Check]', {
+          wasHighestBidder,
+          newBidderIsNotUser,
+          isBuyer,
+          permission,
+          auctionEnabled: notificationPreferences?.auctionEnabled,
+          previousHighestBidder: previousHighestBidderRef.current,
+          userId,
+          newBidderId: data.data.bidder_id
+        });
+
+        if (wasHighestBidder && newBidderIsNotUser && isBuyer && permission === 'granted' && notificationPreferences?.auctionEnabled) {
+          console.log('[Outbid] Showing notification');
+          if ('Notification' in window && Notification.permission === 'granted') {
+            const productName = auctionDetail?.auction.product_name || 'auction';
+            new Notification('Anda Telah Tertandingi!', {
+              body: `Penawaran Anda di lelang "${productName}" telah dikalahkan dengan bid Rp ${data.data.bid_amount.toLocaleString('id-ID')}`,
+              icon: auctionDetail?.auction.main_image_path ? `http://localhost${auctionDetail.auction.main_image_path}` : undefined,
+              tag: `outbid-${auctionId}-${Date.now()}`, // Unique tag to allow multiple notifications
+            });
+          }
+        }
+
+        // Update previousHighestBidderRef to new bidder
+        previousHighestBidderRef.current = data.data.bidder_id;
+
         setAuctionDetail((prev) => {
           if (!prev) return prev;
-
-          const wasHighestBidder = prev.bidHistory.length > 0 && prev.bidHistory[0].bidder_id === userId;
-          const newBidderIsNotUser = data.data.bidder_id !== userId;
-
-          if (wasHighestBidder && newBidderIsNotUser && isBuyer && permission === 'granted') {
-            if ('Notification' in window) {
-              new Notification('Anda Telah Tertandingi!', {
-                body: `Penawaran Anda di lelang "${prev.auction.product_name}" telah dikalahkan dengan bid Rp ${data.data.bid_amount.toLocaleString('id-ID')}`,
-                icon: prev.auction.main_image_path ? `http://localhost${prev.auction.main_image_path}` : undefined,
-                tag: `outbid-${auctionId}`,
-              });
-            }
-          }
 
           setNotificationSent30s(false);
           setNotificationSent10s(false);
@@ -189,13 +229,29 @@ export const AuctionDetailPage: React.FC = () => {
 
     const handleAuctionEnded = (data: any) => {
       if (data.auctionId === parseInt(auctionId!)) {
-        if (data.winner_id === userId && isBuyer && permission === 'granted') {
-          if ('Notification' in window) {
+        console.log('[Auction Ended - Full Data]', data);
+        
+        // winner_id is in data.data, not data directly
+        const winnerId = data.data?.winner_id;
+        const finalPrice = data.data?.final_price;
+        
+        console.log('[Auction Ended]', {
+          winnerId,
+          userId,
+          isBuyer,
+          permission,
+          auctionEnabled: notificationPreferences?.auctionEnabled,
+          isWinner: winnerId === userId
+        });
+
+        if (winnerId === userId && isBuyer && permission === 'granted' && notificationPreferences?.auctionEnabled) {
+          console.log('[Winner] Showing notification');
+          if ('Notification' in window && Notification.permission === 'granted') {
             const productName = auctionDetail?.auction.product_name || 'produk';
             const mainImage = auctionDetail?.auction.main_image_path;
             
             new Notification('Selamat! Anda Memenangkan Lelang!', {
-              body: `Anda memenangkan lelang "${productName}" dengan harga final Rp ${data.final_price.toLocaleString('id-ID')}. Order telah dibuat secara otomatis.`,
+              body: `Anda memenangkan lelang "${productName}" dengan harga final Rp ${finalPrice?.toLocaleString('id-ID')}. Order telah dibuat secara otomatis.`,
               icon: mainImage ? `http://localhost${mainImage}` : undefined,
               tag: `winner-${auctionId}`,
               requireInteraction: true,
@@ -241,7 +297,7 @@ export const AuctionDetailPage: React.FC = () => {
         }, 1000);
       }
 
-      if (isBuyer && permission === 'granted' && userBid) {
+      if (isBuyer && permission === 'granted' && userBid && notificationPreferences?.auctionEnabled) {
         const isWinning = auction.current_price === userBid.bid_amount;
 
         if (secondsLeft <= 30 && secondsLeft > 25 && !notificationSent30s && isWinning) {
@@ -268,7 +324,7 @@ export const AuctionDetailPage: React.FC = () => {
         }
       }
     }
-  }, [auctionDetail, currentTime, isBuyer, permission, notificationSent30s, notificationSent10s, auctionId, fetchAuctionDetail]);
+  }, [auctionDetail, currentTime, isBuyer, permission, notificationSent30s, notificationSent10s, auctionId, fetchAuctionDetail, notificationPreferences?.auctionEnabled]);
 
   const getCountdown = (): string => {
     if (!auctionDetail || auctionDetail.auction.status !== 'active') {
@@ -412,7 +468,10 @@ export const AuctionDetailPage: React.FC = () => {
 
     const confirmed = await confirm({
       title: 'Batalkan Lelang',
-      message: 'Apakah Anda yakin ingin membatalkan lelang ini?',
+      message: 'Apakah Anda yakin ingin membatalkan lelang ini?' + 
+        (auctionDetail.auction.total_bids > 0 
+          ? ' Semua bid akan dikembalikan ke bidders.' 
+          : ''),
       confirmText: 'Ya, Batalkan',
       cancelText: 'Tidak',
       variant: 'danger'
@@ -425,37 +484,11 @@ export const AuctionDetailPage: React.FC = () => {
       await auctionService.cancelAuction(parseInt(auctionId));
 
       await fetchAuctionDetail();
-      toast.success('Lelang berhasil dibatalkan');
+      toast.success('Lelang berhasil dibatalkan' + 
+        (auctionDetail.auction.total_bids > 0 ? '. Semua bid telah dikembalikan.' : ''));
     } catch (err: any) {
       toast.error(err.message || 'Gagal membatalkan lelang');
       console.error('Error cancelling auction:', err);
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleStopAuction = async () => {
-    if (!auctionId || !auctionDetail) return;
-
-    const confirmed = await confirm({
-      title: 'Hentikan Lelang',
-      message: 'Apakah Anda yakin ingin menghentikan lelang ini?',
-      confirmText: 'Ya, Hentikan',
-      cancelText: 'Tidak',
-      variant: 'danger'
-    });
-
-    if (!confirmed) return;
-
-    try {
-      setActionLoading(true);
-      await auctionService.stopAuction(parseInt(auctionId));
-
-      await fetchAuctionDetail();
-      toast.success('Lelang berhasil dihentikan');
-    } catch (err: any) {
-      toast.error(err.message || 'Gagal menghentikan lelang');
-      console.error('Error stopping auction:', err);
     } finally {
       setActionLoading(false);
     }
@@ -813,6 +846,7 @@ export const AuctionDetailPage: React.FC = () => {
                     fullWidth
                     variant="primary"
                     size="lg"
+                    className='!bg-green-600'
                   >
                     {placingBid ? 'Menempatkan Bid...' : 'Tempatkan Bid'}
                   </Button>
@@ -838,7 +872,7 @@ export const AuctionDetailPage: React.FC = () => {
                     </Button>
                   )}
 
-                  {auction.status === 'active' && auction.total_bids === 0 && (
+                  {auction.status === 'active' && (
                     <Button
                       onClick={handleCancelAuction}
                       isLoading={actionLoading}
@@ -846,19 +880,7 @@ export const AuctionDetailPage: React.FC = () => {
                       fullWidth
                       variant="danger"
                     >
-                      Batalkan Lelang
-                    </Button>
-                  )}
-
-                  {auction.status === 'active' && auction.total_bids > 0 && (
-                    <Button
-                      onClick={handleStopAuction}
-                      isLoading={actionLoading}
-                      disabled={actionLoading}
-                      fullWidth
-                      variant="danger"
-                    >
-                      Hentikan Lelang
+                      Batalkan Lelang {auction.total_bids > 0 ? '(Refund Semua Bid)' : ''}
                     </Button>
                   )}
 

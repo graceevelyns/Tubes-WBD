@@ -1,9 +1,11 @@
-import { createContext, useContext, useReducer, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useReducer, useEffect, ReactNode, useState } from 'react'
 import { ChatState, ChatRoom, ChatMessage } from '@/types/chat'
 import { chatWebSocket } from '@/services/chatService'
 import { nodeApi } from '@/services/nodeApi'
 import { useAuth } from '@/contexts/AuthContext'
 import { PhpUser } from '@/types/auth'
+import DOMPurify from 'dompurify'
+import { notificationService, NotificationPreferences } from '@/services/notificationService'
 
 // Chat reducer
 type ChatAction =
@@ -152,6 +154,31 @@ export function ChatProvider({ children }: ChatProviderProps) {
   const [state, dispatch] = useReducer(chatReducer, initialState)
   const { authState } = useAuth()
   const user = authState.user as PhpUser | null
+  // Default to enabled to avoid race condition on first load
+  const [notificationPreferences, setNotificationPreferences] = useState<NotificationPreferences>({
+    chatEnabled: true,
+    auctionEnabled: true,
+    orderEnabled: true
+  })
+
+  // Fetch notification preferences
+  useEffect(() => {
+    const fetchPreferences = async () => {
+      if (user?.id) {
+        try {
+          const prefs = await notificationService.getPreferences()
+          // eslint-disable-next-line no-console
+          console.log('[ChatContext] Fetched preferences:', prefs)
+          setNotificationPreferences(prefs)
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error('Failed to fetch notification preferences:', error)
+          // Keep default enabled if fetch fails
+        }
+      }
+    }
+    fetchPreferences()
+  }, [user?.id])
 
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -184,46 +211,53 @@ export function ChatProvider({ children }: ChatProviderProps) {
         activeRoomId: state.activeRoom?.id,
         messageRoomId: message.roomId,
         isActiveRoom: state.activeRoom?.id === message.roomId,
-        notificationPermission: Notification.permission
+        notificationPermission: Notification.permission,
+        chatEnabled: notificationPreferences.chatEnabled,
+        preferencesObject: notificationPreferences
       })
       
       if (!currentUserId || String(message.senderId) !== String(currentUserId)) {
-        const isActiveRoom = state.activeRoom?.id === message.roomId
-        
-        // eslint-disable-next-line no-console
-        console.log('[ChatContext] Should show notification:', !isActiveRoom)
-        
-        if (!isActiveRoom) {
-          if (Notification.permission === 'granted') {
-            const notificationBody = message.type === 'text' 
-              ? message.content 
-              : message.type === 'image' 
-              ? 'Mengirim gambar' 
-              : 'Mengirim produk'
-            
-            // eslint-disable-next-line no-console
-            console.log('[ChatContext] Creating notification:', notificationBody)
-            
-            const senderName = message.senderName || 'Pengguna'
-            const notification = new Notification(`💬 Pesan baru dari ${senderName}`, {
-              body: notificationBody,
-              icon: '/logo.png',
-              tag: `chat-${message.roomId}`,
-              badge: '/logo.png',
-              requireInteraction: false,
-              silent: false
-            })
-            
-            setTimeout(() => notification.close(), 5000)
-            
-            notification.onclick = () => {
-              window.focus()
-              notification.close()
-            }
-          } else {
-            // eslint-disable-next-line no-console
-            console.log('[ChatContext] Notification permission not granted:', Notification.permission)
+        // Always show notification for messages from others if chat notifications are enabled
+        if (Notification.permission === 'granted' && notificationPreferences.chatEnabled) {
+          // Sanitize notification content to prevent XSS
+          const sanitizedContent = message.type === 'text'
+            ? DOMPurify.sanitize(message.content, {
+                ALLOWED_TAGS: [], // No HTML tags allowed, only plain text
+                ALLOWED_ATTR: []
+              }).substring(0, 100) // Limit notification body length
+            : message.type === 'image'
+            ? 'Mengirim gambar'
+            : 'Mengirim produk';
+
+          // Sanitize sender name too
+          const sanitizedSenderName = DOMPurify.sanitize(message.senderName || 'Pengguna', {
+            ALLOWED_TAGS: [],
+            ALLOWED_ATTR: []
+          });
+
+          // eslint-disable-next-line no-console
+          console.log('[ChatContext] Creating notification:', sanitizedContent)
+
+          // Use unique tag per message to allow multiple notifications
+          const notification = new Notification(`Pesan baru dari ${sanitizedSenderName}`, {
+            body: sanitizedContent,
+            icon: '/logo.png',
+            tag: `chat-${message.roomId}-${message.id}`, // Unique tag per message
+            badge: '/logo.png',
+            requireInteraction: false, // Don't force interaction
+            silent: false
+          })
+
+          notification.onclick = () => {
+            window.focus()
+            notification.close()
           }
+        } else if (Notification.permission !== 'granted') {
+          // eslint-disable-next-line no-console
+          console.log('[ChatContext] Notification permission not granted:', Notification.permission)
+        } else if (!notificationPreferences.chatEnabled) {
+          // eslint-disable-next-line no-console
+          console.log('[ChatContext] Chat notifications disabled in preferences')
         }
       }
     }
@@ -260,8 +294,7 @@ export function ChatProvider({ children }: ChatProviderProps) {
       chatWebSocket.offRoomUpdated(handleRoomUpdated)
       chatWebSocket.offTyping(handleTyping)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.activeRoom])
+  }, [state.activeRoom, user?.id, notificationPreferences])
 
   const connect = async () => {
     try {

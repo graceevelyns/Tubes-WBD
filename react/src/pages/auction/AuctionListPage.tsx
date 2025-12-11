@@ -214,7 +214,7 @@ export const AuctionListPage: React.FC = () => {
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Auctions</h1>
           </div>
           {isSeller && (
-            <Button onClick={() => navigate('/auction/create')} className="bg-green-600 hover:bg-green-700 text-white">
+            <Button onClick={() => navigate('/auction/create')} variant="primary" className='!bg-green-500'>
               Buat Lelang Baru
             </Button>
           )}

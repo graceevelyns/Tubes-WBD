@@ -7,7 +7,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { nodeApi } from '@/services/nodeApi';
 import { usePushNotification } from '@/hooks/usePushNotification';
 import { phpApi } from '@/services/phpApi';
+import { notificationService, NotificationPreferences } from '@/services/notificationService';
 import type { ChatRoom, ChatMessage } from '@/types/chat';
+import DOMPurify from 'dompurify';
 
 const requestNotificationPermission = async () => {
   if (!('Notification' in window)) {
@@ -151,7 +153,7 @@ const MessageBubble = ({ msg, isMe }: { msg: ChatMessage; isMe: boolean }) => {
     if (msg.type === 'image') {
       const imageUrl = msg.content.startsWith('http')
         ? msg.content
-        : `${import.meta.env.VITE_NODE_API_URL}${msg.content}`;
+        : `http://localhost:8000${msg.content}`;
       return (
         <div className="max-w-[300px]">
           <img
@@ -195,7 +197,17 @@ const MessageBubble = ({ msg, isMe }: { msg: ChatMessage; isMe: boolean }) => {
       }
     }
 
-    return <div className="text-sm leading-snug whitespace-pre-wrap">{msg.content}</div>;
+    // Sanitize text content to prevent XSS attacks
+    const sanitizedContent = DOMPurify.sanitize(msg.content, {
+      ALLOWED_TAGS: [], // No HTML tags allowed, only plain text
+      ALLOWED_ATTR: []
+    });
+    return (
+      <div
+        className="text-sm leading-snug whitespace-pre-wrap"
+        dangerouslySetInnerHTML={{ __html: sanitizedContent }}
+      />
+    );
   };
 
   return (
@@ -203,7 +215,7 @@ const MessageBubble = ({ msg, isMe }: { msg: ChatMessage; isMe: boolean }) => {
       <div
         className={`relative min-w-[80px] p-2.5 px-3.5 shadow-sm ${
           isMe
-            ? 'bg-green-50 text-gray-800 rounded-t-xl rounded-bl-xl'
+            ? 'bg-blue-50 text-gray-800 rounded-t-xl rounded-bl-xl'
             : 'bg-gray-100 text-gray-800 rounded-t-xl rounded-br-xl'
         }`}
       >
@@ -252,11 +264,30 @@ const ChatPage = () => {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showProductSelector, setShowProductSelector] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
+  const [chatEnabled, setChatEnabled] = useState(true);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Check chat feature access
+  useEffect(() => {
+    const checkChatAccess = async () => {
+      try {
+        const prefs = await notificationService.getPreferences();
+        setChatEnabled(prefs.chatEnabled);
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.error('Failed to check chat access:', error);
+        // Default to enabled on error
+        setChatEnabled(true);
+      }
+    };
+    if (user) {
+      checkChatAccess();
+    }
+  }, [user]);
 
   useEffect(() => {
     const storeId = searchParams.get('store_id');
@@ -364,11 +395,15 @@ const ChatPage = () => {
       msg => !msg.isRead && String(msg.senderId) !== String(user.id)
     );
 
-    unreadMessages.forEach(msg => {
-      markAsRead(activeRoom.id, msg.id);
-    });
+    if (unreadMessages.length > 0) {
+      // eslint-disable-next-line no-console
+      console.log('[ChatPage] Marking messages as read:', unreadMessages.map(m => m.id));
+      unreadMessages.forEach(msg => {
+        markAsRead(activeRoom.id, msg.id);
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeRoom?.id, user?.id]);
+  }, [activeRoom?.id, user?.id, currentMessages.length]);
 
   const handleScroll = async (e: React.UIEvent<HTMLDivElement>) => {
     const container = e.currentTarget;
@@ -427,6 +462,11 @@ const ChatPage = () => {
 
   const handleSendMessage = async () => {
     if (!activeRoom) return;
+    
+    if (!chatEnabled) {
+      alert('Fitur chat telah dinonaktifkan oleh admin');
+      return;
+    }
 
     try {
       if (inputText.trim()) {
@@ -651,6 +691,14 @@ const ChatPage = () => {
                 </div>
               )}
 
+              {!chatEnabled && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3">
+                  <p className="text-red-700 text-sm font-medium">
+                    ⚠️ Fitur chat telah dinonaktifkan oleh admin. Anda tidak dapat mengirim pesan.
+                  </p>
+                </div>
+              )}
+
               <div className="flex gap-2 items-end bg-gray-50 p-2 rounded-3xl border border-gray-200 focus-within:ring-2 focus-within:ring-green-100 focus-within:border-green-300 transition-all">
                 {/* Attachment Buttons */}
                 <div className="flex gap-1">
@@ -660,11 +708,13 @@ const ChatPage = () => {
                     accept="image/*"
                     onChange={handleImageSelect}
                     className="hidden"
+                    disabled={!chatEnabled}
                   />
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="p-2 hover:bg-gray-200 rounded-full transition-colors"
+                    className="p-2 hover:bg-gray-200 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Upload Image"
+                    disabled={!chatEnabled}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -672,8 +722,9 @@ const ChatPage = () => {
                   </button>
                   <button
                     onClick={() => setShowProductSelector(true)}
-                    className="p-2 hover:bg-gray-200 rounded-full transition-colors"
+                    className="p-2 hover:bg-gray-200 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Share Product"
+                    disabled={!chatEnabled}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
@@ -690,15 +741,16 @@ const ChatPage = () => {
                       handleSendMessage();
                     }
                   }}
-                  placeholder="Ketik pesan..."
-                  className="flex-1 bg-transparent border-none focus:ring-0 text-sm px-3 py-2 max-h-[100px] resize-none overflow-y-auto"
+                  placeholder={chatEnabled ? "Ketik pesan..." : "Chat dinonaktifkan"}
+                  className="flex-1 bg-transparent border-none focus:ring-0 text-sm px-3 py-2 max-h-[100px] resize-none overflow-y-auto disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={!chatEnabled}
                 />
                 <button
                   onClick={handleSendMessage}
-                  disabled={!inputText.trim() && !selectedImage && !selectedProduct}
+                  disabled={!chatEnabled || (!inputText.trim() && !selectedImage && !selectedProduct)}
                   className={`
                     px-4 py-2 rounded-full text-sm font-semibold transition-colors
-                    ${(inputText.trim() || selectedImage || selectedProduct)
+                    ${(chatEnabled && (inputText.trim() || selectedImage || selectedProduct))
                         ? 'bg-green-500 text-white hover:bg-green-600 shadow-sm'
                         : 'bg-gray-200 text-gray-400 cursor-default'}
                   `}

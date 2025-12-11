@@ -172,8 +172,8 @@ export const CreateAuctionPage: React.FC = () => {
       navigate('/auction');
     } catch (err) {
       const error = err as Error;
-      setError(error.message || 'Gagal membuat lelang');
-      toast.error(error.message || 'Gagal membuat lelang');
+      setError(error?.message || 'Gagal membuat lelang');
+      toast.error("Kamu sudah memiliki lelang aktif, atau terjadi kesalahan lain.");
     } finally {
       setLoading(false);
     }
@@ -409,7 +409,7 @@ export const CreateAuctionPage: React.FC = () => {
                     </Button>
                     <Button
                       type="submit"
-                      className="bg-green-600 hover:bg-green-700 text-white"
+                      className="!bg-green-600 hover:bg-green-700 text-white"
                       fullWidth
                       isLoading={loading}
                       disabled={loading}
