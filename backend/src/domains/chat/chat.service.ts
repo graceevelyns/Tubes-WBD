@@ -40,9 +40,11 @@ export class ChatService {
   }
 
   private async checkChatAccess(userId: number): Promise<void> {
-    const preferences = await this.notificationRepo.getEffectivePreferences(userId);
-    if (!preferences.chat_enabled) {
-      throw new AppError('Chat feature has been disabled for your account', 403);
+    const featureAccess = await this.notificationRepo.getUserFeatureAccess(userId);
+    
+    const chatFeature = featureAccess.find((f: any) => f.feature_name === 'chat_enabled');
+    if (chatFeature && !chatFeature.is_enabled) {
+      throw new AppError('Chat feature has been disabled by admin', 403);
     }
   }
 

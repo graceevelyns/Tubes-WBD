@@ -33,6 +33,16 @@ const preferencesResponseSchema = z.object({
   requestId: z.string(),
 });
 
+const featureAccessResponseSchema = z.object({
+  success: z.boolean(),
+  data: z.object({
+    chatEnabled: z.boolean(),
+    auctionEnabled: z.boolean(),
+    checkoutEnabled: z.boolean(),
+  }),
+  requestId: z.string(),
+});
+
 export function createNotificationRouter() {
   const router = new OpenAPIHono();
   const controller = new NotificationController();
@@ -386,11 +396,41 @@ export function createNotificationRouter() {
     },
   });
 
+  const getFeatureAccessRoute = createRoute({
+    method: 'get',
+    path: '/feature-access',
+    tags: ['Notifications'],
+    summary: 'Get user feature access flags',
+    description: 'Get user feature access flags set by admin (separate from notification preferences)',
+    security: [{ Bearer: [] }],
+    responses: {
+      200: {
+        description: 'Feature access retrieved successfully',
+        content: {
+          'application/json': {
+            schema: featureAccessResponseSchema,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized',
+        content: {
+          'application/json': {
+            schema: errorResponseSchema,
+          },
+        },
+      },
+    },
+  });
+
   // Create separate router for internal endpoints (no auth)
   const internalRouter = new OpenAPIHono();
   internalRouter.openapi(triggerOrderNotificationRoute, controller.triggerOrderNotification);
   internalRouter.openapi(triggerChatNotificationRoute, controller.triggerChatNotification);
   internalRouter.openapi(triggerAuctionNotificationRoute, controller.triggerAuctionNotification);
+
+  // Mount authenticated routes
+  router.openapi(getFeatureAccessRoute, controller.getFeatureAccess);
 
   // Mount internal router
   router.route('/', internalRouter);

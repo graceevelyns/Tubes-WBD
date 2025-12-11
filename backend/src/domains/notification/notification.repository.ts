@@ -33,6 +33,11 @@ export class NotificationRepository {
     );
   }
 
+  /**
+   * Get user's notification preferences (user settings only)
+   * Returns what notifications the user wants to receive
+   * Does NOT include admin feature flags
+   */
   async getUserPreferences(userId: number) {
     const result = await queryOne(
       'SELECT * FROM push_preferences WHERE user_id = $1',
@@ -41,6 +46,11 @@ export class NotificationRepository {
     return result;
   }
 
+  /**
+   * Get admin feature flags for a user
+   * Returns what features are enabled/disabled globally by admin
+   * Does NOT include user notification preferences
+   */
   async getUserFeatureAccess(userId: number) {
     const result = await query(
       'SELECT feature_name, is_enabled, reason FROM user_feature_access WHERE user_id = $1',
@@ -50,8 +60,10 @@ export class NotificationRepository {
   }
 
   /**
-   * Get effective notification preferences considering both user preferences and admin feature access
-   * Admin feature access has higher priority
+   * Get effective notification preferences (INTERNAL USE ONLY)
+   * Combines user preferences with admin feature flags
+   * Used by notification service to determine if notification should be sent
+   * Should NOT be exposed directly to frontend via API
    */
   async getEffectivePreferences(userId: number) {
     // Get user preferences

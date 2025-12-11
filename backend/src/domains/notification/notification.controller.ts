@@ -72,19 +72,51 @@ export class NotificationController {
         return c.json(createErrorResponse('Unauthorized', c.get('requestId')), 401);
       }
 
-      // Get effective preferences (combines user preferences + admin feature access)
-      const preferences = await this.notificationRepository.getEffectivePreferences(user.id);
+      const preferences = await this.notificationRepository.getUserPreferences(user.id);
 
       return c.json(createSuccessResponse({
-        chatEnabled: preferences.chat_enabled,
-        auctionEnabled: preferences.auction_enabled,
-        orderEnabled: preferences.order_enabled,
-        checkoutEnabled: preferences.checkout_enabled,
+        chatEnabled: preferences?.chat_enabled ?? true,
+        auctionEnabled: preferences?.auction_enabled ?? true,
+        orderEnabled: preferences?.order_enabled ?? true,
       }, c.get('requestId')));
 
     } catch (error) {
       console.error('Get preferences error:', error);
       return c.json(createErrorResponse('Failed to get preferences', c.get('requestId')), 500);
+    }
+  };
+
+
+  getFeatureAccess = async (c: any) => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        return c.json(createErrorResponse('Unauthorized', c.get('requestId')), 401);
+      }
+
+      const featureAccess = await this.notificationRepository.getUserFeatureAccess(user.id);
+
+      const features: { [key: string]: boolean } = {
+        chatEnabled: true,
+        auctionEnabled: true,
+        checkoutEnabled: true,
+      };
+
+      featureAccess.forEach((row: any) => {
+        if (row.feature_name === 'chat_enabled') {
+          features.chatEnabled = row.is_enabled;
+        } else if (row.feature_name === 'auction_enabled') {
+          features.auctionEnabled = row.is_enabled;
+        } else if (row.feature_name === 'checkout_enabled') {
+          features.checkoutEnabled = row.is_enabled;
+        }
+      });
+
+      return c.json(createSuccessResponse(features, c.get('requestId')));
+
+    } catch (error) {
+      console.error('Get feature access error:', error);
+      return c.json(createErrorResponse('Failed to get feature access', c.get('requestId')), 500);
     }
   };
 
