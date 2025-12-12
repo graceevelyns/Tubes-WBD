@@ -123,6 +123,12 @@ function renderStores(stores, checkoutItems) {
 }
 
 async function processCheckout(shippingAddress, cartData) {
+    // Check if checkout is enabled
+    if (window.CHECKOUT_ENABLED === false) {
+        const reason = window.CHECKOUT_REASON || 'Fitur checkout telah dinonaktifkan oleh admin';
+        throw new Error(reason);
+    }
+
     try {
         const items = cartData.reduce((acc, store) => {
             store.items.forEach(item => {

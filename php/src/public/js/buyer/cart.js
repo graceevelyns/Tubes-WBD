@@ -282,8 +282,9 @@ function updateSummary() {
 
   const checkoutBtn = document.getElementById('checkout-btn');
   const hasItems = cartData.vendors.some(v => v.items.length > 0);
+  const checkoutEnabled = window.CHECKOUT_ENABLED !== false;
 
-  if (!hasItems || totalItems === 0) {
+  if (!hasItems || totalItems === 0 || !checkoutEnabled) {
     checkoutBtn.disabled = true;
     checkoutBtn.style.opacity = '0.5';
     checkoutBtn.style.cursor = 'not-allowed';
@@ -352,6 +353,13 @@ function updateCartBadge() {
 
 
 async function handleCheckout() {
+  // Check if checkout is enabled
+  if (window.CHECKOUT_ENABLED === false) {
+    const reason = window.CHECKOUT_REASON || 'Fitur checkout telah dinonaktifkan oleh admin';
+    window.Toaster?.error(reason);
+    return;
+  }
+
   const selectedItems = [];
   cartData.vendors.forEach(vendor => {
     vendor.items

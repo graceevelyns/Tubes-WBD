@@ -3,8 +3,10 @@ require_once __DIR__ . '/../../lib/Bootstrap.php';
 require_once __DIR__ . '/../../lib/Database.php';
 require_once __DIR__ . '/../../lib/Response.php';
 require_once dirname(__DIR__, 2) . '/lib/Session.php';
+require_once dirname(__DIR__, 2) . '/lib/FeatureFlagHelper.php';
 
 use Lib\Database;
+use Lib\FeatureFlagHelper;
 
 $pdo = Database::pdo();
 
@@ -12,6 +14,9 @@ $buyer_name = $_SESSION['user_name'];
 $balance = (int) $_SESSION['balance'];
 $INT_MAX_DB = 2147483647;
 $maxTopUp = max(1, $INT_MAX_DB - $balance);
+
+$featureAccess = FeatureFlagHelper::getFeatureAccess();
+$checkoutEnabled = $featureAccess['checkoutEnabled'] ?? true;
 
 $cart_sql = "SELECT COUNT(*) as cart_count FROM cart_item WHERE buyer_id = ? and is_deleted = FALSE;";
 $cart_stmt = $pdo->prepare($cart_sql);
@@ -30,6 +35,7 @@ $cart_count = (int) $cart_result['cart_count'];
         <a class="nb-link" href="/new/chat" aria-label="Chat">Chat</a>
 
 
+        <?php if ($checkoutEnabled): ?>
         <a class="nb-cart" href="/pages/buyer/cart.php" aria-label="cart">
             <img src="/assets/cart.svg" alt="cart icon">
             <?php if ($cart_count > 0): ?>
@@ -38,6 +44,11 @@ $cart_count = (int) $cart_result['cart_count'];
                 </span>
             <?php endif; ?>
         </a>
+        <?php else: ?>
+        <div class="nb-cart" style="opacity: 0.5; cursor: not-allowed;" title="Fitur checkout dinonaktifkan" aria-label="cart disabled">
+            <img src="/assets/cart.svg" alt="cart icon">
+        </div>
+        <?php endif; ?>
 
         <button class="nb-btn" id="nb-balance-btn" type="button" aria-haspopup="dialog" aria-controls="nb-topup-modal">
             Balance: Rp <span id="nb-balance-amount"><?= number_format($balance, 0, ',', '.') ?></span>
@@ -67,6 +78,7 @@ $cart_count = (int) $cart_result['cart_count'];
         <span>Auction</span>
     </a>
 
+    <?php if ($checkoutEnabled): ?>
     <a class="nb-bottom-item nb-cart-mobile" href="/pages/buyer/cart.php" aria-label="Cart">
         <img src="/assets/cart.svg" alt="cart icon">
         <?php if ($cart_count > 0): ?>
@@ -76,6 +88,12 @@ $cart_count = (int) $cart_result['cart_count'];
         <?php endif; ?>
         <span>Cart</span>
     </a>
+    <?php else: ?>
+    <div class="nb-bottom-item" style="opacity: 0.5; cursor: not-allowed;" title="Fitur checkout dinonaktifkan">
+        <img src="/assets/cart.svg" alt="cart icon">
+        <span>Cart</span>
+    </div>
+    <?php endif; ?>
 
     <div class="nb-bottom-dropdown">
         <button class="nb-bottom-item" id="nb-menu-btn-mobile" type="button" aria-expanded="false" aria-controls="nb-buyer-menu-mobile" style="background: transparent; border: none; cursor: pointer;">

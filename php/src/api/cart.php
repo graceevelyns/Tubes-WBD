@@ -3,9 +3,11 @@ require_once __DIR__ . '/../lib/Bootstrap.php';
 require_once __DIR__ . '/../lib/Database.php';
 require_once __DIR__ . '/../lib/Response.php';
 require_once __DIR__ . '/../lib/Session.php';
+require_once __DIR__ . '/../lib/FeatureFlagHelper.php';
 
 use Lib\Database;
 use Lib\Response;
+use Lib\FeatureFlagHelper;
 
 require_role('BUYER');
 
@@ -67,6 +69,18 @@ try {
     }
 
     if ($action === 'addToCart' && $method === 'POST') {
+        // Check if checkout is enabled
+        $featureAccess = FeatureFlagHelper::getFeatureAccess();
+        $checkoutEnabled = $featureAccess['checkoutEnabled'] ?? true;
+        
+        if (!$checkoutEnabled) {
+            $reason = $featureAccess['checkoutReason'] ?? 'Fitur checkout dinonaktifkan';
+            return Response::json([
+                'error' => $reason,
+                'checkout_disabled' => true
+            ], 403);
+        }
+
         $input = json_decode(file_get_contents('php://input'), true);
         $product_id = $input['product_id'] ?? null;
         $quantity = (int)($input['quantity'] ?? 1);

@@ -82,7 +82,16 @@
             Toaster.error("Respon server tidak valid");
           }
         } else {
-          Toaster.error("Permintaan gagal (" + xhr.status + ")");
+          try {
+            const res = JSON.parse(xhr.responseText);
+            if (res.error) {
+              Toaster.error(res.error);
+            } else {
+              Toaster.error("Permintaan gagal (" + xhr.status + ")");
+            }
+          } catch (err) {
+            Toaster.error("Permintaan gagal (" + xhr.status + ")");
+          }
         }
       }
     };
