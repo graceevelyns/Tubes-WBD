@@ -539,6 +539,12 @@ try {
             ");
             $stmt->execute([$reject_reason, $order_id]);
 
+            NotificationHelper::sendOrderNotification(
+                $order['buyer_id'],
+                $order_id,
+                "Pesanan Anda ditolak: " . $reject_reason
+            );
+
             $pdo->commit();
 
             return Response::json(['success' => true, 'message' => 'Pesanan ditolak, balance buyer dikembalikan, dan stock produk dikembalikan']);
@@ -562,7 +568,7 @@ try {
             return Response::json(['success' => false, 'error' => 'Waktu pengiriman harus setelah waktu saat ini'], 400);
         }
 
-        $stmt = $pdo->prepare("SELECT status FROM \"order\" WHERE order_id = ?");
+        $stmt = $pdo->prepare("SELECT o.status, o.buyer_id FROM \"order\" o WHERE o.order_id = ?");
         $stmt->execute([$order_id]);
         $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -580,6 +586,13 @@ try {
             WHERE order_id = ?
         ");
         $stmt->execute([$delivery_time, $order_id]);
+
+        // Send notification to buyer
+        NotificationHelper::sendOrderNotification(
+            $order['buyer_id'],
+            $order_id,
+            "Pesanan Anda sedang dalam pengiriman"
+        );
 
         return Response::json(['success' => true, 'message' => 'Barang berhasil dikirim']);
     }

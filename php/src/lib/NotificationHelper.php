@@ -17,13 +17,14 @@ class NotificationHelper
             self::init();
         }
 
-        $url = self::$nodeApiUrl . '/api/notification/order';
+        $url = self::$nodeApiUrl . '/api/notifications/order';
         $payload = json_encode([
             'userId' => (int)$userId,
             'orderId' => (int)$orderId,
             'message' => $message
         ]);
 
+        error_log("Sending order notification to: $url with payload: $payload");
         return self::sendRequest($url, $payload);
     }
     public static function sendChatNotification($userId, $chatRoomId, $content)
@@ -32,13 +33,14 @@ class NotificationHelper
             self::init();
         }
 
-        $url = self::$nodeApiUrl . '/api/notification/chat';
+        $url = self::$nodeApiUrl . '/api/notifications/chat';
         $payload = json_encode([
             'userId' => (int)$userId,
             'chatRoomId' => $chatRoomId,
             'content' => $content
         ]);
 
+        error_log("Sending chat notification to: $url");
         return self::sendRequest($url, $payload);
     }
 
@@ -48,13 +50,14 @@ class NotificationHelper
             self::init();
         }
 
-        $url = self::$nodeApiUrl . '/api/notification/auction';
+        $url = self::$nodeApiUrl . '/api/notifications/auction';
         $payload = json_encode([
             'userId' => (int)$userId,
             'auctionId' => (int)$auctionId,
             'message' => $message
         ]);
 
+        error_log("Sending auction notification to: $url");
         return self::sendRequest($url, $payload);
     }
     private static function sendRequest($url, $payload)
@@ -72,9 +75,14 @@ class NotificationHelper
 
             $response = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $curlError = curl_error($ch);
             curl_close($ch);
 
-            error_log("Notification sent to $url: HTTP $httpCode");
+            if ($curlError) {
+                error_log("Notification CURL error: $curlError");
+            }
+
+            error_log("Notification sent to $url: HTTP $httpCode, Response: $response");
 
             return $httpCode >= 200 && $httpCode < 300;
         } catch (\Exception $e) {

@@ -103,14 +103,17 @@ export class NotificationService {
 
   async sendOrderNotification(userId: number, orderData: any) {
     try {
-      // Check both user preferences AND admin feature access
+      console.log(`[NotificationService] Sending order notification to user ${userId}:`, orderData);
+
       const preferences = await this.notificationRepository.getEffectivePreferences(userId);
+      console.log(`[NotificationService] User ${userId} preferences:`, preferences);
 
       if (!preferences.order_enabled) {
         console.log(`Order notifications disabled for user ${userId} (user preference or admin restriction)`);
         return;
       }
 
+      console.log(`[NotificationService] Sending push notification to user ${userId}`);
       await this.sendToUser(userId, {
         title: 'Update Pesanan',
         body: orderData.message,
@@ -120,6 +123,7 @@ export class NotificationService {
           orderId: orderData.orderId,
         },
       });
+      console.log(`[NotificationService] Order notification sent successfully to user ${userId}`);
     } catch (error) {
       console.error('Error sending order notification:', error);
     }
