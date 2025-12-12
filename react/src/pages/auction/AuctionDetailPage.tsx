@@ -682,17 +682,17 @@ export const AuctionDetailPage: React.FC = () => {
 
               <div className="mb-4">
                 <p className="text-sm text-gray-500">Toko</p>
-                <button
-                  onClick={() => navigate(`/store/${auction.store_id}`)}
+                <a
+                  href={`/pages/buyer/detailstore.php?store_id=${auction.store_id}`}
                   className="text-lg font-medium text-green-600 hover:text-green-700 hover:underline transition-colors"
                 >
                   {auction.store_name}
-                </button>
+                </a>
               </div>
 
               <div className="mb-4">
                 <p className="text-sm text-gray-500">Deskripsi</p>
-                <p className="text-gray-700 whitespace-pre-line">{auction.product_description}</p>
+                <div className="text-gray-700" dangerouslySetInnerHTML={{ __html: auction.product_description }} />
               </div>
 
               <div className="grid grid-cols-2 gap-4 pt-4 border-t">
@@ -905,7 +905,7 @@ export const AuctionDetailPage: React.FC = () => {
                   <Button
                     type="submit"
                     isLoading={placingBid}
-                    disabled={placingBid || !isAuctionFeatureEnabled}
+                    disabled={placingBid || !isAuctionFeatureEnabled || !bidAmount || parseFloat(bidAmount) < (auction.current_price + auction.min_increment)}
                     fullWidth
                     variant="primary"
                     size="lg"
