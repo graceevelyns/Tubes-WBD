@@ -7,15 +7,30 @@ export class NotificationRepository {
     p256dhKey: string;
     authKey: string;
   }) {
-    const result = await queryOne(
-      `INSERT INTO push_subscriptions (user_id, endpoint, p256dh_key, auth_key)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (user_id, endpoint) DO UPDATE
-       SET p256dh_key = $3, auth_key = $4
-       RETURNING *`,
-      [data.userId, data.endpoint, data.p256dhKey, data.authKey]
+    const existing = await queryOne(
+      `SELECT * FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2`,
+      [data.userId, data.endpoint]
     );
-    return result;
+
+    if (existing) {
+      const result = await queryOne(
+        `UPDATE push_subscriptions 
+         SET p256dh_key = $1, auth_key = $2 
+         WHERE user_id = $3 AND endpoint = $4
+         RETURNING *`,
+        [data.p256dhKey, data.authKey, data.userId, data.endpoint]
+      );
+      return result;
+    } else {
+      // Insert new subscription
+      const result = await queryOne(
+        `INSERT INTO push_subscriptions (user_id, endpoint, p256dh_key, auth_key)
+         VALUES ($1, $2, $3, $4)
+         RETURNING *`,
+        [data.userId, data.endpoint, data.p256dhKey, data.authKey]
+      );
+      return result;
+    }
   }
 
   async getSubscriptionsByUserId(userId: number) {

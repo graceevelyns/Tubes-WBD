@@ -319,7 +319,8 @@ const ChatPage = () => {
     connect();
     loadRooms();
     
-    subscribeToNotifications().catch(() => {
+    subscribeToNotifications().catch((err) => {
+      console.error('[ChatPage] Failed to subscribe to notifications:', err);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, authState.isLoading]);

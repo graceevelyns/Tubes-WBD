@@ -58,11 +58,10 @@ export function usePushNotification(): UsePushNotificationReturn {
     }
   }, []);
 
-  /**
-   * Request notification permission and subscribe to push
-   */
   const subscribe = async () => {
-    if (!isSupported) {
+    const supported = NotificationService.isSupported();
+    
+    if (!supported) {
       throw new Error('Push notifications not supported in this browser');
     }
 
@@ -70,38 +69,55 @@ export function usePushNotification(): UsePushNotificationReturn {
     setError(null);
 
     try {
+      console.log('[usePushNotification] Step 1: Requesting permission...');
       // 1. Request notification permission
       const perm = await NotificationService.requestPermission();
       setPermission(perm);
+      console.log('[usePushNotification] Permission result:', perm);
 
       if (perm !== 'granted') {
         throw new Error('Notification permission denied');
       }
 
+      console.log('[usePushNotification] Step 2: Registering service worker...');
       // 2. Register service worker if not already registered
       let registration = await navigator.serviceWorker.getRegistration();
       if (!registration) {
-        registration = await navigator.serviceWorker.register('/sw.js', {
-          scope: '/',
+        console.log('[usePushNotification] No existing registration, registering new one...');
+        
+        // Determine the correct service worker path based on current URL
+        const swPath = window.location.pathname.startsWith('/new/') ? '/new/sw.js' : '/sw.js';
+        console.log('[usePushNotification] Service worker path:', swPath);
+        
+        registration = await navigator.serviceWorker.register(swPath, {
+          scope: window.location.pathname.startsWith('/new/') ? '/new/' : '/',
         });
       }
+      console.log('[usePushNotification] Service worker registration:', registration);
 
       // Wait for service worker to be ready
+      console.log('[usePushNotification] Waiting for service worker to be ready...');
       await navigator.serviceWorker.ready;
+      console.log('[usePushNotification] Service worker is ready');
 
+      console.log('[usePushNotification] Step 3: Getting VAPID public key...');
       // 3. Get VAPID public key from backend
       const vapidPublicKey = await notificationService.getVapidPublicKey();
+      console.log('[usePushNotification] VAPID public key received:', vapidPublicKey ? 'YES' : 'NO');
 
       if (!vapidPublicKey) {
         throw new Error('Failed to get VAPID public key');
       }
 
+      console.log('[usePushNotification] Step 4: Subscribing to push manager...');
       // 4. Subscribe to push notifications
       const sub = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
       });
+      console.log('[usePushNotification] Push subscription created:', sub);
 
+      console.log('[usePushNotification] Step 5: Sending subscription to backend...');
       // 5. Send subscription to backend
       await notificationService.subscribe({
         endpoint: sub.endpoint,
@@ -110,10 +126,13 @@ export function usePushNotification(): UsePushNotificationReturn {
           auth: arrayBufferToBase64(sub.getKey('auth')),
         },
       });
+      console.log('[usePushNotification] Subscription sent to backend successfully');
 
       setSubscription(sub);
+      console.log('[usePushNotification] Subscribe complete!');
 
     } catch (err) {
+      console.error('[usePushNotification] Subscribe error:', err);
       const errorMessage = err instanceof Error ? err.message : 'Failed to enable notifications';
       setError(errorMessage);
       throw new Error(errorMessage);

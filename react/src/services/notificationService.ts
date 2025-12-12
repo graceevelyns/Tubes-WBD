@@ -56,10 +56,17 @@ export interface ApiErrorResponse {
 export class NotificationService {
 
   async getVapidPublicKey(): Promise<string> {
-    const response = await nodeApiClient.get<ApiResponse<VapidKeyResponse>>(
+    const response = await nodeApiClient.get<VapidKeyResponse>(
       '/notifications/vapid-public-key'
     );
-    return response.data.data.publicKey;
+    console.log('[NotificationService] VAPID response:', response);
+    console.log('[NotificationService] VAPID response.data:', response.data);
+    
+    if (!response.data?.publicKey) {
+      throw new Error('Invalid VAPID key response format');
+    }
+    
+    return response.data.publicKey;
   }
 
   async subscribe(subscription: SubscribeRequest): Promise<void> {
