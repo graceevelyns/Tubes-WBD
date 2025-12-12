@@ -23,29 +23,21 @@ const server = serve({
     const url = new URL(req.url);
 
     if (url.pathname === '/ws/auction') {
-      console.log('[Server] Auction WebSocket upgrade attempt');
       const upgraded = server.upgrade(req, {
         data: {
           auctionRooms: new Set<number>(),
         } as any,
       });
       if (upgraded) {
-        console.log('[Server] Auction WebSocket upgrade successful');
         return undefined;
       }
-      console.log('[Server] Auction WebSocket upgrade failed');
       return new Response('WebSocket upgrade failed', { status: 400 });
     }
 
     if (url.pathname === '/ws/chat') {
-      console.log('[Server] Chat WebSocket upgrade attempt');
 
       const token = url.searchParams.get('token');
       const cookieHeader = req.headers.get('Cookie') || '';
-
-      console.log('[Server] Token from query:', !!token);
-      console.log('[Server] Cookie header present:', !!cookieHeader);
-
       const upgraded = server.upgrade(req, {
         data: {
           userId: 0,
@@ -57,7 +49,6 @@ const server = serve({
       });
 
       if (upgraded) {
-        console.log('[Server] Chat WebSocket upgrade successful (pending auth)');
         return undefined;
       }
 

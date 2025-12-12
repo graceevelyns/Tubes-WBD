@@ -46,14 +46,9 @@ const server = Bun.serve<CombinedWebSocketData>({
       return new Response('Upgrade failed', { status: 500 });
     }
     if (url.pathname === '/ws/chat') {
-      console.log('[Server] Chat WebSocket upgrade attempt');
 
       const token = url.searchParams.get('token');
       const cookieHeader = req.headers.get('Cookie') || '';
-
-      console.log('[Server] Token from query:', !!token);
-      console.log('[Server] Cookie header present:', !!cookieHeader);
-
       const success = server.upgrade(req, {
         data: {
           type: 'chat',
@@ -66,7 +61,6 @@ const server = Bun.serve<CombinedWebSocketData>({
       });
 
       if (success) {
-        console.log('[Server] Chat WebSocket upgrade successful (pending auth)');
         return undefined;
       }
 

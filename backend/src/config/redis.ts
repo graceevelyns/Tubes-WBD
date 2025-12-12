@@ -12,11 +12,10 @@ const redis = new Redis({
 });
 
 redis.on('connect', () => {
-  console.log('✓ Redis client connected');
-});
+  console.log('Connected to Redis server');});
 
 redis.on('error', (err) => {
-  console.error('✗ Redis error:', err);
+  console.error('Redis error:', err);
 });
 
 export default redis;

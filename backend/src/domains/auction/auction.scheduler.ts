@@ -12,7 +12,6 @@ export class AuctionScheduler {
   }
 
   start() {
-    console.log('[AuctionScheduler] Starting auction scheduler...');
     this.activateInterval = setInterval(async () => {
       try {
         await this.auctionService.activateScheduledAuctions();
@@ -29,11 +28,9 @@ export class AuctionScheduler {
       }
     }, 1000);
 
-    console.log('[AuctionScheduler] Auction scheduler started successfully');
   }
 
   stop() {
-    console.log('[AuctionScheduler] Stopping auction scheduler...');
 
     if (this.activateInterval) {
       clearInterval(this.activateInterval);
@@ -45,7 +42,6 @@ export class AuctionScheduler {
       this.endInterval = null;
     }
 
-    console.log('[AuctionScheduler] Auction scheduler stopped');
   }
 }
 

@@ -373,7 +373,6 @@ export class AuctionService {
 
       broadcastAuctionActivated(auction.auction_id);
 
-      console.log(`[AuctionService] Activated auction ${auction.auction_id}`);
     }
   }
 
@@ -395,13 +394,11 @@ export class AuctionService {
 
       if (highestBid) {
         await this.createOrderFromAuction(auction, highestBid);
-        console.log(`[AuctionService] Ended auction ${auction.auction_id} with winner ${winnerId}`);
       } else {
         await this.db.query(
           'UPDATE product SET stock = stock + $1 WHERE product_id = $2',
           [auction.quantity, auction.product_id]
         );
-        console.log(`[AuctionService] Ended auction ${auction.auction_id} with no winner`);
       }
     }
   }
