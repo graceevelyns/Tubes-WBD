@@ -64,7 +64,7 @@ export class AdminRepository {
       `SELECT user_id AS id, name, email, role, balance, created_at
        FROM users
        ${whereClause}
-       ORDER BY created_at DESC
+       ORDER BY user_id ASC
        LIMIT ${limit} OFFSET ${offset}`,
       values
     );

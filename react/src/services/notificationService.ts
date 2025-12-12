@@ -109,6 +109,25 @@ export class NotificationService {
     return response.data;
   }
 
+  async getGlobalFeatureAccess(): Promise<FeatureAccess> {
+    const response = await nodeApiClient.get<FeatureAccess>(
+      '/notifications/feature-access/public'
+    );
+    console.log('Fetched global feature access:', response);
+    return response.data;
+  }
+
+  async getPublicFeatureAccess(userId?: number): Promise<FeatureAccess> {
+    const response = await nodeApiClient.get<FeatureAccess>(
+      '/notifications/feature-access/public',
+      {
+        params: userId ? { userId } : undefined
+      }
+    );
+    console.log('Fetched public feature access:', response);
+    return response.data;
+  }
+
   static isSupported(): boolean {
     return (
       'serviceWorker' in navigator &&

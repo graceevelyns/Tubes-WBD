@@ -4,6 +4,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { AuctionProvider } from './contexts/AuctionContext';
 import { ChatProvider } from './contexts/ChatContext';
 import { ToastProvider } from './components/common/ToastContainer';
+import { FeatureAccessProvider } from './contexts/FeatureAccessContext';
 import MainLayout from './components/layout/MainLayout';
 import { AuctionListPage } from './pages/auction/AuctionListPage';
 import { AuctionDetailPage } from './pages/auction/AuctionDetailPage';
@@ -13,6 +14,8 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 // import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 // import { AdminFeatureFlagsPage } from './pages/admin/AdminFeatureFlagsPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+import { FeatureGate } from './components/common/FeatureGate';
+import FeatureDisabledPage from './pages/feature/FeatureDisabledPage';
 
 const requestNotificationPermission = async () => {
   if (!('Notification' in window)) {
@@ -72,24 +75,55 @@ function App() {
   return (
     <ToastProvider>
       <AuthProvider>
-        <AuctionProvider>
-          <ChatProvider>
-            <MainLayout>
-              <Routes>
-                <Route path="/" element={<Navigate to="/admin/login" replace />} />
-                <Route path="/auction" element={<AuctionListPage />} />
-                <Route path="/auction/create" element={<CreateAuctionPage />} />
-                <Route path="/auction/:id" element={<AuctionDetailPage />} />
-                <Route path="/chat" element={<ChatPage />} />
-                <Route path="/admin/login" element={<AdminLoginPage />} />
-                <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-                <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
-                {/* <Route path="/admin/users" element={<AdminUsersPage />} /> */}
-                {/* <Route path="/admin/feature-flags" element={<AdminFeatureFlagsPage />} /> */}
-              </Routes>
-            </MainLayout>
-          </ChatProvider>
-        </AuctionProvider>
+        <FeatureAccessProvider>
+          <AuctionProvider>
+            <ChatProvider>
+              <MainLayout>
+                <Routes>
+                  <Route path="/" element={<Navigate to="/admin/login" replace />} />
+                  <Route
+                    path="/auction"
+                    element={
+                      <FeatureGate feature="auction">
+                        <AuctionListPage />
+                      </FeatureGate>
+                    }
+                  />
+                  <Route
+                    path="/auction/create"
+                    element={
+                      <FeatureGate feature="auction">
+                        <CreateAuctionPage />
+                      </FeatureGate>
+                    }
+                  />
+                  <Route
+                    path="/auction/:id"
+                    element={
+                      <FeatureGate feature="auction">
+                        <AuctionDetailPage />
+                      </FeatureGate>
+                    }
+                  />
+                  <Route
+                    path="/chat"
+                    element={
+                      <FeatureGate feature="chat">
+                        <ChatPage />
+                      </FeatureGate>
+                    }
+                  />
+                  <Route path="/feature-disabled" element={<FeatureDisabledPage />} />
+                  <Route path="/admin/login" element={<AdminLoginPage />} />
+                  <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+                  <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+                  {/* <Route path="/admin/users" element={<AdminUsersPage />} /> */}
+                  {/* <Route path="/admin/feature-flags" element={<AdminFeatureFlagsPage />} /> */}
+                </Routes>
+              </MainLayout>
+            </ChatProvider>
+          </AuctionProvider>
+        </FeatureAccessProvider>
       </AuthProvider>
     </ToastProvider>
   );

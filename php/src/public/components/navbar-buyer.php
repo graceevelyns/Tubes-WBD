@@ -17,6 +17,8 @@ $maxTopUp = max(1, $INT_MAX_DB - $balance);
 
 $featureAccess = FeatureFlagHelper::getFeatureAccess();
 $checkoutEnabled = $featureAccess['checkoutEnabled'] ?? true;
+$auctionEnabled = $featureAccess['auctionEnabled'] ?? true;
+$chatEnabled = $featureAccess['chatEnabled'] ?? true;
 
 $cart_sql = "SELECT COUNT(*) as cart_count FROM cart_item WHERE buyer_id = ? and is_deleted = FALSE;";
 $cart_stmt = $pdo->prepare($cart_sql);
@@ -31,23 +33,23 @@ $cart_count = (int) $cart_result['cart_count'];
     </a>
 
     <div class="nb-right">
-        <a class="nb-link" href="/new/auction" aria-label="Auction">Auction</a>
-        <a class="nb-link" href="/new/chat" aria-label="Chat">Chat</a>
+        <?php if ($auctionEnabled): ?>
+            <a class="nb-link" href="/new/auction" aria-label="Auction">Auction</a>
+        <?php endif; ?>
+        <?php if ($chatEnabled): ?>
+            <a class="nb-link" href="/new/chat" aria-label="Chat">Chat</a>
+        <?php endif; ?>
 
 
         <?php if ($checkoutEnabled): ?>
-        <a class="nb-cart" href="/pages/buyer/cart.php" aria-label="cart">
-            <img src="/assets/cart.svg" alt="cart icon">
-            <?php if ($cart_count > 0): ?>
-                <span class="nb-cart-badge" aria-label="items in cart">
-                    <?= htmlspecialchars($cart_count) ?>
-                </span>
-            <?php endif; ?>
-        </a>
-        <?php else: ?>
-        <div class="nb-cart" style="opacity: 0.5; cursor: not-allowed;" title="Fitur checkout dinonaktifkan" aria-label="cart disabled">
-            <img src="/assets/cart.svg" alt="cart icon">
-        </div>
+            <a class="nb-cart" href="/pages/buyer/cart.php" aria-label="cart">
+                <img src="/assets/cart.svg" alt="cart icon">
+                <?php if ($cart_count > 0): ?>
+                    <span class="nb-cart-badge" aria-label="items in cart">
+                        <?= htmlspecialchars($cart_count) ?>
+                    </span>
+                <?php endif; ?>
+            </a>
         <?php endif; ?>
 
         <button class="nb-btn" id="nb-balance-btn" type="button" aria-haspopup="dialog" aria-controls="nb-topup-modal">
@@ -73,26 +75,23 @@ $cart_count = (int) $cart_result['cart_count'];
         <span>Home</span>
     </a>
 
-    <a class="nb-bottom-item" href="/new/auction" aria-label="Auction">
-        <img src="/assets/cart.svg" alt="auction">
-        <span>Auction</span>
-    </a>
+    <?php if ($auctionEnabled): ?>
+        <a class="nb-bottom-item" href="/new/auction" aria-label="Auction">
+            <img src="/assets/cart.svg" alt="auction">
+            <span>Auction</span>
+        </a>
+    <?php endif; ?>
 
     <?php if ($checkoutEnabled): ?>
-    <a class="nb-bottom-item nb-cart-mobile" href="/pages/buyer/cart.php" aria-label="Cart">
-        <img src="/assets/cart.svg" alt="cart icon">
-        <?php if ($cart_count > 0): ?>
-            <span class="nb-cart-badge-mobile" aria-label="items in cart">
-                <?= htmlspecialchars($cart_count) ?>
-            </span>
-        <?php endif; ?>
-        <span>Cart</span>
-    </a>
-    <?php else: ?>
-    <div class="nb-bottom-item" style="opacity: 0.5; cursor: not-allowed;" title="Fitur checkout dinonaktifkan">
-        <img src="/assets/cart.svg" alt="cart icon">
-        <span>Cart</span>
-    </div>
+        <a class="nb-bottom-item nb-cart-mobile" href="/pages/buyer/cart.php" aria-label="Cart">
+            <img src="/assets/cart.svg" alt="cart icon">
+            <?php if ($cart_count > 0): ?>
+                <span class="nb-cart-badge-mobile" aria-label="items in cart">
+                    <?= htmlspecialchars($cart_count) ?>
+                </span>
+            <?php endif; ?>
+            <span>Cart</span>
+        </a>
     <?php endif; ?>
 
     <div class="nb-bottom-dropdown">

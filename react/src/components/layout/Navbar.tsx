@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { isPhpUser } from '@/types/auth';
+import { useFeatureAccess } from '@/contexts/FeatureAccessContext';
 
 export const Navbar: React.FC = () => {
   const { authState, logout } = useAuth();
@@ -12,6 +13,11 @@ export const Navbar: React.FC = () => {
   const user = isPhpUser(authState.user) ? authState.user : null;
   const isBuyer = user?.role === 'buyer';
   const isSeller = user?.role === 'seller';
+  const { features } = useFeatureAccess();
+
+  const auctionEnabled = features.auction.enabled;
+  const chatEnabled = features.chat.enabled;
+  const checkoutEnabled = features.checkout.enabled;
 
   const handleLogout = async () => {
     try {
@@ -45,30 +51,36 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center gap-4 whitespace-nowrap">
           {isBuyer && (
             <>
-              <Link
-                to="/auction"
-                className="hidden md:inline-flex items-center bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] no-underline hover:bg-[#eafaea] font-bold text-[14px]"
-              >
-                Auction
-              </Link>
-              <Link
-                to="/chat"
-                className="hidden md:inline-flex items-center bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] no-underline hover:bg-[#eafaea] font-bold text-[14px]"
-              >
-                Chat
-              </Link>
+              {auctionEnabled && (
+                <Link
+                  to="/auction"
+                  className="hidden md:inline-flex items-center bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] no-underline hover:bg-[#eafaea] font-bold text-[14px]"
+                >
+                  Auction
+                </Link>
+              )}
+              {chatEnabled && (
+                <Link
+                  to="/chat"
+                  className="hidden md:inline-flex items-center bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] no-underline hover:bg-[#eafaea] font-bold text-[14px]"
+                >
+                  Chat
+                </Link>
+              )}
 
-              <a
-                href="http://localhost/pages/buyer/cart.php"
-                className="hidden md:inline-flex items-center relative no-underline"
-                aria-label="cart"
-              >
-                <img
-                  src="http://localhost/assets/cart.svg"
-                  alt="cart icon"
-                  className="h-6 block"
-                />
-              </a>
+              {checkoutEnabled && (
+                <a
+                  href="http://localhost/pages/buyer/cart.php"
+                  className="hidden md:inline-flex items-center relative no-underline"
+                  aria-label="cart"
+                >
+                  <img
+                    src="http://localhost/assets/cart.svg"
+                    alt="cart icon"
+                    className="h-6 block"
+                  />
+                </a>
+              )}
 
               <button
                 type="button"
@@ -141,18 +153,22 @@ export const Navbar: React.FC = () => {
               >
                 Orders
               </a>
-              <Link
-                to="/auction"
-                className="hidden md:inline-flex items-center bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] no-underline hover:bg-[#eafaea] font-bold text-[14px]"
-              >
-                Auction
-              </Link>
-              <Link
-                to="/chat"
-                className="hidden md:inline-flex items-center bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] no-underline hover:bg-[#eafaea] font-bold text-[14px]"
-              >
-                Chat
-              </Link>
+              {auctionEnabled && (
+                <Link
+                  to="/auction"
+                  className="hidden md:inline-flex items-center bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] no-underline hover:bg-[#eafaea] font-bold text-[14px]"
+                >
+                  Auction
+                </Link>
+              )}
+              {chatEnabled && (
+                <Link
+                  to="/chat"
+                  className="hidden md:inline-flex items-center bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] no-underline hover:bg-[#eafaea] font-bold text-[14px]"
+                >
+                  Chat
+                </Link>
+              )}
 
               {/* Balance Label */}
               {user.balance !== undefined && (
@@ -188,29 +204,33 @@ export const Navbar: React.FC = () => {
               <span>Home</span>
             </a>
 
-            <Link
-              to="/auction"
-              className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea]"
-            >
-              <img
-                src="http://localhost/assets/cart.svg"
-                alt="auction"
-                className="h-6 w-6 mb-1"
-              />
-              <span>Auction</span>
-            </Link>
+            {auctionEnabled && (
+              <Link
+                to="/auction"
+                className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea]"
+              >
+                <img
+                  src="http://localhost/assets/cart.svg"
+                  alt="auction"
+                  className="h-6 w-6 mb-1"
+                />
+                <span>Auction</span>
+              </Link>
+            )}
 
-            <a
-              href="http://localhost/pages/buyer/cart.php"
-              className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea] relative"
-            >
-              <img
-                src="http://localhost/assets/cart.svg"
-                alt="cart"
-                className="h-6 w-6 mb-1"
-              />
-              <span>Cart</span>
-            </a>
+            {checkoutEnabled && (
+              <a
+                href="http://localhost/pages/buyer/cart.php"
+                className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea] relative"
+              >
+                <img
+                  src="http://localhost/assets/cart.svg"
+                  alt="cart"
+                  className="h-6 w-6 mb-1"
+                />
+                <span>Cart</span>
+              </a>
+            )}
 
             <div className="relative">
               <button
@@ -288,17 +308,19 @@ export const Navbar: React.FC = () => {
               <span>Orders</span>
             </a>
 
-            <Link
-              to="/auction"
-              className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea]"
-            >
-              <img
-                src="http://localhost/assets/cart.svg"
-                alt="auction"
-                className="h-6 w-6 mb-1"
-              />
-              <span>Auction</span>
-            </Link>
+            {auctionEnabled && (
+              <Link
+                to="/auction"
+                className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea]"
+              >
+                <img
+                  src="http://localhost/assets/cart.svg"
+                  alt="auction"
+                  className="h-6 w-6 mb-1"
+                />
+                <span>Auction</span>
+              </Link>
+            )}
 
             <div className="relative">
               <button

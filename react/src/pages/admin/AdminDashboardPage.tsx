@@ -375,7 +375,7 @@ export const AdminDashboardPage: React.FC = () => {
       if (roleFilter) params.set('role', roleFilter)
       const res = await authFetch(`/api/admin/users?${params.toString()}`)
       const data: PaginatedUsers = await res.json()
-      const filteredUsers = data.data.filter(user => user.role !== 'ADMIN').sort((a, b) => a.id - b.id)
+      const filteredUsers = data.data.filter(user => user.role !== 'ADMIN')
       setUsers(filteredUsers)
       setPagination({ page: data.page, total_pages: data.total_pages })
     } catch (err: any) {
@@ -429,6 +429,8 @@ export const AdminDashboardPage: React.FC = () => {
         return
       }
       setModalOpen(false)
+      toast.success('Berhasil menyimpan flags individu')
+      window.dispatchEvent(new Event('feature-flags-updated'))
     } catch (err: any) {
       setFlagError(err?.message || 'Gagal menyimpan flags')
     } finally {
