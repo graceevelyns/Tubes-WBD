@@ -478,3 +478,82 @@ if ($action === 'updateProduct' && $method === 'POST') {
         return Response::json(['message' => 'Terjadi kesalahan: ' . $e->getMessage()], 500);
     }
 }
+
+if ($action === 'getStores' && $method === 'GET') {
+    try {
+        $pdo = Database::pdo();
+
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $limit = max(1, min(100, (int) ($_GET['limit'] ?? 10)));
+        $offset = ($page - 1) * $limit;
+        $search = trim($_GET['search'] ?? '');
+
+        $conditions = ["s.is_deleted = FALSE"];
+        $params = [];
+
+        if ($search !== '') {
+            $conditions[] = "(LOWER(s.store_name) LIKE LOWER(?) OR LOWER(u.name) LIKE LOWER(?))";
+            $params[] = "%{$search}%";
+            $params[] = "%{$search}%";
+        }
+
+        $whereSQL = 'WHERE ' . implode(' AND ', $conditions);
+
+        $countSQL = "SELECT COUNT(*) AS total
+            FROM store s
+            JOIN users u ON u.user_id = s.user_id
+            $whereSQL
+        ";
+        $countStmt = $pdo->prepare($countSQL);
+        foreach ($params as $i => $param) {
+            $countStmt->bindValue($i + 1, $param);
+        }
+        $countStmt->execute();
+        $total = (int) $countStmt->fetchColumn();
+
+        $total_pages = max(1, ceil($total / $limit));
+
+        $stmt = $pdo->prepare("
+            SELECT
+                s.store_id,
+                s.store_name,
+                s.store_description,
+                s.store_logo_path,
+                u.name as user_name,
+                u.email
+            FROM store s
+            JOIN users u ON u.user_id = s.user_id
+            $whereSQL
+            ORDER BY s.store_name ASC
+            LIMIT ? OFFSET ?
+        ");
+        foreach ($params as $i => $param) {
+            $stmt->bindValue($i + 1, $param);
+        }
+        $stmt->bindValue(count($params) + 1, $limit, PDO::PARAM_INT);
+        $stmt->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $stores = array_map(function ($s) {
+            $s['store_name'] = htmlspecialchars((string)($s['store_name'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $s['store_description'] = htmlspecialchars((string)($s['store_description'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $s['user_name'] = htmlspecialchars((string)($s['user_name'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $s['store_logo_path'] = htmlspecialchars((string)($s['store_logo_path'] ?? ''), ENT_QUOTES, 'UTF-8');
+            return $s;
+        }, $rows ?: []);
+
+        return Response::json([
+            'success' => true,
+            'stores' => $stores,
+            'page' => $page,
+            'limit' => $limit,
+            'total' => $total,
+            'total_pages' => $total_pages
+        ]);
+    } catch (Throwable $e) {
+        return Response::json(['error' => $e->getMessage()], 500);
+    }
+}
+
+return Response::json(['error' => 'API endpoint not found'], 404);

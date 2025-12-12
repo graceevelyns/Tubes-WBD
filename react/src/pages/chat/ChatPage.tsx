@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useChat } from '@/contexts/ChatContext';
-import { formatRelativeTime, formatTime } from '@/utils/format';
+import { formatRelativeTime, formatTime, truncateText } from '@/utils/format';
 import { useAuth } from '@/contexts/AuthContext';
 import { PhpUser } from '@/types/auth';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -55,6 +55,99 @@ const ChatSkeleton = () => (
     ))}
   </div>
 );
+
+const StoreSelectorModal = ({
+  onSelectStore,
+  onClose
+}: {
+  onSelectStore: (storeId: number, storeName: string) => void;
+  onClose: () => void
+}) => {
+  const [stores, setStores] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    const fetchStores = async () => {
+      try {
+        setLoading(true);
+        const response = await phpApi.getStores(searchQuery, 1, 100);
+        setStores(response.stores || []);
+      } catch (error) {
+        console.error('Failed to fetch stores:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const timer = setTimeout(() => {
+      fetchStores();
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+        <div className="p-4 border-b">
+          <div className="flex justify-between items-center mb-3">
+            <h3 className="text-lg font-semibold">Pilih Toko</h3>
+            <button
+              onClick={onClose}
+              className="text-gray-500 hover:text-gray-700 text-2xl leading-none"
+            >
+              ×
+            </button>
+          </div>
+          <input
+            type="text"
+            placeholder="Cari toko..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full py-2 px-3 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-green-100 focus:border-green-300"
+          />
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4">
+          {loading ? (
+            <div className="text-center py-8">Loading...</div>
+          ) : stores.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">Tidak ada toko tersedia</div>
+          ) : (
+            <div className="space-y-2">
+              {stores.map((store) => (
+                <div
+                  key={store.store_id}
+                  onClick={() => {
+                    onSelectStore(store.store_id, store.store_name);
+                    onClose();
+                  }}
+                  className="border rounded-lg p-4 cursor-pointer hover:border-green-500 hover:bg-green-50 transition-all flex items-center gap-3"
+                >
+                  {store.store_logo_path ? (
+                    <div
+                      className="w-12 h-12 rounded-full bg-gray-200 bg-cover bg-center flex-shrink-0"
+                      style={{ backgroundImage: `url('http://localhost${store.store_logo_path}')` }}
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
+                      {store.store_name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <div className="font-semibold text-gray-800">{store.store_name}</div>
+                    <div className="text-sm text-gray-500">{store.user_name}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const ProductSelectorModal = ({
   activeRoom,
@@ -198,9 +291,8 @@ const MessageBubble = ({ msg, isMe }: { msg: ChatMessage; isMe: boolean }) => {
       }
     }
 
-    // Sanitize text content to prevent XSS attacks
     const sanitizedContent = DOMPurify.sanitize(msg.content, {
-      ALLOWED_TAGS: [], // No HTML tags allowed, only plain text
+      ALLOWED_TAGS: [],
       ALLOWED_ATTR: []
     });
     return (
@@ -256,6 +348,7 @@ const ChatPage = () => {
   const { rooms, activeRoom, messages, isLoading, isConnected } = state;
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [inputText, setInputText] = useState('');
   const [showMobileChat, setShowMobileChat] = useState(false);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
@@ -265,6 +358,8 @@ const ChatPage = () => {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showProductSelector, setShowProductSelector] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
+  const [showStoreSelector, setShowStoreSelector] = useState(false);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   const [isChatFeatureEnabled, setIsChatFeatureEnabled] = useState(true);
   const [chatDisabledReason, setChatDisabledReason] = useState<string | null>(null);
@@ -286,7 +381,6 @@ const ChatPage = () => {
       } catch (error) {
         // eslint-disable-next-line no-console
         console.error('[ChatPage] Failed to check feature flags:', error);
-        // Default to enabled on error
         setIsChatFeatureEnabled(true);
         setChatDisabledReason(null);
       }
@@ -295,6 +389,14 @@ const ChatPage = () => {
       checkFeatureFlags();
     }
   }, [user]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
   useEffect(() => {
     const storeId = searchParams.get('store_id');
@@ -370,31 +472,61 @@ const ChatPage = () => {
 
       navigate('/chat', { replace: true });
     }
+  };
+
+  const handleSelectStore = async (storeId: number, storeName: string) => {
+    const existingRoom = rooms.find(r => r.storeId === storeId);
+    if (existingRoom) {
+      setActiveRoom(existingRoom);
+      setShowMobileChat(true);
+    } else {
+      setIsCreatingRoom(true);
+      await createChatRoom(storeId);
+    }
   }; 
 
   const filteredRooms = useMemo(() => {
     let result = rooms;
-    if (searchTerm && user) {
+    if (debouncedSearchTerm && user) {
       result = rooms.filter((r) => {
         if (user.role === 'buyer') {
-          return r.sellerName.toLowerCase().includes(searchTerm.toLowerCase());
+          return r.sellerName.toLowerCase().includes(debouncedSearchTerm.toLowerCase());
         } else {
-          return r.buyerName.toLowerCase().includes(searchTerm.toLowerCase());
+          return r.buyerName.toLowerCase().includes(debouncedSearchTerm.toLowerCase());
         }
       });
     }
     return result.sort(
       (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
     );
-  }, [rooms, searchTerm, user]);
+  }, [rooms, debouncedSearchTerm, user]);
 
   const currentMessages = activeRoom ? messages[activeRoom.id] || [] : [];
 
   useEffect(() => {
-    if (!isHistoryLoading) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (isHistoryLoading) return;
+
+    if (isInitialLoad && currentMessages.length > 0) {
+      setTimeout(() => {
+        if (chatContainerRef.current) {
+          chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+        }
+        setIsInitialLoad(false);
+      }, 100);
+    } else if (!isInitialLoad) {
+      const container = chatContainerRef.current;
+      if (container) {
+        const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 200;
+        if (isNearBottom) {
+          messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }
+      }
     }
-  }, [currentMessages.length, activeRoom?.id, typingUsers, isHistoryLoading]);
+  }, [currentMessages.length, activeRoom?.id, typingUsers, isHistoryLoading, isInitialLoad]);
+
+  useEffect(() => {
+    setIsInitialLoad(true);
+  }, [activeRoom?.id]);
 
   useEffect(() => {
     if (!activeRoom || !user) return;
@@ -419,15 +551,19 @@ const ChatPage = () => {
 
     if (scrollTop < 50 && activeRoom && !isHistoryLoading && currentMessages.length >= 50) {
       const previousScrollHeight = scrollHeight;
+      const previousScrollTop = scrollTop;
 
       setIsHistoryLoading(true);
       await loadMoreMessages(activeRoom.id, currentMessages.length);
       setIsHistoryLoading(false);
 
       setTimeout(() => {
-        const newScrollHeight = container.scrollHeight;
-        container.scrollTop = newScrollHeight - previousScrollHeight + scrollTop;
-      }, 100);
+        if (container) {
+          const newScrollHeight = container.scrollHeight;
+          const scrollDiff = newScrollHeight - previousScrollHeight;
+          container.scrollTop = previousScrollTop + scrollDiff;
+        }
+      }, 50);
     }
   };
 
@@ -505,6 +641,13 @@ const ChatPage = () => {
 
   return (
     <div className="flex h-screen bg-white font-sans overflow-hidden">
+      {showStoreSelector && (
+        <StoreSelectorModal
+          onSelectStore={handleSelectStore}
+          onClose={() => setShowStoreSelector(false)}
+        />
+      )}
+
       {showProductSelector && (
         <ProductSelectorModal
           activeRoom={activeRoom}
@@ -525,13 +668,26 @@ const ChatPage = () => {
         <div className="p-4 mt-8 border-b border-gray-100">
           <div className="flex justify-between items-center mb-4">
             <h2 className="m-0 text-xl font-semibold text-gray-800">Chat</h2>
-            <span
-              className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${
-                isConnected ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-              }`}
-            >
-              {isConnected ? '● Online' : '○ Offline'}
-            </span>
+            <div className="flex items-center gap-2">
+              {user?.role === 'buyer' && (
+                <button
+                  onClick={() => setShowStoreSelector(true)}
+                  className="bg-green-500 hover:bg-green-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
+                  Chat Baru
+                </button>
+              )}
+              <span
+                className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${
+                  isConnected ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                }`}
+              >
+                {isConnected ? '● Online' : '○ Offline'}
+              </span>
+            </div>
           </div>
           <div className="relative">
             <input
@@ -547,15 +703,31 @@ const ChatPage = () => {
           {isLoading ? (
             <ChatSkeleton />
           ) : filteredRooms.length === 0 ? (
-            <div className="p-10 text-center text-gray-400">
-              <p>Belum ada percakapan</p>
+            <div className="p-10 text-center">
+              <svg className="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+              <p className="text-gray-400 mb-4">Belum ada percakapan</p>
+              {user?.role === 'buyer' && (
+                <button
+                  onClick={() => setShowStoreSelector(true)}
+                  className="bg-green-500 hover:bg-green-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-2"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
+                  Mulai Chat
+                </button>
+              )}
             </div>
           ) : (
             filteredRooms.map((room) => {
               const isActive = activeRoom?.id === room.id;
               const unread = room.unreadCount || 0;
               const partnerName = user?.role === 'buyer' ? room.sellerName : room.buyerName;
-              const partnerImage = '/default-avatar.png'; 
+              const partnerImage = room.partnerImagePath
+                ? `http://localhost${room.partnerImagePath}`
+                : null; 
 
               return (
                 <div
@@ -567,10 +739,16 @@ const ChatPage = () => {
                   `}
                 >
                   <div className="mr-3">
-                    <div
-                      className="w-12 h-12 rounded-full bg-gray-200 bg-cover bg-center"
-                      style={{ backgroundImage: `url('${partnerImage}')` }}
-                    />
+                    {partnerImage ? (
+                      <div
+                        className="w-12 h-12 rounded-full bg-gray-200 bg-cover bg-center"
+                        style={{ backgroundImage: `url('${partnerImage}')` }}
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center text-white font-bold text-lg">
+                        {partnerName.charAt(0).toUpperCase()}
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 overflow-hidden">
                     <div className="flex justify-between mb-1">
@@ -584,10 +762,10 @@ const ChatPage = () => {
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <div className={`text-[13px] truncate max-w-[85%] ${unread > 0 ? 'text-gray-800 font-medium' : 'text-gray-500'}`}>
-                        {room.lastMessage?.type === 'image' ? 'image attached' :
-                         room.lastMessage?.type === 'item_preview' ? 'product attached' :
-                         room.lastMessage?.content || 'Belum ada pesan'}
+                      <div className={`text-[13px] max-w-[85%] ${unread > 0 ? 'text-gray-800 font-medium' : 'text-gray-500'}`}>
+                        {room.lastMessage?.type === 'image' ? '📷 Gambar' :
+                         room.lastMessage?.type === 'item_preview' ? '📦 Produk' :
+                         room.lastMessage?.content ? truncateText(room.lastMessage.content, 50) : 'Belum ada pesan'}
                       </div>
                       {unread > 0 && (
                         <div className="flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full">
@@ -624,14 +802,23 @@ const ChatPage = () => {
                   </svg>
                 </button>
 
-                <div className="w-9 h-9 rounded-full bg-gray-200 mr-3" />
+                {activeRoom.partnerImagePath ? (
+                  <div
+                    className="w-9 h-9 rounded-full bg-gray-200 bg-cover bg-center mr-3"
+                    style={{ backgroundImage: `url('http://localhost${activeRoom.partnerImagePath}')` }}
+                  />
+                ) : (
+                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center text-white font-semibold mr-3">
+                    {(user?.role === 'buyer' ? activeRoom.sellerName : activeRoom.buyerName).charAt(0).toUpperCase()}
+                  </div>
+                )}
                 <div>
                   <div className="font-bold text-gray-800 text-sm">
                     {user?.role === 'buyer' ? activeRoom.sellerName : activeRoom.buyerName}
                   </div>
                   {typingUsers[activeRoom.id] && isChatFeatureEnabled && (
                     <div className="text-[11px] text-green-500 italic animate-pulse">
-                      sedang mengetik...
+                      {typingUsers[activeRoom.id]} sedang mengetik...
                     </div>
                   )}
                 </div>
@@ -655,8 +842,24 @@ const ChatPage = () => {
               className="flex-1 overflow-y-auto p-4 flex flex-col bg-gray-50/50 relative"
             >
               {isHistoryLoading && (
-                <div className="text-center py-2 text-xs text-gray-400">
-                  Memuat pesan...
+                <div className="flex flex-col gap-3 mb-4 animate-pulse">
+                  <div className="flex gap-2">
+                    <div className="w-10 h-10 rounded-full bg-gray-200" />
+                    <div className="flex-1">
+                      <div className="w-3/4 h-16 bg-gray-200 rounded-xl" />
+                    </div>
+                  </div>
+                  <div className="flex gap-2 justify-end">
+                    <div className="flex-1" />
+                    <div className="w-2/3 h-12 bg-blue-100 rounded-xl" />
+                    <div className="w-10 h-10 rounded-full bg-gray-200" />
+                  </div>
+                  <div className="flex gap-2">
+                    <div className="w-10 h-10 rounded-full bg-gray-200" />
+                    <div className="flex-1">
+                      <div className="w-1/2 h-14 bg-gray-200 rounded-xl" />
+                    </div>
+                  </div>
                 </div>
               )}
 

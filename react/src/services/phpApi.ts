@@ -81,9 +81,15 @@ export class PhpApiService {
     return response.data
   }
 
-  async getStores(page = 1, limit = 10) {
-    const response = await phpApiClient.get('/stores', {
-      params: { page, limit }
+  async getStores(search?: string, page = 1, limit = 10) {
+    const response = await axios.get(`http://localhost/api/products.php`, {
+      params: {
+        action: 'getStores',
+        search: search || '',
+        page,
+        limit
+      },
+      withCredentials: true,
     })
     return response.data
   }

@@ -26,11 +26,9 @@ import {
 } from '@/types/chat'
 
 export class NodeApiService {
-  // Admin Authentication
   async login(credentials: LoginCredentials): Promise<LoginResponse> {
     const response = await nodeApiClient.post<LoginResponse>('/admin/login', credentials)
     
-    // Set token for future requests
     if (response.data.token) {
       nodeApiClient.setToken(response.data.token)
     }
@@ -63,7 +61,6 @@ export class NodeApiService {
     return response.data
   }
 
-  // User Management
   async getUsers(filters: UserFilters): Promise<UsersResponse> {
     const response = await nodeApiClient.get<UsersResponse>('/admin/users', {
       params: filters
@@ -85,7 +82,6 @@ export class NodeApiService {
     await nodeApiClient.delete(`/admin/users/${userId}`)
   }
 
-  // Feature Flags
   async getFeatureFlags(): Promise<FeatureFlagsResponse> {
     const response = await nodeApiClient.get<FeatureFlagsResponse>('/admin/feature-flags')
     return response.data
@@ -107,7 +103,6 @@ export class NodeApiService {
     })
   }
 
-  // Auction Management
   async getAuctions(filters?: AuctionFilters): Promise<AuctionsResponse> {
     const response = await nodeApiClient.get<AuctionsResponse>('/auction', {
       params: filters
@@ -149,12 +144,13 @@ export class NodeApiService {
     return {
       id: data.id,
       buyerId: String(data.buyer_id),
-      sellerId: String(data.store_id), // store_id is used as sellerId
+      sellerId: String(data.store_id), 
       storeId: data.store_id,
       productId: data.product_id ? String(data.product_id) : undefined,
       buyerName: data.buyer_name || data.partner_name || '',
       sellerName: data.seller_name || data.partner_name || '',
       productName: data.product_name,
+      partnerImagePath: data.partner_image_path || null,
       lastMessage: data.last_message_content ? {
         id: '',
         roomId: data.id,

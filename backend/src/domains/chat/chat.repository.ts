@@ -26,6 +26,7 @@ export class ChatRepository {
       SELECT
         cr.*,
         s.store_name,
+        s.store_logo_path,
         u.name as buyer_name,
         (SELECT content FROM chat_messages cm
          WHERE cm.store_id = cr.store_id AND cm.buyer_id = cr.buyer_id
@@ -54,7 +55,7 @@ export class ChatRepository {
       partner_name: row.store_name,
       buyer_name: row.buyer_name,
       seller_name: row.store_name,
-      partner_image_path: undefined,
+      partner_image_path: row.store_logo_path || null,
       last_message_content: row.last_message_content,
       unread_count: row.unread_count || 0
     }));
@@ -66,6 +67,7 @@ export class ChatRepository {
         cr.*,
         u.name as buyer_name,
         s.store_name,
+        s.store_logo_path,
         (SELECT content FROM chat_messages cm
          WHERE cm.store_id = cr.store_id AND cm.buyer_id = cr.buyer_id
          ORDER BY cm.created_at DESC LIMIT 1) as last_message_content,
@@ -93,6 +95,7 @@ export class ChatRepository {
       partner_name: row.buyer_name,
       buyer_name: row.buyer_name,
       seller_name: row.store_name,
+      partner_image_path: null, // Buyers don't have profile pictures
       last_message_content: row.last_message_content,
       unread_count: row.unread_count || 0
     }));

@@ -7,6 +7,7 @@ export interface ChatRoom {
   buyerName: string
   sellerName: string
   productName?: string
+  partnerImagePath?: string | null
   lastMessage?: ChatMessage
   unreadCount: number
   createdAt: string
