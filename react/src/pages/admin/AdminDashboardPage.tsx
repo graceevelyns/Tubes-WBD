@@ -36,8 +36,7 @@ const badgeStyles: Record<UserRow['role'], string> = {
 const roleOptions: { label: string; value: '' | UserRow['role'] }[] = [
   { label: 'Semua', value: '' },
   { label: 'Buyer', value: 'BUYER' },
-  { label: 'Seller', value: 'SELLER' },
-  { label: 'Admin', value: 'ADMIN' }
+  { label: 'Seller', value: 'SELLER' }
 ]
 
 const featureLabels: Record<FeatureFlag['feature_name'], string> = {
@@ -106,6 +105,26 @@ const Toggle: React.FC<{
       />
     </button>
   </label>
+)
+
+const Checkbox: React.FC<{
+  checked: boolean
+  onChange: (val: boolean) => void
+}> = ({ checked, onChange }) => (
+  <button
+    type="button"
+    onClick={() => onChange(!checked)}
+    className={cn(
+      'w-6 h-6 rounded border-2 flex items-center justify-center transition-all focus:outline-none focus:ring-2 focus:ring-[#4CAF50] focus:ring-offset-2',
+      checked ? 'bg-[#4CAF50] border-[#4CAF50]' : 'bg-white border-gray-300'
+    )}
+  >
+    {checked && (
+      <svg className="w-4 h-4 text-white" viewBox="0 0 20 20" fill="currentColor">
+        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+      </svg>
+    )}
+  </button>
 )
 
 const Pagination: React.FC<{
@@ -190,6 +209,7 @@ const FlagModal: React.FC<{
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600"
             aria-label="Tutup"
+            type="button"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 6l12 12M6 18L18 6" />
@@ -197,7 +217,8 @@ const FlagModal: React.FC<{
           </button>
         </div>
 
-        <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+        <form onSubmit={(e) => { e.preventDefault(); onSave(); }} className="space-y-4">
+          <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
           {flags.map((flag) => {
             const disabled = !flag.is_enabled
             const reasonKey =
@@ -222,11 +243,9 @@ const FlagModal: React.FC<{
                       {flag.is_enabled ? 'Aktif' : 'Nonaktif'}
                     </span>
                   </div>
-                  <Toggle
+                  <Checkbox
                     checked={flag.is_enabled}
                     onChange={(val) => onChange({ ...flag, is_enabled: val })}
-                    label=""
-                    danger
                   />
                 </div>
                 {disabled && (
@@ -240,6 +259,8 @@ const FlagModal: React.FC<{
                       value={flag.reason || ''}
                       onChange={(e) => onChange({ ...flag, reason: e.target.value })}
                       placeholder="Minimal 10 karakter"
+                      required
+                      minLength={10}
                     />
                   </div>
                 )}
@@ -251,18 +272,19 @@ const FlagModal: React.FC<{
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <div className="flex justify-end space-x-3">
-          <Button variant="outline" onClick={onClose} className="rounded-lg">
+          <Button variant="outline" onClick={onClose} className="rounded-lg" type="button">
             Batal
           </Button>
           <Button
             variant="success"
-            onClick={onSave}
+            type="submit"
             isLoading={saving}
             className="bg-[#57A663] hover:bg-[#4b9156]"
           >
             Simpan
           </Button>
         </div>
+      </form>
       </div>
     </div>
   )
@@ -290,6 +312,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [loadingGlobal, setLoadingGlobal] = useState(true)
   const [savingGlobal, setSavingGlobal] = useState(false)
   const [globalError, setGlobalError] = useState<string | null>(null)
+  const [showGlobalConfirmModal, setShowGlobalConfirmModal] = useState(false)
 
   const token = useMemo(
     () => localStorage.getItem('nimonspedia_admin_jwt') || localStorage.getItem('admin_token'),
@@ -352,7 +375,8 @@ export const AdminDashboardPage: React.FC = () => {
       if (roleFilter) params.set('role', roleFilter)
       const res = await authFetch(`/api/admin/users?${params.toString()}`)
       const data: PaginatedUsers = await res.json()
-      setUsers(data.data)
+      const filteredUsers = data.data.filter(user => user.role !== 'ADMIN').sort((a, b) => a.id - b.id)
+      setUsers(filteredUsers)
       setPagination({ page: data.page, total_pages: data.total_pages })
     } catch (err: any) {
       setUserError(err?.message || 'Gagal memuat pengguna')
@@ -373,7 +397,11 @@ export const AdminDashboardPage: React.FC = () => {
     try {
       const res = await authFetch(`/api/admin/users/${user.id}/feature-flags`)
       const data = await res.json()
-      setUserFlags(data.flags || [])
+      // For SELLER, exclude checkout_enabled flag
+      const flags = user.role === 'SELLER' 
+        ? (data.flags || []).filter((f: FeatureFlag) => f.feature_name !== 'checkout_enabled')
+        : (data.flags || [])
+      setUserFlags(flags)
     } catch (err: any) {
       setFlagError(err?.message || 'Gagal memuat flags')
     }
@@ -381,13 +409,6 @@ export const AdminDashboardPage: React.FC = () => {
 
   const saveUserFlags = async () => {
     if (!selectedUser) return
-    const anyInvalid = userFlags.some(
-      (f) => f.is_enabled === false && (!f.reason || f.reason.trim().length < 10)
-    )
-    if (anyInvalid) {
-      setFlagError('Alasan minimal 10 karakter ketika mematikan fitur')
-      return
-    }
     setSavingFlags(true)
     setFlagError(null)
     try {
@@ -434,13 +455,7 @@ export const AdminDashboardPage: React.FC = () => {
   }, [])
 
   const saveGlobalFlags = async () => {
-    const invalid = globalFlags.some(
-      (f) => f.is_enabled === false && (!f.reason || f.reason.trim().length < 20)
-    )
-    if (invalid) {
-      setGlobalError('Alasan global minimal 20 karakter ketika mematikan fitur')
-      return
-    }
+    setShowGlobalConfirmModal(false)
     setSavingGlobal(true)
     setGlobalError(null)
     try {
@@ -640,8 +655,9 @@ export const AdminDashboardPage: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="space-y-4">
-              {globalFlags.map((flag) => {
+            <form onSubmit={(e) => { e.preventDefault(); setShowGlobalConfirmModal(true); }} className="space-y-4">
+              <div className="space-y-4">
+                {globalFlags.map((flag) => {
                 const off = !flag.is_enabled
                 return (
                   <div key={flag.feature_name} className="border border-[#dce7d8] rounded-xl p-4 bg-[#f7fbf7] shadow-inner">
@@ -688,25 +704,28 @@ export const AdminDashboardPage: React.FC = () => {
                               )
                             )
                           }
+                          required
+                          minLength={20}
                         />
                       </div>
                     )}
                   </div>
                 )
               })}
-            </div>
-          )}
+              </div>
 
-          <div className="mt-4 flex justify-end">
-            <Button
-              variant="success"
-              onClick={saveGlobalFlags}
-              isLoading={savingGlobal}
-              className="bg-[#57A663] hover:bg-[#4b9156] border-transparent px-5 font-semibold"
-            >
-              Simpan Global Flags
-            </Button>
-          </div>
+              <div className="mt-4 flex justify-end">
+                <Button
+                  variant="success"
+                  type="submit"
+                  isLoading={savingGlobal}
+                  className="bg-[#57A663] hover:bg-[#4b9156] border-transparent px-5 font-semibold"
+                >
+                  Simpan Global Flags
+                </Button>
+              </div>
+            </form>
+          )}
         </section>
       </main>
 
@@ -722,6 +741,44 @@ export const AdminDashboardPage: React.FC = () => {
         saving={savingFlags}
         error={flagError}
       />
+
+      {/* Global Flags Confirmation Modal */}
+      {showGlobalConfirmModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-[#e1eadf]">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">Konfirmasi Simpan</h3>
+                <p className="text-sm text-gray-600 mt-1">
+                  Apakah Anda yakin ingin menyimpan perubahan global feature flags?
+                </p>
+              </div>
+            </div>
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+              <p className="text-sm text-yellow-800">
+                Perubahan ini akan mempengaruhi semua pengguna di sistem.
+              </p>
+            </div>
+            <div className="flex justify-end space-x-3">
+              <Button
+                variant="outline"
+                onClick={() => setShowGlobalConfirmModal(false)}
+                className="rounded-lg"
+              >
+                Batal
+              </Button>
+              <Button
+                variant="success"
+                onClick={saveGlobalFlags}
+                isLoading={savingGlobal}
+                className="bg-[#57A663] hover:bg-[#4b9156]"
+              >
+                Ya, Simpan
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
