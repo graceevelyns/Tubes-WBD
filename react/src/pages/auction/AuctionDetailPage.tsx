@@ -32,6 +32,10 @@ export const AuctionDetailPage: React.FC = () => {
   const previousHighestBidderRef = useRef<number | null>(null);
   const [notificationPreferences, setNotificationPreferences] = useState<NotificationPreferences | null>(null);
 
+  // Feature flag state
+  const [isAuctionFeatureEnabled, setIsAuctionFeatureEnabled] = useState(true);
+  const [auctionDisabledReason, setAuctionDisabledReason] = useState<string | null>(null);
+
   const { permission, subscribe, isSupported } = usePushNotification();
   const [requestingPermission, setRequestingPermission] = useState(false);
 
@@ -71,6 +75,25 @@ export const AuctionDetailPage: React.FC = () => {
       }
     };
     fetchPreferences();
+  }, [userId]);
+
+  // Check feature flags
+  useEffect(() => {
+    const checkFeatureFlags = async () => {
+      try {
+        const features = await notificationService.getFeatureAccess();
+        setIsAuctionFeatureEnabled(features.auctionEnabled);
+        setAuctionDisabledReason(features.auctionReason);
+      } catch (error) {
+        console.error('Failed to check feature flags:', error);
+        // Default to enabled on error
+        setIsAuctionFeatureEnabled(true);
+        setAuctionDisabledReason(null);
+      }
+    };
+    if (userId) {
+      checkFeatureFlags();
+    }
   }, [userId]);
 
   const fetchUserBalance = async () => {
@@ -404,6 +427,11 @@ export const AuctionDetailPage: React.FC = () => {
   const handlePlaceBid = async () => {
     if (!auctionDetail || !auctionId) return;
 
+    if (!isAuctionFeatureEnabled) {
+      toast.error(auctionDisabledReason || 'Fitur auction telah dinonaktifkan oleh admin');
+      return;
+    }
+
     setBidError(null);
     const amount = parseFloat(bidAmount);
 
@@ -465,6 +493,11 @@ export const AuctionDetailPage: React.FC = () => {
 
   const handleCancelAuction = async () => {
     if (!auctionId || !auctionDetail) return;
+
+    if (!isAuctionFeatureEnabled) {
+      toast.error(auctionDisabledReason || 'Fitur auction telah dinonaktifkan oleh admin');
+      return;
+    }
 
     const confirmed = await confirm({
       title: 'Batalkan Lelang',
@@ -540,7 +573,28 @@ export const AuctionDetailPage: React.FC = () => {
             Kembali ke Daftar Lelang
           </button>
 
-        {isBuyer && isSupported && permission !== 'granted' && auction.status === 'active' && (
+        {/* Feature Disabled Warning */}
+        {!isAuctionFeatureEnabled && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <svg className="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <div className="ml-3 flex-1">
+                <h3 className="text-sm font-medium text-red-800">
+                  Fitur Auction Dinonaktifkan
+                </h3>
+                <p className="mt-2 text-sm text-red-700">
+                  {auctionDisabledReason || 'Fitur auction telah dinonaktifkan oleh admin. Anda tidak dapat melakukan bid atau mengelola lelang.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isBuyer && isSupported && permission !== 'granted' && auction.status === 'active' && isAuctionFeatureEnabled && (
           <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
             <div className="flex items-start">
               <div className="flex-shrink-0">
@@ -805,6 +859,14 @@ export const AuctionDetailPage: React.FC = () => {
               <div className="bg-white rounded-lg shadow-sm p-6">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">Tempatkan Penawaran</h3>
 
+                {!isAuctionFeatureEnabled && (
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                    <p className="text-red-700 text-sm font-medium">
+                      {auctionDisabledReason || 'Fitur auction telah dinonaktifkan oleh admin. Anda tidak dapat melakukan bid.'}
+                    </p>
+                  </div>
+                )}
+
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -824,6 +886,7 @@ export const AuctionDetailPage: React.FC = () => {
                     placeholder={formatCurrency(auction.current_price + auction.min_increment)}
                     error={bidError || undefined}
                     fullWidth
+                    disabled={!isAuctionFeatureEnabled}
                   />
 
                   <p className="text-sm text-gray-500">
@@ -842,7 +905,7 @@ export const AuctionDetailPage: React.FC = () => {
                   <Button
                     type="submit"
                     isLoading={placingBid}
-                    disabled={placingBid}
+                    disabled={placingBid || !isAuctionFeatureEnabled}
                     fullWidth
                     variant="primary"
                     size="lg"
@@ -859,12 +922,20 @@ export const AuctionDetailPage: React.FC = () => {
               <div className="bg-white rounded-lg shadow-sm p-6">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">Kontrol Penjual</h3>
 
+                {!isAuctionFeatureEnabled && (
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                    <p className="text-red-700 text-sm font-medium">
+                      {auctionDisabledReason || 'Fitur auction telah dinonaktifkan oleh admin. Anda tidak dapat mengelola lelang.'}
+                    </p>
+                  </div>
+                )}
+
                 <div className="space-y-3">
                   {auction.status === 'scheduled' && (
                     <Button
                       onClick={handleCancelAuction}
                       isLoading={actionLoading}
-                      disabled={actionLoading}
+                      disabled={actionLoading || !isAuctionFeatureEnabled}
                       fullWidth
                       variant="danger"
                     >
@@ -876,7 +947,7 @@ export const AuctionDetailPage: React.FC = () => {
                     <Button
                       onClick={handleCancelAuction}
                       isLoading={actionLoading}
-                      disabled={actionLoading}
+                      disabled={actionLoading || !isAuctionFeatureEnabled}
                       fullWidth
                       variant="danger"
                     >

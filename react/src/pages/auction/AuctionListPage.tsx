@@ -5,17 +5,8 @@ import { AuctionWithDetails } from '@/types/auction';
 import { useAuth } from '@/contexts/AuthContext';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
+import { notificationService } from '@/services/notificationService';
 
-/**
- * Auction List Page
- * Displays list of active and scheduled auctions with real-time updates
- * Features:
- * - Tab filtering (Active / Scheduled)
- * - Search by product name or store name with debounce
- * - Pagination
- * - Real-time countdown timers
- * - Auto-refresh when auction status changes
- */
 export const AuctionListPage: React.FC = () => {
   const navigate = useNavigate();
   const { authState } = useAuth();
@@ -32,6 +23,29 @@ export const AuctionListPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [currentTime, setCurrentTime] = useState(new Date());
+
+  // Feature flag state
+  const [isAuctionFeatureEnabled, setIsAuctionFeatureEnabled] = useState(true);
+  const [auctionDisabledReason, setAuctionDisabledReason] = useState<string | null>(null);
+
+  // Check feature flags
+  useEffect(() => {
+    const checkFeatureFlags = async () => {
+      try {
+        const features = await notificationService.getFeatureAccess();
+        setIsAuctionFeatureEnabled(features.auctionEnabled);
+        setAuctionDisabledReason(features.auctionReason);
+      } catch (error) {
+        console.error('Failed to check feature flags:', error);
+        // Default to enabled on error
+        setIsAuctionFeatureEnabled(true);
+        setAuctionDisabledReason(null);
+      }
+    };
+    if (user) {
+      checkFeatureFlags();
+    }
+  }, [user]);
 
   // Debounce search input
   useEffect(() => {
@@ -214,11 +228,43 @@ export const AuctionListPage: React.FC = () => {
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Auctions</h1>
           </div>
           {isSeller && (
-            <Button onClick={() => navigate('/auction/create')} variant="primary" className='!bg-green-500'>
+            <Button
+              onClick={() => {
+                if (!isAuctionFeatureEnabled) {
+                  alert(auctionDisabledReason || 'Fitur auction telah dinonaktifkan oleh admin');
+                  return;
+                }
+                navigate('/auction/create');
+              }}
+              variant="primary"
+              className='!bg-green-500'
+              disabled={!isAuctionFeatureEnabled}
+            >
               Buat Lelang Baru
             </Button>
           )}
         </div>
+
+        {/* Feature Disabled Warning */}
+        {!isAuctionFeatureEnabled && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <svg className="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <div className="ml-3 flex-1">
+                <h3 className="text-sm font-medium text-red-800">
+                  Fitur Auction Dinonaktifkan
+                </h3>
+                <p className="mt-2 text-sm text-red-700">
+                  {auctionDisabledReason || 'Fitur auction telah dinonaktifkan oleh admin. Anda tidak dapat membuat lelang baru atau melakukan bid.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Filters */}
         <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
@@ -300,8 +346,14 @@ export const AuctionListPage: React.FC = () => {
               {auctions.map((auction) => (
                 <div
                   key={auction.auction_id}
-                  className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer overflow-hidden"
-                  onClick={() => navigate(`/auction/${auction.auction_id}`)}
+                  className={`bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer overflow-hidden ${!isAuctionFeatureEnabled ? 'opacity-60' : ''}`}
+                  onClick={() => {
+                    if (!isAuctionFeatureEnabled) {
+                      alert(auctionDisabledReason || 'Fitur auction telah dinonaktifkan oleh admin');
+                      return;
+                    }
+                    navigate(`/auction/${auction.auction_id}`);
+                  }}
                 >
                   {/* Image */}
                   <div className="relative h-48 bg-gray-200">

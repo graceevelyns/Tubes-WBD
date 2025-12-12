@@ -7,6 +7,7 @@ import { PhpUser } from '@/types/auth';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
 import { useToast } from '@/components/common/ToastContainer';
+import { notificationService } from '@/services/notificationService';
 
 interface Product {
   product_id: number;
@@ -41,11 +42,40 @@ export const CreateAuctionPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Feature flag state
+  const [isAuctionFeatureEnabled, setIsAuctionFeatureEnabled] = useState(true);
+  const [auctionDisabledReason, setAuctionDisabledReason] = useState<string | null>(null);
+
   useEffect(() => {
     if (!user || user.role !== 'seller') {
       navigate('/auction');
     }
   }, [user, navigate]);
+
+  // Check feature flags
+  useEffect(() => {
+    const checkFeatureFlags = async () => {
+      try {
+        const features = await notificationService.getFeatureAccess();
+        setIsAuctionFeatureEnabled(features.auctionEnabled);
+        setAuctionDisabledReason(features.auctionReason);
+
+        // Redirect if auction is disabled
+        if (!features.auctionEnabled) {
+          toast.error(features.auctionReason || 'Fitur auction telah dinonaktifkan oleh admin');
+          navigate('/auction');
+        }
+      } catch (error) {
+        console.error('Failed to check feature flags:', error);
+        // Default to enabled on error
+        setIsAuctionFeatureEnabled(true);
+        setAuctionDisabledReason(null);
+      }
+    };
+    if (user && user.role === 'seller') {
+      checkFeatureFlags();
+    }
+  }, [user, navigate, toast]);
 
   useEffect(() => {
     if (!user || user.role !== 'seller') return;
@@ -152,6 +182,11 @@ export const CreateAuctionPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!isAuctionFeatureEnabled) {
+      toast.error(auctionDisabledReason || 'Fitur auction telah dinonaktifkan oleh admin');
+      return;
+    }
+
     if (!validateForm()) {
       return;
     }
@@ -202,6 +237,26 @@ export const CreateAuctionPage: React.FC = () => {
           <p className="text-gray-600 mt-2">Pilih produk Anda dan atur detail lelang</p>
         </div>
 
+        {/* Feature Disabled Warning */}
+        {!isAuctionFeatureEnabled && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <svg className="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <div className="ml-3 flex-1">
+                <h3 className="text-sm font-medium text-red-800">
+                  Fitur Auction Dinonaktifkan
+                </h3>
+                <p className="mt-2 text-sm text-red-700">
+                  {auctionDisabledReason || 'Fitur auction telah dinonaktifkan oleh admin. Anda tidak dapat membuat lelang baru.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Product Selector */}
         {showProductSelector ? (
@@ -412,7 +467,7 @@ export const CreateAuctionPage: React.FC = () => {
                       className="!bg-green-600 hover:bg-green-700 text-white"
                       fullWidth
                       isLoading={loading}
-                      disabled={loading}
+                      disabled={loading || !isAuctionFeatureEnabled}
                     >
                       {loading ? 'Membuat Lelang...' : 'Buat Lelang'}
                     </Button>

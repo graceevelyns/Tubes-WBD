@@ -24,8 +24,11 @@ export interface NotificationPreferences {
 
 export interface FeatureAccess {
   chatEnabled: boolean;
+  chatReason: string | null;
   auctionEnabled: boolean;
+  auctionReason: string | null;
   checkoutEnabled: boolean;
+  checkoutReason: string | null;
 }
 
 export interface UpdatePreferencesRequest {
@@ -92,10 +95,11 @@ export class NotificationService {
     return response.data.data.preferences;
   }
   async getFeatureAccess(): Promise<FeatureAccess> {
-    const response = await nodeApiClient.get<ApiResponse<FeatureAccess>>(
+    const response = await nodeApiClient.get<FeatureAccess>(
       '/notifications/feature-access'
     );
-    return response.data.data;
+    console.log('Fetched feature access:', response);
+    return response.data;
   }
 
   static isSupported(): boolean {

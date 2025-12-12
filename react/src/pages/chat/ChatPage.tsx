@@ -267,13 +267,13 @@ const ChatPage = () => {
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
 
   const [isChatFeatureEnabled, setIsChatFeatureEnabled] = useState(true);
+  const [chatDisabledReason, setChatDisabledReason] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Check admin feature flags (not related to user notification preferences)
   useEffect(() => {
     const checkFeatureFlags = async () => {
       try {
@@ -282,11 +282,13 @@ const ChatPage = () => {
         console.log('[ChatPage] Feature flags received:', features);
         console.log('[ChatPage] Chat feature enabled:', features.chatEnabled);
         setIsChatFeatureEnabled(features.chatEnabled);
+        setChatDisabledReason(features.chatReason);
       } catch (error) {
         // eslint-disable-next-line no-console
         console.error('[ChatPage] Failed to check feature flags:', error);
         // Default to enabled on error
         setIsChatFeatureEnabled(true);
+        setChatDisabledReason(null);
       }
     };
     if (user) {
@@ -469,7 +471,7 @@ const ChatPage = () => {
     if (!activeRoom) return;
 
     if (!isChatFeatureEnabled) {
-      alert('Fitur chat telah dinonaktifkan oleh admin');
+      alert(chatDisabledReason || 'Fitur chat telah dinonaktifkan oleh admin');
       return;
     }
 
@@ -690,13 +692,15 @@ const ChatPage = () => {
                       Fitur Chat Dinonaktifkan
                     </h3>
                     <p className="text-gray-600 mb-4">
-                      Fitur chat telah dinonaktifkan oleh administrator. Anda tidak dapat mengirim atau menerima pesan saat ini.
+                      {chatDisabledReason || 'Fitur chat telah dinonaktifkan oleh administrator. Anda tidak dapat mengirim atau menerima pesan saat ini.'}
                     </p>
-                    <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-                      <p className="text-red-700 text-sm">
-                        Silakan hubungi administrator untuk informasi lebih lanjut.
-                      </p>
-                    </div>
+                    {!chatDisabledReason && (
+                      <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                        <p className="text-red-700 text-sm">
+                          Silakan hubungi administrator untuk informasi lebih lanjut.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -745,7 +749,7 @@ const ChatPage = () => {
               {!isChatFeatureEnabled && (
                 <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-3">
                   <p className="text-red-700 text-sm font-medium">
-                    Fitur chat telah dinonaktifkan oleh admin. Anda tidak dapat mengirim pesan.
+                    {chatDisabledReason || 'Fitur chat telah dinonaktifkan oleh admin. Anda tidak dapat mengirim pesan.'}
                   </p>
                 </div>
               )}

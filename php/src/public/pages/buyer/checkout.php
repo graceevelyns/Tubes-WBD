@@ -3,9 +3,11 @@ require_once __DIR__ . '/../../../../src/lib/Bootstrap.php';
 require_once __DIR__ . '/../../../../src/lib/Database.php';
 require_once __DIR__ . '/../../../../src/lib/Response.php';
 require_once __DIR__ . '/../../../../src/lib/Session.php';
+require_once __DIR__ . '/../../../../src/lib/FeatureFlagHelper.php';
 
 use Lib\Database;
 use Lib\Response;
+use Lib\FeatureFlagHelper;
 
 require_role('BUYER');
 
@@ -13,6 +15,20 @@ $user_id = $_SESSION['user_id'] ?? 1;
 $pdo = Database::pdo();
 
 header('Content-Type: text/html; charset=utf-8');
+
+$featureAccess = FeatureFlagHelper::getFeatureAccess();
+error_log("[Checkout] Feature access result: " . json_encode($featureAccess));
+$checkoutEnabled = $featureAccess['checkoutEnabled'] ?? true;
+$checkoutReason = $featureAccess['checkoutReason'] ?? null;
+error_log("[Checkout] checkoutEnabled: " . ($checkoutEnabled ? 'true' : 'false'));
+error_log("[Checkout] checkoutReason: " . ($checkoutReason ?? 'null'));
+
+if (!$checkoutEnabled) {
+    error_log("[Checkout] Redirecting to cart - checkout disabled");
+    $_SESSION['error_message'] = $checkoutReason ?: 'Fitur checkout telah dinonaktifkan oleh admin';
+    header('Location: /pages/buyer/cart.php');
+    exit();
+}
 
     $query = "SELECT name, address, balance FROM users WHERE user_id = ? AND is_deleted = FALSE LIMIT 1";
     $stmt = $pdo->prepare($query);
@@ -184,6 +200,11 @@ header('Content-Type: text/html; charset=utf-8');
 
     <script src="/js/components/navbar.js"></script>
     <script src="/js/components/toaster.js"></script>
+    <script>
+        // Pass feature flag status to JavaScript
+        window.CHECKOUT_ENABLED = <?php echo json_encode($checkoutEnabled); ?>;
+        window.CHECKOUT_REASON = <?php echo json_encode($checkoutReason); ?>;
+    </script>
     <script src="/js/buyer/checkout.js"></script>
     <script>
         const urlParams = new URLSearchParams(window.location.search);

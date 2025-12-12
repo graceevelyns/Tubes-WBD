@@ -2,9 +2,15 @@
 require_once dirname(__DIR__, 3) . '/lib/Session.php';
 require_once __DIR__ . '/../../components/pagination.php';
 require_once dirname(__DIR__, 3) . '/lib/Database.php';
+require_once dirname(__DIR__, 3) . '/lib/FeatureFlagHelper.php';
 require_role('SELLER');
 
 use Lib\Database;
+use Lib\FeatureFlagHelper;
+
+$featureAccess = FeatureFlagHelper::getFeatureAccess();
+$checkoutEnabled = $featureAccess['checkoutEnabled'] ?? true;
+$checkoutReason = $featureAccess['checkoutReason'] ?? null;
 
 $page = max(1, (int) ($_GET['page'] ?? 1));
 $per_page = max(1, (int) ($_GET['limit'] ?? 10));
@@ -51,8 +57,28 @@ $total_pages = max(1, (int) ceil($total / $per_page));
 
     <div class="container">
         <?php include '../../components/navbar-seller.php'; ?>
-        
+
         <h2>Order Management</h2>
+
+        <?php if (!$checkoutEnabled): ?>
+        <div style="background-color: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 24px; margin-bottom: 24px;">
+            <div style="display: flex; align-items: start; gap: 12px;">
+                <div style="flex-shrink: 0;">
+                    <svg style="width: 24px; height: 24px; color: #dc2626;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div style="flex: 1;">
+                    <h3 style="color: #991b1b; font-size: 14px; font-weight: 600; margin: 0 0 8px 0;">
+                        Informasi: Fitur Checkout Dinonaktifkan
+                    </h3>
+                    <p style="color: #7f1d1d; font-size: 14px; margin: 0; line-height: 1.5;">
+                        <?php echo htmlspecialchars($checkoutReason ?: 'Fitur checkout telah dinonaktifkan oleh admin. Pembeli tidak dapat melakukan checkout dan membuat order baru saat ini.'); ?>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
 
         <div class="filter-tabs">
             <button class="tab-btn active" data-status="all">Semua</button>

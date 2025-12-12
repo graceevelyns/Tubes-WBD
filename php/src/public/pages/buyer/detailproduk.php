@@ -1,8 +1,10 @@
 <?php
 require_once dirname(__DIR__, 3) . '/lib/Session.php';
 require_once dirname(__DIR__, 3) . '/lib/Database.php';
+require_once dirname(__DIR__, 3) . '/lib/FeatureFlagHelper.php';
 
 use Lib\Database;
+use Lib\FeatureFlagHelper;
 
 if (!function_exists('sanitize_html_allowlist')) {
     function sanitize_html_allowlist(string $html): string
@@ -120,6 +122,11 @@ if (!$product) {
 }
 
 $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER');
+
+// Check checkout feature flag
+$featureAccess = FeatureFlagHelper::getFeatureAccess();
+$checkoutEnabled = $featureAccess['checkoutEnabled'] ?? true;
+$checkoutReason = $featureAccess['checkoutReason'] ?? '';
 ?>
 
 <!DOCTYPE html>
@@ -239,8 +246,15 @@ $is_logged_in_buyer = (isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER'
                     </div>
 
                     <?php if ($is_logged_in_buyer): ?>
+                        <?php if (!$checkoutEnabled): ?>
+                            <div class="detailproduk-warning" style="background-color: #fff3cd; border: 1px solid #ffc107; color: #856404; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 14px;">
+                                Fitur checkout dinonaktifkan: <?= htmlspecialchars($checkoutReason) ?>
+                            </div>
+                        <?php endif; ?>
                         <div class="detailproduk-actions">
-                            <button id="addcart" class="detailproduk-add-btn detailproduk-primary-btn" <?= $product['stock'] <= 0 ? 'disabled' : '' ?>
+                            <button id="addcart" class="detailproduk-add-btn detailproduk-primary-btn" 
+                                <?= ($product['stock'] <= 0 || !$checkoutEnabled) ? 'disabled' : '' ?>
+                                <?= !$checkoutEnabled ? 'title="' . htmlspecialchars($checkoutReason) . '"' : '' ?>
                                 data-product="<?= (int) $product['id'] ?>">
                                 <svg class="detailproduk-btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
                                     <path d="M2.25 2.25a.75.75 0 000 1.5h1.386c.17 0 .318.114.362.278l2.558 9.592a3.752 3.752 0 00-2.806 3.63c0 .414.336.75.75.75h15.75a.75.75 0 000-1.5H5.378A2.25 2.25 0 017.5 15h11.218a.75.75 0 00.674-.421 60.358 60.358 0 002.96-7.228.75.75 0 00-.525-.965A60.864 60.864 0 005.68 4.509l-.232-.867A1.875 1.875 0 003.636 2.25H2.25zM3.75 20.25a1.5 1.5 0 113 0 1.5 1.5 0 01-3 0zM16.5 20.25a1.5 1.5 0 113 0 1.5 1.5 0 01-3 0z" />
