@@ -62,7 +62,7 @@ export const FeatureDisabledPage: React.FC = () => {
         {reason && (
           <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-gray-800 text-sm leading-relaxed">
             <p className="font-semibold text-gray-900 mb-1">
-              {featureStatus?.isGlobal ? 'Alasan maintenance' : 'Alasan khusus untuk kamu'}
+              {featureStatus?.isGlobal ? 'Alasan maintenance' : 'Alasanmu dinonaktifkan'}:
             </p>
             <p>{reason}</p>
           </div>
