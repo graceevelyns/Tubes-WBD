@@ -94,28 +94,116 @@ export class NotificationController {
         return c.json(createErrorResponse('Unauthorized', c.get('requestId')), 401);
       }
 
-      const featureAccess = await this.notificationRepository.getUserFeatureAccess(user.id);
+      const featureAccess = await this.notificationRepository.getCombinedFeatureAccess(user.id);
 
-      const features: { [key: string]: boolean } = {
+      const features: { [key: string]: boolean | string | null } = {
         chatEnabled: true,
+        chatReason: null,
         auctionEnabled: true,
+        auctionReason: null,
         checkoutEnabled: true,
+        checkoutReason: null,
       };
 
+      const featureMap = new Map<string, { enabled: boolean; reason: string | null }>();
+
       featureAccess.forEach((row: any) => {
-        if (row.feature_name === 'chat_enabled') {
-          features.chatEnabled = row.is_enabled;
-        } else if (row.feature_name === 'auction_enabled') {
-          features.auctionEnabled = row.is_enabled;
-        } else if (row.feature_name === 'checkout_enabled') {
-          features.checkoutEnabled = row.is_enabled;
-        }
+        featureMap.set(row.feature_name, {
+          enabled: row.is_enabled,
+          reason: row.reason
+        });
       });
+
+      if (featureMap.has('chat_enabled')) {
+        const chatFlag = featureMap.get('chat_enabled')!;
+        features.chatEnabled = chatFlag.enabled;
+        features.chatReason = chatFlag.reason;
+      }
+      if (featureMap.has('auction_enabled')) {
+        const auctionFlag = featureMap.get('auction_enabled')!;
+        features.auctionEnabled = auctionFlag.enabled;
+        features.auctionReason = auctionFlag.reason;
+      }
+      if (featureMap.has('checkout_enabled')) {
+        const checkoutFlag = featureMap.get('checkout_enabled')!;
+        features.checkoutEnabled = checkoutFlag.enabled;
+        features.checkoutReason = checkoutFlag.reason;
+      }
 
       return c.json(createSuccessResponse(features, c.get('requestId')));
 
     } catch (error) {
       console.error('Get feature access error:', error);
+      return c.json(createErrorResponse('Failed to get feature access', c.get('requestId')), 500);
+    }
+  };
+
+  getGlobalFeatureAccess = async (c: any) => {
+    try {
+      console.log('[NotificationController] getGlobalFeatureAccess - START');
+      
+      const userIdParam = c.req.query('userId');
+      const userId = userIdParam ? parseInt(userIdParam, 10) : null;
+      
+      console.log('[NotificationController] getGlobalFeatureAccess - userId from query:', userId);
+      
+      let featureAccess;
+      if (userId && !isNaN(userId)) {
+        console.log('[NotificationController] getGlobalFeatureAccess - Fetching combined access for user:', userId);
+        featureAccess = await this.notificationRepository.getCombinedFeatureAccess(userId);
+      } else {
+        console.log('[NotificationController] getGlobalFeatureAccess - Fetching global access only');
+        featureAccess = await this.notificationRepository.getGlobalFeatureAccess();
+      }
+      
+      console.log('[NotificationController] getGlobalFeatureAccess - DB result:', JSON.stringify(featureAccess));
+
+      const features: { [key: string]: boolean | string | null } = {
+        chatEnabled: true,
+        chatReason: null,
+        auctionEnabled: true,
+        auctionReason: null,
+        checkoutEnabled: true,
+        checkoutReason: null,
+      };
+
+      console.log('[NotificationController] getGlobalFeatureAccess - Default features:', JSON.stringify(features));
+
+      // Process results - user-specific overrides global (ORDER BY ensures this)
+      const featureMap = new Map<string, { enabled: boolean; reason: string | null }>();
+      
+      featureAccess.forEach((row: any) => {
+        console.log('[NotificationController] getGlobalFeatureAccess - Processing row:', JSON.stringify(row));
+        featureMap.set(row.feature_name, {
+          enabled: row.is_enabled,
+          reason: row.reason
+        });
+      });
+
+      // Apply the flags from map
+      if (featureMap.has('chat_enabled')) {
+        const chatFlag = featureMap.get('chat_enabled')!;
+        features.chatEnabled = chatFlag.enabled;
+        features.chatReason = chatFlag.reason;
+      }
+      if (featureMap.has('auction_enabled')) {
+        const auctionFlag = featureMap.get('auction_enabled')!;
+        features.auctionEnabled = auctionFlag.enabled;
+        features.auctionReason = auctionFlag.reason;
+      }
+      if (featureMap.has('checkout_enabled')) {
+        const checkoutFlag = featureMap.get('checkout_enabled')!;
+        features.checkoutEnabled = checkoutFlag.enabled;
+        features.checkoutReason = checkoutFlag.reason;
+      }
+
+      console.log('[NotificationController] getGlobalFeatureAccess - Final features:', JSON.stringify(features));
+      const response = createSuccessResponse(features, c.get('requestId'));
+      console.log('[NotificationController] getGlobalFeatureAccess - Response:', JSON.stringify(response));
+      return c.json(response);
+
+    } catch (error) {
+      console.error('[NotificationController] Get global feature access error:', error);
       return c.json(createErrorResponse('Failed to get feature access', c.get('requestId')), 500);
     }
   };

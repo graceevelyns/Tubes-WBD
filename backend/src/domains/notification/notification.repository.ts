@@ -59,12 +59,28 @@ export class NotificationRepository {
     return result;
   }
 
-  /**
-   * Get effective notification preferences (INTERNAL USE ONLY)
-   * Combines user preferences with admin feature flags
-   * Used by notification service to determine if notification should be sent
-   * Should NOT be exposed directly to frontend via API
-   */
+  async getGlobalFeatureAccess() {
+    console.log('[NotificationRepo] getGlobalFeatureAccess - Querying database...');
+    const result = await query(
+      'SELECT feature_name, is_enabled, reason FROM user_feature_access WHERE user_id IS NULL',
+      []
+    );
+    console.log('[NotificationRepo] getGlobalFeatureAccess - Query result:', JSON.stringify(result));
+    return result;
+  }
+
+
+  async getCombinedFeatureAccess(userId: number) {
+    const result = await query(
+      `SELECT feature_name, is_enabled, reason
+       FROM user_feature_access
+       WHERE user_id IS NULL OR user_id = $1
+       ORDER BY user_id NULLS FIRST`,
+      [userId]
+    );
+    return result;
+  }
+
   async getEffectivePreferences(userId: number) {
     // Get user preferences
     const prefs = await this.getUserPreferences(userId);

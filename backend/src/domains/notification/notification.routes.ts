@@ -73,8 +73,185 @@ export function createNotificationRouter() {
     },
   });
 
-  router.openapi(getVapidKeyRoute, controller.getVapidPublicKey);
+  // Internal notification trigger endpoints (no auth required, called from PHP backend)
+  const triggerOrderNotificationRoute = createRoute({
+    method: 'post',
+    path: '/order',
+    tags: ['Notifications'],
+    summary: 'Trigger order notification (internal)',
+    description: 'Internal endpoint to trigger order notifications from PHP backend',
+    request: {
+      body: {
+        content: {
+          'application/json': {
+            schema: z.object({
+              userId: z.number(),
+              orderId: z.number(),
+              message: z.string(),
+            }),
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Notification sent successfully',
+        content: {
+          'application/json': {
+            schema: successResponseSchema,
+          },
+        },
+      },
+      400: {
+        description: 'Bad request',
+        content: {
+          'application/json': {
+            schema: errorResponseSchema,
+          },
+        },
+      },
+      500: {
+        description: 'Server error',
+        content: {
+          'application/json': {
+            schema: errorResponseSchema,
+          },
+        },
+      },
+    },
+  });
 
+  const triggerChatNotificationRoute = createRoute({
+    method: 'post',
+    path: '/chat',
+    tags: ['Notifications'],
+    summary: 'Trigger chat notification (internal)',
+    description: 'Internal endpoint to trigger chat notifications from PHP backend',
+    request: {
+      body: {
+        content: {
+          'application/json': {
+            schema: z.object({
+              userId: z.number(),
+              chatRoomId: z.string(),
+              content: z.string(),
+            }),
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Notification sent successfully',
+        content: {
+          'application/json': {
+            schema: successResponseSchema,
+          },
+        },
+      },
+      400: {
+        description: 'Bad request',
+        content: {
+          'application/json': {
+            schema: errorResponseSchema,
+          },
+        },
+      },
+      500: {
+        description: 'Server error',
+        content: {
+          'application/json': {
+            schema: errorResponseSchema,
+          },
+        },
+      },
+    },
+  });
+
+  const triggerAuctionNotificationRoute = createRoute({
+    method: 'post',
+    path: '/auction',
+    tags: ['Notifications'],
+    summary: 'Trigger auction notification (internal)',
+    description: 'Internal endpoint to trigger auction notifications from PHP backend',
+    request: {
+      body: {
+        content: {
+          'application/json': {
+            schema: z.object({
+              userId: z.number(),
+              auctionId: z.number(),
+              message: z.string(),
+            }),
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Notification sent successfully',
+        content: {
+          'application/json': {
+            schema: successResponseSchema,
+          },
+        },
+      },
+      400: {
+        description: 'Bad request',
+        content: {
+          'application/json': {
+            schema: errorResponseSchema,
+          },
+        },
+      },
+      500: {
+        description: 'Server error',
+        content: {
+          'application/json': {
+            schema: errorResponseSchema,
+          },
+        },
+      },
+    },
+  });
+
+  // Public endpoint for global feature flags (no auth)
+  const getGlobalFeatureAccessRoute = createRoute({
+    method: 'get',
+    path: '/feature-access/public',
+    tags: ['Notifications'],
+    summary: 'Get global feature access flags (public)',
+    description: 'Get global feature access flags set by admin - no authentication required',
+    responses: {
+      200: {
+        description: 'Feature access retrieved successfully',
+        content: {
+          'application/json': {
+            schema: featureAccessResponseSchema,
+          },
+        },
+      },
+      500: {
+        description: 'Server error',
+        content: {
+          'application/json': {
+            schema: errorResponseSchema,
+          },
+        },
+      },
+    },
+  });
+
+  // Register all public routes BEFORE authMiddleware
+  router.openapi(getVapidKeyRoute, controller.getVapidPublicKey);
+  router.openapi(triggerOrderNotificationRoute, controller.triggerOrderNotification);
+  router.openapi(triggerChatNotificationRoute, controller.triggerChatNotification);
+  router.openapi(triggerAuctionNotificationRoute, controller.triggerAuctionNotification);
+  router.openapi(getGlobalFeatureAccessRoute, controller.getGlobalFeatureAccess);
+
+  // ============================================
+  // APPLY AUTH MIDDLEWARE
+  // ============================================
   router.use('/*', authMiddleware());
 
   const subscribeRoute = createRoute({
@@ -254,148 +431,6 @@ export function createNotificationRouter() {
 
   router.openapi(updatePreferencesRoute, controller.updatePreferences);
 
-  // Internal notification trigger endpoints (no auth required, called from PHP backend)
-  const triggerOrderNotificationRoute = createRoute({
-    method: 'post',
-    path: '/order',
-    tags: ['Notifications'],
-    summary: 'Trigger order notification (internal)',
-    description: 'Internal endpoint to trigger order notifications from PHP backend',
-    request: {
-      body: {
-        content: {
-          'application/json': {
-            schema: z.object({
-              userId: z.number(),
-              orderId: z.number(),
-              message: z.string(),
-            }),
-          },
-        },
-      },
-    },
-    responses: {
-      200: {
-        description: 'Notification sent successfully',
-        content: {
-          'application/json': {
-            schema: successResponseSchema,
-          },
-        },
-      },
-      400: {
-        description: 'Bad request',
-        content: {
-          'application/json': {
-            schema: errorResponseSchema,
-          },
-        },
-      },
-      500: {
-        description: 'Server error',
-        content: {
-          'application/json': {
-            schema: errorResponseSchema,
-          },
-        },
-      },
-    },
-  });
-
-  const triggerChatNotificationRoute = createRoute({
-    method: 'post',
-    path: '/chat',
-    tags: ['Notifications'],
-    summary: 'Trigger chat notification (internal)',
-    description: 'Internal endpoint to trigger chat notifications from PHP backend',
-    request: {
-      body: {
-        content: {
-          'application/json': {
-            schema: z.object({
-              userId: z.number(),
-              chatRoomId: z.string(),
-              content: z.string(),
-            }),
-          },
-        },
-      },
-    },
-    responses: {
-      200: {
-        description: 'Notification sent successfully',
-        content: {
-          'application/json': {
-            schema: successResponseSchema,
-          },
-        },
-      },
-      400: {
-        description: 'Bad request',
-        content: {
-          'application/json': {
-            schema: errorResponseSchema,
-          },
-        },
-      },
-      500: {
-        description: 'Server error',
-        content: {
-          'application/json': {
-            schema: errorResponseSchema,
-          },
-        },
-      },
-    },
-  });
-
-  const triggerAuctionNotificationRoute = createRoute({
-    method: 'post',
-    path: '/auction',
-    tags: ['Notifications'],
-    summary: 'Trigger auction notification (internal)',
-    description: 'Internal endpoint to trigger auction notifications from PHP backend',
-    request: {
-      body: {
-        content: {
-          'application/json': {
-            schema: z.object({
-              userId: z.number(),
-              auctionId: z.number(),
-              message: z.string(),
-            }),
-          },
-        },
-      },
-    },
-    responses: {
-      200: {
-        description: 'Notification sent successfully',
-        content: {
-          'application/json': {
-            schema: successResponseSchema,
-          },
-        },
-      },
-      400: {
-        description: 'Bad request',
-        content: {
-          'application/json': {
-            schema: errorResponseSchema,
-          },
-        },
-      },
-      500: {
-        description: 'Server error',
-        content: {
-          'application/json': {
-            schema: errorResponseSchema,
-          },
-        },
-      },
-    },
-  });
-
   const getFeatureAccessRoute = createRoute({
     method: 'get',
     path: '/feature-access',
@@ -423,17 +458,7 @@ export function createNotificationRouter() {
     },
   });
 
-  // Create separate router for internal endpoints (no auth)
-  const internalRouter = new OpenAPIHono();
-  internalRouter.openapi(triggerOrderNotificationRoute, controller.triggerOrderNotification);
-  internalRouter.openapi(triggerChatNotificationRoute, controller.triggerChatNotification);
-  internalRouter.openapi(triggerAuctionNotificationRoute, controller.triggerAuctionNotification);
-
-  // Mount authenticated routes
   router.openapi(getFeatureAccessRoute, controller.getFeatureAccess);
-
-  // Mount internal router
-  router.route('/', internalRouter);
 
   return router;
 }
