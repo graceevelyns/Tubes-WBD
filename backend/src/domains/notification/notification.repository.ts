@@ -22,7 +22,6 @@ export class NotificationRepository {
       );
       return result;
     } else {
-      // Insert new subscription
       const result = await queryOne(
         `INSERT INTO push_subscriptions (user_id, endpoint, p256dh_key, auth_key)
          VALUES ($1, $2, $3, $4)
@@ -48,11 +47,6 @@ export class NotificationRepository {
     );
   }
 
-  /**
-   * Get user's notification preferences (user settings only)
-   * Returns what notifications the user wants to receive
-   * Does NOT include admin feature flags
-   */
   async getUserPreferences(userId: number) {
     const result = await queryOne(
       'SELECT * FROM push_preferences WHERE user_id = $1',
@@ -61,11 +55,6 @@ export class NotificationRepository {
     return result;
   }
 
-  /**
-   * Get admin feature flags for a user
-   * Returns what features are enabled/disabled globally by admin
-   * Does NOT include user notification preferences
-   */
   async getUserFeatureAccess(userId: number) {
     const result = await query(
       'SELECT feature_name, is_enabled, reason FROM user_feature_access WHERE user_id = $1',
@@ -97,37 +86,27 @@ export class NotificationRepository {
   }
 
   async getEffectivePreferences(userId: number) {
-    // Get user preferences
     const prefs = await this.getUserPreferences(userId);
-
-    // Get admin feature access flags
     const featureAccess = await this.getUserFeatureAccess(userId);
-
-    // Create a map of feature access
     const featureMap: { [key: string]: boolean } = {};
     featureAccess.forEach((row: any) => {
       featureMap[row.feature_name] = row.is_enabled;
     });
-
-    // Default to user preferences
     const effective = {
       chat_enabled: prefs?.chat_enabled ?? true,
       auction_enabled: prefs?.auction_enabled ?? true,
       order_enabled: prefs?.order_enabled ?? true,
-      checkout_enabled: true // Default for checkout feature
+      checkout_enabled: true
     };
 
-    // Admin overrides: if admin disabled a feature, override user preference
     if (featureMap.chat_enabled !== undefined) {
       effective.chat_enabled = featureMap.chat_enabled && effective.chat_enabled;
     }
     if (featureMap.auction_enabled !== undefined) {
       effective.auction_enabled = featureMap.auction_enabled && effective.auction_enabled;
     }
-    // checkout_enabled affects order notifications (no orders if checkout disabled)
     if (featureMap.checkout_enabled !== undefined) {
       effective.checkout_enabled = featureMap.checkout_enabled;
-      // If checkout is disabled by admin, disable order notifications too
       if (!featureMap.checkout_enabled) {
         effective.order_enabled = false;
       }

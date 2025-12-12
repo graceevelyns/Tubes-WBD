@@ -230,7 +230,7 @@ export async function handleChatWebSocketMessage(
         break;
 
       case 'leave_room':
-        // Leave room doesn't need authentication check, just silently ignore
+        // apapa
         break;
 
       case 'start_typing':
@@ -357,7 +357,7 @@ async function handleSendMessage(ws: ServerWebSocket<ChatWebSocketData>, payload
       });
 
       receiverSockets.forEach(clientWs => {
-        if (clientWs.readyState === 1) { // 1 = OPEN
+        if (clientWs.readyState === 1) {
           clientWs.send(payload);
         }
       });
@@ -377,7 +377,6 @@ async function handleSendMessage(ws: ServerWebSocket<ChatWebSocketData>, payload
   }
 }
 
-// buat nyari user_id pemilik toko
 async function getStoreOwnerId(storeId: number): Promise<number | null> {
   try {
     const res = await db.query('SELECT user_id FROM store WHERE store_id = $1', [storeId]);

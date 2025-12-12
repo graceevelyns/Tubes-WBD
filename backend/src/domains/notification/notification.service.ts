@@ -55,7 +55,6 @@ export class NotificationService {
 
   async sendChatNotification(userId: number, message: any) {
     try {
-      // Check both user preferences AND admin feature access
       const preferences = await this.notificationRepository.getEffectivePreferences(userId);
 
       if (!preferences.chat_enabled) {
@@ -79,7 +78,6 @@ export class NotificationService {
 
   async sendAuctionNotification(userId: number, auctionData: any) {
     try {
-      // Check both user preferences AND admin feature access
       const preferences = await this.notificationRepository.getEffectivePreferences(userId);
 
       if (!preferences.auction_enabled) {

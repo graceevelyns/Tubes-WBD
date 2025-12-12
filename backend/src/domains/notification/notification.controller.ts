@@ -169,7 +169,6 @@ export class NotificationController {
 
       console.log('[NotificationController] getGlobalFeatureAccess - Default features:', JSON.stringify(features));
 
-      // Process results - user-specific overrides global (ORDER BY ensures this)
       const featureMap = new Map<string, { enabled: boolean; reason: string | null }>();
       
       featureAccess.forEach((row: any) => {
@@ -180,7 +179,6 @@ export class NotificationController {
         });
       });
 
-      // Apply the flags from map
       if (featureMap.has('chat_enabled')) {
         const chatFlag = featureMap.get('chat_enabled')!;
         features.chatEnabled = chatFlag.enabled;
@@ -252,7 +250,6 @@ export class NotificationController {
     }
   };
 
-  // Internal endpoints for triggering notifications from PHP
   triggerOrderNotification = async (c: any) => {
     try {
       const { userId, orderId, message } = await c.req.json();

@@ -27,7 +27,6 @@ export class ChatController {
     this.chatService = new ChatService(db);
   }
 
-  // GET /rooms
   getMyChats = async (c: Context) => {
     try {
       const user = c.get('user'); 
@@ -44,7 +43,6 @@ export class ChatController {
     }
   };
 
-  // GET /rooms/:roomId/messages
   getChatMessages = async (c: Context) => {
     try {
       const user = c.get('user');
@@ -67,7 +65,6 @@ export class ChatController {
     }
   };
 
-  // POST /rooms
   createChat = async (c: Context) => {
     try {
       const user = c.get('user');
@@ -85,7 +82,6 @@ export class ChatController {
     }
   };
 
-  // POST /rooms/:roomId/messages
   sendMessage = async (c: Context) => {
     try {
       const user = c.get('user');

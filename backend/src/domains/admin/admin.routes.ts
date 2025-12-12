@@ -54,7 +54,6 @@ export function createAdminRouter(): OpenAPIHono {
     controller.login
   );
 
-  // Protect admin routes
   router.use('/me', authMiddleware());
   router.use('/users', authMiddleware(), requireAdmin);
   router.use('/users/*', authMiddleware(), requireAdmin);

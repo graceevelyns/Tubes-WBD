@@ -55,7 +55,7 @@ export class ChatRepository {
       partner_name: row.store_name,
       buyer_name: row.buyer_name,
       seller_name: row.store_name,
-      partner_image_path: row.store_logo_path || null,
+      partner_image_path: row.store_logo_path || undefined,
       last_message_content: row.last_message_content,
       unread_count: row.unread_count || 0
     }));
@@ -95,7 +95,7 @@ export class ChatRepository {
       partner_name: row.buyer_name,
       buyer_name: row.buyer_name,
       seller_name: row.store_name,
-      partner_image_path: null, // Buyers don't have profile pictures
+      partner_image_path: undefined,
       last_message_content: row.last_message_content,
       unread_count: row.unread_count || 0
     }));

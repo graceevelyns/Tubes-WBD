@@ -78,7 +78,6 @@ export class ChatService {
   }
 
   async sendMessage(user: { id: number; role: string }, roomId: string, input: SendMessageInput) {
-    // Check if user has chat access
     await this.checkChatAccess(user.id);
     
     const { storeId, buyerId } = parseRoomId(roomId);
@@ -140,7 +139,6 @@ export class ChatService {
   async uploadImage(user: { id: number; role: string }, roomId: string, file: File) {
     const { storeId, buyerId } = parseRoomId(roomId);
 
-    // Validate access
     if (user.role === 'buyer') {
       if (user.id !== buyerId) {
         throw new AppError('Access denied: You are not the buyer in this chat', 403);
@@ -164,7 +162,6 @@ export class ChatService {
       throw new AppError('File size exceeds 5MB limit', 400);
     }
 
-    // Create upload directory in backend's public folder
     const uploadDir = join(process.cwd(), 'public', 'uploads', 'chat');
     if (!existsSync(uploadDir)) {
       await mkdir(uploadDir, { recursive: true });

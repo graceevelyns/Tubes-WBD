@@ -8,7 +8,6 @@ import { serveStatic } from 'hono/bun';
 import { errorHandler } from '@/core/error';
 import { requestIdMiddleware } from '@/middlewares/request-id.middleware';
 
-// Import domain routes
 import { createHealthRouter } from '@/domains/health/health.routes';
 import { createAdminRouter } from '@/domains/admin/admin.routes';
 import { createAuctionRouter } from '@/domains/auction/auction.routes';
