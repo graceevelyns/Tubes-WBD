@@ -692,7 +692,7 @@ export const AuctionDetailPage: React.FC = () => {
 
               <div className="mb-4">
                 <p className="text-sm text-gray-500">Deskripsi</p>
-                <div className="text-gray-700" dangerouslySetInnerHTML={{ __html: auction.product_description }} />
+                <p className="text-gray-700 whitespace-pre-line" dangerouslySetInnerHTML={{ __html: auction.product_description }}></p>
               </div>
 
               <div className="grid grid-cols-2 gap-4 pt-4 border-t">

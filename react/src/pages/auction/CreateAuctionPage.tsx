@@ -309,7 +309,7 @@ export const CreateAuctionPage: React.FC = () => {
                       )}
                     </div>
                     <h3 className="font-semibold text-gray-900 mb-1 line-clamp-2">{product.product_name}</h3>
-                    <p className="text-sm text-gray-600 mb-2 line-clamp-2">{product.description}</p>
+                    <p className="text-sm text-gray-600 mb-2 line-clamp-2" dangerouslySetInnerHTML={{ __html: product.description }} />
                     <div className="flex justify-between items-center">
                       <span className="text-green-600 font-semibold">
                         Rp {product.price.toLocaleString('id-ID')}
@@ -359,7 +359,7 @@ export const CreateAuctionPage: React.FC = () => {
                       )}
                     </div>
                     <h4 className="font-semibold text-gray-900 mb-2">{selectedProduct.product_name}</h4>
-                    <p className="text-sm text-gray-600 mb-3">{selectedProduct.description}</p>
+                    <p className="text-sm text-gray-600 mb-3" dangerouslySetInnerHTML={{ __html: selectedProduct.description }} />
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
                         <span className="text-gray-600">Harga Normal:</span>
