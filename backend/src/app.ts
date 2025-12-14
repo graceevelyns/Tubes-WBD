@@ -14,6 +14,7 @@ import { createAuctionRouter } from '@/domains/auction/auction.routes';
 import { createChatRouter } from '@/domains/chat/chat.routes';
 import { createNotificationRouter } from '@/domains/notification/notification.routes';
 import { authRoutes } from '@/domains/auth';
+import { createPaymentRouter } from '@/domains/payment/payment.routes';
 
 const app = new OpenAPIHono();
 
@@ -72,6 +73,7 @@ app.route('/api/admin', createAdminRouter());
 app.route('/api/auction', createAuctionRouter());
 app.route('/api/chat', createChatRouter());
 app.route('/api/notifications', createNotificationRouter());
+app.route('/api', createPaymentRouter());
 
 // Root route
 app.get('/', (c: any) => {

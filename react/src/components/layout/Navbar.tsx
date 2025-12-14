@@ -82,13 +82,15 @@ export const Navbar: React.FC = () => {
                 </a>
               )}
 
-              <button
-                type="button"
-                className="bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap font-bold text-[14px] hover:bg-[#eafaea]"
-                onClick={() => window.location.href = 'http://localhost/pages/buyer/dashboard.php'}
-              >
-                Balance: Rp <span>{user.balance.toLocaleString('id-ID')}</span>
-              </button>
+              {checkoutEnabled && (
+                <button
+                  type="button"
+                  className="bg-white text-[#57a663] border-[1.5px] border-[#57a663] rounded-lg px-3 py-[6px] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap font-bold text-[14px] hover:bg-[#eafaea]"
+                  onClick={() => navigate('/payment')}
+                >
+                  Balance: Rp <span>{user.balance.toLocaleString('id-ID')}</span>
+                </button>
+              )}
 
               <div className="hidden md:block relative">
                 <button
@@ -230,6 +232,20 @@ export const Navbar: React.FC = () => {
                 />
                 <span>Cart</span>
               </a>
+            )}
+
+            {checkoutEnabled && (
+              <Link
+                to="/payment"
+                className="flex flex-col items-center justify-center no-underline text-[#333] text-[11px] font-semibold px-3 py-1.5 min-w-[60px] text-center rounded-lg hover:bg-[#eafaea]"
+              >
+                <img
+                  src="http://localhost/assets/cart.svg"
+                  alt="payment"
+                  className="h-6 w-6 mb-1"
+                />
+                <span>Payment</span>
+              </Link>
             )}
 
             <div className="relative">

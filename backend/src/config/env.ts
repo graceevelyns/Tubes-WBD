@@ -32,6 +32,10 @@ const envSchema = z.object({
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().optional(),
+
+  PAYMENT_WEBHOOK_SECRET: z.string().default('mock-webhook-secret'),
+  MOCK_PAYMENT_GATEWAY_SECRET: z.string().default('mock-gateway-secret'),
+  MOCK_PAYMENT_BASE_URL: z.string().default('https://mock-gateway.local/pay'),
 });
 
 export type Env = z.infer<typeof envSchema>;

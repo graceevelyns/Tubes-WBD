@@ -16,6 +16,7 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { FeatureGate } from './components/common/FeatureGate';
 import FeatureDisabledPage from './pages/feature/FeatureDisabledPage';
+import PaymentPage from './pages/payment/PaymentPage';
 
 const requestNotificationPermission = async () => {
   if (!('Notification' in window)) {
@@ -110,6 +111,14 @@ function App() {
                     element={
                       <FeatureGate feature="chat">
                         <ChatPage />
+                      </FeatureGate>
+                    }
+                  />
+                  <Route
+                    path="/payment"
+                    element={
+                      <FeatureGate feature="checkout">
+                        <PaymentPage />
                       </FeatureGate>
                     }
                   />

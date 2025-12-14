@@ -12,6 +12,7 @@ type AuthAction =
   | { type: 'LOGOUT' }
   | { type: 'REFRESH_SUCCESS'; payload: { user: AdminUser; token: string } }
   | { type: 'PHP_SESSION_SUCCESS'; payload: { user: PhpUser } }
+  | { type: 'UPDATE_BALANCE'; payload: { balance: number } }
 
 const initialState: AuthState = {
   user: null,
@@ -43,6 +44,13 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
         token: null,
         isAuthenticated: true,
         isLoading: false
+      }
+    case 'UPDATE_BALANCE':
+      return {
+        ...state,
+        user: state.user && 'role' in state.user && state.user.role !== 'admin'
+          ? { ...(state.user as PhpUser), balance: action.payload.balance }
+          : state.user,
       }
     case 'LOGIN_ERROR':
       return {
@@ -87,6 +95,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const phpSession = await phpApi.getPhpSession()
 
         if (phpSession.authenticated && phpSession.user) {
+          const balanceKey = 'php_user_balance';
+          const storedBalance = localStorage.getItem(balanceKey);
+          if (storedBalance) {
+            try {
+              const parsed = JSON.parse(storedBalance) as { userId: number; balance: number };
+              if (parsed.userId === phpSession.user.id && typeof parsed.balance === 'number') {
+                phpSession.user.balance = parsed.balance;
+              }
+            } catch {
+            }
+          }
+
           console.log('[AuthContext] PHP session found:', phpSession.user);
           // Exchange PHP session for JWT token
           try {
@@ -109,6 +129,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
               type: 'PHP_SESSION_SUCCESS',
               payload: { user: phpSession.user }
             })
+            localStorage.setItem(balanceKey, JSON.stringify({ userId: phpSession.user.id, balance: phpSession.user.balance }));
             return
           } catch (tokenError) {
             console.error('[AuthContext] Failed to exchange PHP session for token:', tokenError)
@@ -118,6 +139,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
               type: 'PHP_SESSION_SUCCESS',
               payload: { user: phpSession.user }
             })
+            const balanceKey = 'php_user_balance';
+            localStorage.setItem(balanceKey, JSON.stringify({ userId: phpSession.user.id, balance: phpSession.user.balance }));
             return
           }
         }
@@ -180,6 +203,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } finally {
       dispatch({ type: 'LOGOUT' })
       localStorage.removeItem('admin_token')
+      localStorage.removeItem('php_user_balance')
     }
   }
 
@@ -200,11 +224,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }
 
+  const updateBalance = (balance: number) => {
+    if (authState.user && 'role' in authState.user && authState.user.role !== 'admin') {
+      dispatch({ type: 'UPDATE_BALANCE', payload: { balance } })
+      const balanceKey = 'php_user_balance';
+      localStorage.setItem(balanceKey, JSON.stringify({ userId: (authState.user as PhpUser).id, balance }))
+    }
+  }
+
   const value: AuthContextValue = {
     authState,
     login,
     logout,
-    refreshAuth
+    refreshAuth,
+    updateBalance
   }
 
   return (

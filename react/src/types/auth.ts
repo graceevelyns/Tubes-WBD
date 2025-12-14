@@ -40,6 +40,7 @@ export interface AuthContextValue {
   login: (credentials: LoginCredentials) => Promise<void>
   logout: () => void
   refreshAuth: () => Promise<void>
+  updateBalance: (balance: number) => void
 }
 
 // Type guards
